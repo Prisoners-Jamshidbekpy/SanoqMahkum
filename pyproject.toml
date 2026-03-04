@@ -1,0 +1,44 @@
+[project]
+name = "jamshidbekpy-structure"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "celery>=5.5.3",
+    "django-celery-beat>=2.8.1",
+    "flower>=2.0.1",
+    "gunicorn>=23.0.0",
+    "redis>=6.4.0",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+extend-exclude = [
+    ".venv",
+    ".ruff_cache",
+    "**/migrations/**",
+    "staticfiles",
+    "media",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = [
+    # Uzbek/Russian text often contains characters Ruff considers "ambiguous"
+    "RUF001",
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/__init__.py" = ["F401"]
+"core/settings/*.py" = [
+    "F403", # star import
+    "F405", # undefined name from star import
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "core.settings.develop"
+python_files = ["tests.py", "test_*.py", "*_tests.py"]
