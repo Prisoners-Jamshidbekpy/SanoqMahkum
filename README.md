@@ -13,6 +13,7 @@ Production-ready project template for building Django APIs + background jobs + T
 ## Requirements
 
 - **Python**: `3.13` (see `.python-version`)
+- **uv**: dependency manager (`uv.lock` is the source of truth)
 - **Task runner**: [go-task/task](https://taskfile.dev) (recommended)
 - **Docker** (optional): for full local stack (PostgreSQL + RabbitMQ + Redis + services)
 
@@ -23,11 +24,13 @@ apps/                 Django apps (your business modules)
   base/               Example app
 bot/                  Aiogram bot
 core/                 Django project settings/urls/asgi/wsgi/celery
-requirements/         Pinned dependencies (base/develop/production)
+requirements/         Legacy (not used when installing via uv)
 static/ templates/    Project-level static/templates
 manage.py             Django entrypoint (defaults to dev settings)
 docker-compose.yml    Full local stack
 Taskfile.yml          Convenience commands (task ...)
+pyproject.toml        Dependencies (project metadata)
+uv.lock               Locked dependency versions for uv
 ```
 
 ## Configuration (.env)
@@ -65,6 +68,8 @@ Notes:
 task install
 ```
 
+This installs into `.venv` using `uv sync --frozen` (from `pyproject.toml` + `uv.lock`).
+
 3) Run Django
 
 ```bash
@@ -87,19 +92,31 @@ task lint-fix
 task test
 ```
 
+## Creating a new app inside `apps/`
+
+Option A (Django command):
+
+```bash
+python manage.py startapp users apps/users
+```
+
+Option B (Taskfile shortcut):
+
+```bash
+task startapp APP=users
+```
+
+Note: `task startapp` auto-creates `apps/<APP>` directory.
+
+Then add the app to `core/settings/base.py` → `PROJECT_APPS`:
+
+- `"apps.users"`
+
 ## Pre-commit
 
 ```bash
 task precommit-install
 task precommit
-```
-
-If pre-commit fails to run in a sandboxed environment, run it locally outside the sandbox:
-
-```bash
-python -m pip install -r requirements/develop.txt
-pre-commit install
-pre-commit run --all-files
 ```
 
 ## Docker
@@ -138,3 +155,6 @@ These are already wired in `docker-compose.yml`:
 
 - **Static/templates paths look wrong**
   - `BASE_DIR` is resolved from `core/settings/` to the repo root; keep `static/` and `templates/` at root level.
+
+- **`uv sync` fails with network timeout**
+  - Increase timeout (example): `UV_HTTP_TIMEOUT=300 task install`
