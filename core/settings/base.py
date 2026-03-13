@@ -6,6 +6,8 @@ from pathlib import Path
 import dj_database_url
 
 from core.jazzmin_conf import JAZZMIN_SETTINGS as _JAZZMIN_SETTINGS
+
+# from core.jazzmin_conf import JAZZMIN_UI_TWEAKS as _JAZZMIN_UI_TWEAKS
 from core.jwt_conf import SIMPLE_JWT as _SIMPLE_JWT
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -17,10 +19,16 @@ ALLOWED_HOSTS = [
 ]
 
 JAZZMIN_SETTINGS = _JAZZMIN_SETTINGS
-SIMPLE_JWT = _SIMPLE_JWT
+# JAZZMIN_UI_TWEAKS = _JAZZMIN_UI_TWEAKS
+SIMPLE_JWT = {
+    **_SIMPLE_JWT,
+    # Always keep a real string signing key (dev-safe fallback is covered by SECRET_KEY).
+    "SIGNING_KEY": os.getenv("JWT_SIGNING_KEY") or SECRET_KEY,
+}
 
 DEFAULT_APPS = [
     "jazzmin",
+    # "unfold",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -44,6 +52,8 @@ MODULE_APPS = [
 
 PROJECT_APPS = [
     "apps.base",
+    "apps.prisoners",
+    "apps.employes",
 ]
 
 INSTALLED_APPS = DEFAULT_APPS + MODULE_APPS + PROJECT_APPS
@@ -148,10 +158,18 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
-    "DEFAULT_RENDERER_CLASSES": ("rest_framework.renderers.JSONRenderer",),
+    "DEFAULT_RENDERER_CLASSES": (
+        "rest_framework.renderers.JSONRenderer",
+        "rest_framework.renderers.BrowsableAPIRenderer",
+    ),
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
     "PAGE_SIZE": 10,
 }
 
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL")
 CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND")
+
+
+AUTH_USER_MODEL = "employes.Employe"
+
+INTEGRATION = False

@@ -30,6 +30,8 @@ urlpatterns = [
 urlpatterns += i18n_patterns(
     path("admin/", admin.site.urls),
     path("rosetta/", include("rosetta.urls")),
+    # API endpoints v1
+    path("api/v1/employes/", include("apps.employes.urls")),
 )
 
 urlpatterns += swagger_urlpatterns

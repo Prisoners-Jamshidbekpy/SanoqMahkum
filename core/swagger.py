@@ -18,11 +18,15 @@ class BothHttpAndHttpsSchemaGenerator(OpenAPISchemaGenerator):
 
 schema_view = get_schema_view(
     openapi.Info(
-        title="UIC API",
+        title="Sanoq Mahkum API",
         default_version="v1",
-        description="UIC API description",
+        description=(
+            "Ushbu API Sanoq Mahkum loyihasi uchun yaratilgan. "
+            "Bu API orqali mahkumlar, kasalliklar, jazo muassasalari va boshqa tegishli "
+            "ma'lumotlarni boshqarish mumkin."
+        ),
         terms_of_service="https://www.google.com/policies/terms/",
-        contact=openapi.Contact(email="info@uic.group"),
+        contact=openapi.Contact(email="jamshidbekshodibekov2004@gmail.com"),
         license=openapi.License(name="BSD License"),
     ),
     public=True,

@@ -53,7 +53,7 @@ tasks:
     env:
       DJANGO_SETTINGS_MODULE: core.settings.develop
     cmds:
-      - "{{.PY}} manage.py runserver 0.0.0.0:8000"
+      - "{{.PY}} manage.py runserver 0.0.0.0:8001"
 
   migrate:
     desc: Run Django migrations
@@ -83,7 +83,7 @@ tasks:
       - mkdir -p apps/{{.APP}}
       - "{{.PY}} manage.py startapp {{.APP}} apps/{{.APP}}"
 
-      
+
   precommit:
     desc: Run all pre-commit hooks on all files
     deps: [install]

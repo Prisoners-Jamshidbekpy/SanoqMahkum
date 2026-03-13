@@ -1,0 +1,125 @@
+:root {
+  --brand-blue: #2973f6;
+  --brand-blue-dark: #2c51c3;
+  --brand-blue-darker: #1f3f9e;
+}
+
+/* Top navbar */
+.main-header.navbar,
+.main-header.navbar.navbar-dark {
+  background: radial-gradient(
+      120% 180% at 10% 110%,
+      var(--brand-blue) 0%,
+      var(--brand-blue-dark) 55%,
+      var(--brand-blue-darker) 100%
+    )
+    !important;
+  border-bottom: 0 !important;
+}
+
+/* Left sidebar */
+.main-sidebar {
+  background: linear-gradient(
+      180deg,
+      var(--brand-blue-dark) 0%,
+      var(--brand-blue-darker) 70%,
+      #122a66 100%
+    )
+    !important;
+}
+
+.brand-link {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Active menu item */
+.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active,
+.sidebar-dark-primary .nav-sidebar > .nav-item.menu-open > .nav-link {
+  background-color: rgba(41, 115, 246, 0.22) !important;
+  border-left: 3px solid var(--brand-blue) !important;
+}
+
+/* Keep navbar/brand text visible on blue header */
+.main-header.navbar a,
+.main-header.navbar .nav-link,
+.main-header.navbar .navbar-brand,
+.brand-link,
+.brand-link .brand-text {
+  color: #fff !important;
+}
+
+/* Links & buttons (scope to content/login) */
+.content-wrapper a,
+.card a,
+.login-box a,
+.modal-content a {
+  color: var(--brand-blue);
+}
+.content-wrapper a:hover,
+.card a:hover,
+.login-box a:hover,
+.modal-content a:hover {
+  color: #5a98ff;
+}
+.btn-primary,
+.btn.btn-primary {
+  background-color: var(--brand-blue) !important;
+  border-color: var(--brand-blue) !important;
+}
+.btn-primary:hover,
+.btn.btn-primary:hover {
+  background-color: #1f66e8 !important;
+  border-color: #1f66e8 !important;
+}
+
+/* Badges (primary) */
+.badge-primary {
+  background-color: var(--brand-blue) !important;
+}
+
+/* Focus ring */
+.form-control:focus,
+.select2-container--default .select2-selection--single:focus,
+.select2-container--default .select2-selection--multiple:focus {
+  border-color: rgba(41, 115, 246, 0.6) !important;
+  box-shadow: 0 0 0 0.2rem rgba(41, 115, 246, 0.22) !important;
+}
+
+/* Login page logo (Jazzmin) */
+body.jazzmin-login-page .login-logo img {
+  width: 96px !important;
+  height: 96px !important;
+  object-fit: contain !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  padding: 8px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* Sidebar brand logo */
+.brand-link .brand-image {
+  width: 34px !important;
+  height: 34px !important;
+  object-fit: contain !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+  padding: 3px !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22) !important;
+}
+
+/* Specific: logo_resized.png should be smaller & round */
+body.jazzmin-login-page .login-logo img[src*="logo_resized"] {
+  width: 88px !important;
+  height: 88px !important;
+  border-radius: 50% !important;
+  padding: 8px !important;
+}
+
+.brand-link img.brand-image[src*="logo_resized"],
+.brand-link img[src*="logo_resized"] {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  padding: 3px !important;
+}
