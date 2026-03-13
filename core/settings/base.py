@@ -44,6 +44,8 @@ MODULE_APPS = [
 
 PROJECT_APPS = [
     "apps.base",
+    
+    "apps.common",
 ]
 
 INSTALLED_APPS = DEFAULT_APPS + MODULE_APPS + PROJECT_APPS
