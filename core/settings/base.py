@@ -6,8 +6,7 @@ from pathlib import Path
 import dj_database_url
 
 from core.jazzmin_conf import JAZZMIN_SETTINGS as _JAZZMIN_SETTINGS
-
-# from core.jazzmin_conf import JAZZMIN_UI_TWEAKS as _JAZZMIN_UI_TWEAKS
+from core.jazzmin_conf import JAZZMIN_UI_TWEAKS as _JAZZMIN_UI_TWEAKS
 from core.jwt_conf import SIMPLE_JWT as _SIMPLE_JWT
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -19,7 +18,7 @@ ALLOWED_HOSTS = [
 ]
 
 JAZZMIN_SETTINGS = _JAZZMIN_SETTINGS
-# JAZZMIN_UI_TWEAKS = _JAZZMIN_UI_TWEAKS
+JAZZMIN_UI_TWEAKS = _JAZZMIN_UI_TWEAKS
 SIMPLE_JWT = {
     **_SIMPLE_JWT,
     # Always keep a real string signing key (dev-safe fallback is covered by SECRET_KEY).

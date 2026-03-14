@@ -1,46 +1,109 @@
 import os
 
+# Jazzmin docs: https://django-jazzmin.readthedocs.io/
+
 JAZZMIN_SETTINGS = {
-    "language_chooser": True,
+    # Core
+    # "language_chooser": True,
     "show_ui_builder": False,
-    "site_title": os.getenv("JAZZMIN_TITLE"),
-    "site_header": os.getenv("JAZZMIN_HEADER"),
-    "site_brand": os.getenv("JAZZMIN_BRAND"),
-    # "site_logo": "img/logo.png",
-    # "login_logo": "img/logo_resized.png",
-    # "login_logo_dark": None,
-    # "welcome_sign": "Admin panelga xush kelibsiz!",
-    # "copyright": "Sanoq Mahkum © 2026",
-    # "user_avatar": "avatar",
-    # "custom_css": "css/admin-theme.css",
+    "site_title": os.getenv("JAZZMIN_TITLE", "Sanoq Mahkum"),
+    "site_header": os.getenv("JAZZMIN_HEADER", "Sanoq Mahkum"),
+    "site_brand": os.getenv("JAZZMIN_BRAND", "Sanoq Mahkum"),
+    "welcome_sign": "Admin panelga xush kelibsiz!",
+    "copyright": "Sanoq Mahkum © 2026",
+    # Logos / favicon (static/*)
+    "site_logo": "img/logo.png",
+    "login_logo": "img/logo_resized.png",
+    "login_logo_dark": "img/logo_resized.png",
+    "site_icon": "img/logo_resized.png",
+    "user_avatar": "photo",  # Use the Employe model's avatar field for user avatars
+    # Custom theme overrides
+    "custom_css": "css/admin-theme.css",
+    # Navigation
+    "show_sidebar": True,
+    # False = chapdagi app nomiga bosganda ochiladi/yopiladi (collapse/expand)
+    "navigation_expanded": False,
+    "hide_apps": [
+        "django_celery_beat",
+        "token_blacklist",
+    ],
+    # Icons (FontAwesome)
+    "icons": {
+        # Apps
+        "common": "fas fa-building",
+        "prisoners": "fas fa-user-lock",
+        "employes": "fas fa-user-tie",
+        # Models
+        # common
+        "common.Region": "fas fa-globe",
+        "common.Province": "fas fa-map",
+        "common.Colony": "fas fa-home",
+        "common.Object": "fas fa-cubes",
+        "common.ObjectType": "fas fa-cube",
+        # prisoners
+        "prisoners.Prisoner": "fas fa-user-lock",
+        "prisoners.Disability": "fas fa-wheelchair",
+        "prisoners.PrisonerStatus": "fas fa-user-tag",
+        "prisoners.Sentence_Term": "fas fa-hourglass-half",
+        "prisoners.CriminalArticle": "fas fa-gavel",
+        "prisoners.PrisonerArticle": "fas fa-link",
+        "prisoners.Disease": "fas fa-notes-medical",
+        "prisoners.PrisonerDisease": "fas fa-clipboard-list",
+        "prisoners.ObjectTypePrisonerStatus": "fas fa-project-diagram",
+        # employes
+        "employes.Employe": "fas fa-user",
+    },
+    # Ordering
+    "order_with_respect_to": [
+        # Apps (sidebar group order)
+        "common",
+        "prisoners",
+        "employes",
+        # employes
+        "employes.Employe",
+        # common
+        "common.Region",
+        "common.Province",
+        "common.Colony",
+        "common.ObjectType",
+        "common.Object",
+        # prisoners
+        "prisoners.PrisonerStatus",
+        "prisoners.Prisoner",
+        "prisoners.Disability",
+        "prisoners.Sentence_Term",
+        "prisoners.CriminalArticle",
+        "prisoners.PrisonerArticle",
+        "prisoners.Disease",
+        "prisoners.PrisonerDisease",
+        "prisoners.ObjectTypePrisonerStatus",
+    ],
 }
 
-# JAZZMIN_UI_TWEAKS = {
-#     # Navbar
-#     "navbar": "navbar-dark",
-#     "navbar_fixed": True,
-#     "navbar_small_text": False,
-
-#     # Sidebar
-#     "sidebar": "sidebar-dark-primary",
-#     "sidebar_fixed": True,
-#     "sidebar_nav_child_indent": True,
-#     "sidebar_scrollbar_small": True,
-#     "sidebar_scrollbar_auto_hide": True,
-
-#     # UI tweaks
-#     "body_small_text": False,
-#     "brand_small_text": False,
-#     "accent": "primary",
-#     "button_corner": "rounded",
-#     "input_border_radius": 0.35,
-#     "card_border_radius": 0.5,
-
-#     # Animations
-#     "animation": True,
-#     "dropdown_animation": True,
-#     "progress_bar_striped": True,
-#     "progress_bar_animated": True,
-
-#     "theme": "dark",
-# }
+JAZZMIN_UI_TWEAKS = {
+    # Navbar
+    "navbar": "navbar-dark",
+    "navbar_fixed": True,
+    "navbar_small_text": False,
+    # Sidebar
+    "sidebar": "sidebar-dark-primary",
+    "sidebar_fixed": True,
+    "sidebar_nav_child_indent": True,
+    "sidebar_scrollbar_small": True,
+    "sidebar_scrollbar_auto_hide": True,
+    # UI tweaks
+    "body_small_text": False,
+    "brand_small_text": False,
+    # Jazzmin expects "accent-*" tokens (e.g. "accent-primary")
+    "accent": "accent-primary",
+    "button_corner": "rounded",
+    "input_border_radius": 0.35,
+    "card_border_radius": 0.6,
+    # Animations
+    "animation": True,
+    "dropdown_animation": True,
+    "progress_bar_striped": True,
+    "progress_bar_animated": True,
+    # Theme
+    "theme": "default",
+}
