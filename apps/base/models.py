@@ -1,7 +1,16 @@
 from django.db import models
+from django.utils import timezone
 
 from .choices import Gender
 from .utils import generate_uuid
+
+
+def media_upload_to(_instance, filename):
+    return timezone.now().strftime(f"photos/%Y/%m/%d/{filename}")
+
+
+def generate_passport_id() -> str:
+    return f"AD-{generate_uuid()}"
 
 
 class BaseModel(models.Model):
@@ -34,14 +43,14 @@ class BaseUser(BaseModel):
     passport_id = models.CharField(
         max_length=255,
         unique=True,
-        default=f"AD-{generate_uuid}",
+        default=generate_passport_id,
         verbose_name="Passport seriya va raqami",
     )
     birthplace = models.CharField(
         max_length=255, null=True, blank=True, verbose_name="Tug'ilgan joyi"
     )
     nationality = models.CharField(max_length=255, null=True, blank=True, verbose_name="Millati")
-    photo = models.ImageField(upload_to="photos/", null=True, blank=True, verbose_name="Rasm")
+    photo = models.ImageField(upload_to=media_upload_to, null=True, blank=True, verbose_name="Rasm")
 
     # biometric data
     faceid = models.TextField(null=True, blank=True, verbose_name="FaceID")

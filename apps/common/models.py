@@ -10,7 +10,7 @@ class Region(BaseModel):
     name = models.CharField(max_length=255, verbose_name="Mintaqa nomi")
     addition_info = models.TextField(verbose_name="Qo'shimcha ma'lumot", blank=True, null=True)
 
-    # GUIN type for Jamshodbek
+    # GUIN type for Jamshidbek
     guin = models.CharField(
         max_length=20, choices=GUIN.choices, default=GUIN.GUIN, verbose_name="GUIN turi"
     )
@@ -37,7 +37,7 @@ class Province(BaseModel):
 
     # Foreign key to Region for the location of the province
     region = models.ForeignKey(
-        Region, on_delete=models.CASCADE, related_name="provinces", verbose_name="Mintaqa"
+        Region, on_delete=models.RESTRICT, related_name="provinces", verbose_name="Mintaqa"
     )
 
     class Meta:
@@ -59,7 +59,7 @@ class Colony(BaseModel):
 
     # Foreign key to Province for the location of the colony
     province = models.ForeignKey(
-        Province, on_delete=models.CASCADE, related_name="colonies", verbose_name="Viloyat"
+        Province, on_delete=models.RESTRICT, related_name="colonies", verbose_name="Viloyat"
     )
 
     class Meta:
@@ -70,7 +70,7 @@ class Colony(BaseModel):
         return self.name
 
 
-class Object_Type(BaseModel):
+class ObjectType(BaseModel):
     """Object type model."""
 
     name = models.CharField(max_length=255, verbose_name="Shartnoma obyekti turi nomi")
@@ -102,12 +102,12 @@ class Object(BaseModel):
 
     # Foreign key to Colony for the location of the object
     colony = models.ForeignKey(
-        Colony, on_delete=models.CASCADE, related_name="objects", verbose_name="Manzil koloniya"
+        Colony, on_delete=models.RESTRICT, related_name="objects", verbose_name="Manzil koloniya"
     )
 
     # Foreign key to Object_Type to specify the type of the object
     object_type = models.ForeignKey(
-        Object_Type, on_delete=models.CASCADE, related_name="objects", verbose_name="Obyekt turi"
+        ObjectType, on_delete=models.RESTRICT, related_name="objects", verbose_name="Obyekt turi"
     )
 
     class Meta:

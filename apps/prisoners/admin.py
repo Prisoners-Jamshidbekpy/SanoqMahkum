@@ -161,8 +161,16 @@ class PrisonerDiseaseAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
 
 @admin.register(Sentence_Term)
 class SentenceTermAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
-    list_display = ("id", "prisoner", "term", "created_at")
-    search_fields = ("prisoner__full_name", "prisoner__phone", "term")
+    list_display = (
+        "id",
+        "prisoner",
+        "term_years",
+        "term_months",
+        "term_days",
+        "term_text",
+        "created_at",
+    )
+    search_fields = ("prisoner__full_name", "prisoner__phone", "term_text")
     autocomplete_fields = ("prisoner",)
     ordering = ("-id",)
     list_select_related = ("prisoner",)

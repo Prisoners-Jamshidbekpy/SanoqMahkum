@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Colony, Object, Object_Type, Province, Region
+from .models import Colony, Object, ObjectType, Province, Region
 
 
 # ---------- Inline classes ----------
@@ -45,8 +45,8 @@ class ColonyAdmin(admin.ModelAdmin):
     inlines = (Object_Inline,)
 
 
-@admin.register(Object_Type)
-class Object_TypeAdmin(admin.ModelAdmin):
+@admin.register(ObjectType)
+class ObjectTypeAdmin(admin.ModelAdmin):
     list_display = ("name", "objects_count")
     search_fields = ("name",)
 

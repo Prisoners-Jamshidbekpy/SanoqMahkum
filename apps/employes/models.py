@@ -5,6 +5,7 @@ from django.forms import ValidationError
 
 # external imports
 from apps.base.models import BaseUser
+from apps.common.models import Colony, Object, Province, Region
 
 # local imports
 from .choices import EmployeTitle, Role
@@ -25,6 +26,28 @@ class Employe(AbstractUser, BaseUser):
     division = models.CharField(max_length=100, verbose_name="Bo'linma")
     position = models.CharField(max_length=100, verbose_name="Lavozim")
     title = models.CharField(max_length=20, choices=EmployeTitle.choices, verbose_name="Unvon")
+
+    # place of work
+    region = models.ForeignKey(
+        Region, on_delete=models.RESTRICT, null=True, blank=True, verbose_name="Mintaqa"
+    )
+    province = models.ForeignKey(
+        Province, on_delete=models.RESTRICT, null=True, blank=True, verbose_name="Viloyat"
+    )
+    colony = models.ForeignKey(
+        Colony,
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        verbose_name="Manzil koloniya",
+    )
+    object = models.ForeignKey(
+        Object,
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        verbose_name="Shartnoma obyekti",
+    )
 
     # integration=true
     extra_data = models.JSONField(null=True, blank=True, verbose_name="OneId ma'lumotlari")
@@ -47,8 +70,6 @@ class Employe(AbstractUser, BaseUser):
         # Ensure that the title is valid
         if self.title not in EmployeTitle.values:
             raise ValidationError({"title": "Invalid title selected."})
-
-    # place of work Belgi
 
     def __str__(self):
         return f"{self.full_name} - {self.role}"
