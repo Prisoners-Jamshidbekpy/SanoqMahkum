@@ -6,9 +6,11 @@ from .models import (
     CriminalArticle,
     Disability,
     Disease,
+    ObjectTypePrisonerStatus,
     Prisoner,
     PrisonerArticle,
     PrisonerDisease,
+    PrisonerStatus,
     Sentence_Term,
 )
 
@@ -174,3 +176,34 @@ class SentenceTermAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     autocomplete_fields = ("prisoner",)
     ordering = ("-id",)
     list_select_related = ("prisoner",)
+
+
+class ObjectTypePrisonerStatusInline(admin.TabularInline):
+    model = ObjectTypePrisonerStatus
+    extra = 0
+    autocomplete_fields = ("object_type",)
+    show_change_link = True
+
+
+@admin.register(PrisonerStatus)
+class PrisonerStatusAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+    list_display = ("id", "name", "object_types_count", "created_at", "updated_at")
+    search_fields = ("name", "additional_info")
+    ordering = ("name",)
+    inlines = (ObjectTypePrisonerStatusInline,)
+
+    fieldsets = (
+        (
+            "Asosiy",
+            {"fields": ("name", "additional_info")},
+        ),
+        ("Tizim", {"fields": ("created_at", "updated_at")}),
+    )
+
+    @admin.display(description="Obyekt turlari")
+    def object_types_count(self, obj: PrisonerStatus) -> int:
+        return obj.object_types.count()
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.prefetch_related("object_types")
