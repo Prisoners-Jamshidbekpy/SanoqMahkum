@@ -1,23 +1,27 @@
 from django.contrib import admin
 
 from .models import Colony, Object, ObjectType, Province, Region
+from apps.prisoners.models import ObjectTypePrisonerStatus 
 
 
 # ---------- Inline classes ----------
 class ProvinceInline(admin.TabularInline):
     model = Province
-    extra = 0
+    extra = 1
 
 
 class ColonyInline(admin.TabularInline):
     model = Colony
-    extra = 0
+    extra = 1
 
 
 class Object_Inline(admin.TabularInline):
     model = Object
-    extra = 0
+    extra = 1
 
+class ObjectTypePrisonerStatusInline(admin.TabularInline):
+    model = ObjectTypePrisonerStatus
+    extra = 1
 
 @admin.register(Region)
 class RegionAdmin(admin.ModelAdmin):
@@ -49,6 +53,7 @@ class ColonyAdmin(admin.ModelAdmin):
 class ObjectTypeAdmin(admin.ModelAdmin):
     list_display = ("name", "objects_count")
     search_fields = ("name",)
+    inlines = (ObjectTypePrisonerStatusInline,)
 
 
 @admin.register(Object)
