@@ -76,9 +76,6 @@ class ObjectType(BaseModel):
     name = models.CharField(max_length=255, verbose_name="Shartnoma obyekti turi nomi")
     addition_info = models.TextField(verbose_name="Qo'shimcha ma'lumot", blank=True, null=True)
 
-    # many to many with PStatus
-    # pass
-    # Belgi
     class Meta:
         verbose_name = "Shartnoma obyekt turi"
         verbose_name_plural = "Shartnoma obyekt turlari"
@@ -88,7 +85,7 @@ class ObjectType(BaseModel):
 
     def objects_count(self):
         return self.objects.count()
-
+    objects_count.short_description = "Obyektlar soni"
 
 class Object(BaseModel):
     """Object model."""

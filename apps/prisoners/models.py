@@ -282,6 +282,7 @@ class ObjectTypePrisonerStatus(BaseModel):
     class Meta:
         verbose_name = "Mahkum statusi va Shartnoma obyekt turi"
         verbose_name_plural = "Mahkum statuslari va Shartnoma obyekt turlari"
+        unique_together = ("prisoner_status", "object_type")
 
     def __str__(self):
         return f"{self.prisoner_status} - {self.object_type}"
