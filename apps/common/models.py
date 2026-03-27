@@ -85,7 +85,9 @@ class ObjectType(BaseModel):
 
     def objects_count(self):
         return self.objects.count()
+
     objects_count.short_description = "Obyektlar soni"
+
 
 class Object(BaseModel):
     """Object model."""

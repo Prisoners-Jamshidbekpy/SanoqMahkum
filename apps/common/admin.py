@@ -1,7 +1,8 @@
 from django.contrib import admin
 
+from apps.prisoners.models import ObjectTypePrisonerStatus
+
 from .models import Colony, Object, ObjectType, Province, Region
-from apps.prisoners.models import ObjectTypePrisonerStatus 
 
 
 # ---------- Inline classes ----------
@@ -19,9 +20,11 @@ class Object_Inline(admin.TabularInline):
     model = Object
     extra = 1
 
+
 class ObjectTypePrisonerStatusInline(admin.TabularInline):
     model = ObjectTypePrisonerStatus
     extra = 1
+
 
 @admin.register(Region)
 class RegionAdmin(admin.ModelAdmin):
