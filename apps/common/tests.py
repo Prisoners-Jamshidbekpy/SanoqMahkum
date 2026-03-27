@@ -1,1 +1,1 @@
-"""Tests for `apps.common`."""
+"""Tests for the common app."""

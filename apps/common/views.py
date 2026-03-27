@@ -1,1 +1,1 @@
-"""Views for `apps.common`."""
+"""Views for the common app."""
