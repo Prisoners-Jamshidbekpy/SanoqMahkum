@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from django.contrib import admin
+from django.utils.translation import gettext_lazy as _
 
 from .models import (
     CriminalArticle,
@@ -52,13 +53,30 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "id",
         "full_name",
         "phone",
+        "region",
+        "province",
+        "colony",
+        "place_object",
+        "status",
         "danger_level",
         "escape_attempts",
         "date_of_sentencing",
+        "active_prisoner",
         "disability",
         "created_at",
     )
-    list_filter = ("danger_level", "gender", "disability", "date_of_sentencing")
+    list_filter = (
+        "active_prisoner",
+        "danger_level",
+        "gender",
+        "region",
+        "province",
+        "colony",
+        "place_object",
+        "status",
+        "disability",
+        "date_of_sentencing",
+    )
     search_fields = (
         "full_name",
         "first_name",
@@ -67,15 +85,35 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "phone",
         "pinfl",
         "passport_id",
+        "region__name",
+        "province__name",
+        "colony__name",
+        "place_object__name",
+        "status__name",
     )
     date_hierarchy = "date_of_sentencing"
-    autocomplete_fields = ("disability",)
+    autocomplete_fields = (
+        "disability",
+        "region",
+        "province",
+        "colony",
+        "place_object",
+        "status",
+    )
     inlines = (PrisonerArticleInline, PrisonerDiseaseInline, SentenceTermInline)
     ordering = ("-id",)
+    list_select_related = (
+        "region",
+        "province",
+        "colony",
+        "place_object",
+        "status",
+        "disability",
+    )
 
     fieldsets = (
         (
-            "Shaxsiy ma'lumotlar",
+            _("Shaxsiy ma'lumotlar"),
             {
                 "fields": (
                     "full_name",
@@ -94,7 +132,18 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
             },
         ),
         (
-            "Jazo / xavflilik",
+            _("Joylashuv"),
+            {
+                "fields": (
+                    ("region", "province"),
+                    ("colony", "place_object"),
+                    "status",
+                    "active_prisoner",
+                )
+            },
+        ),
+        (
+            _("Jazo / xavflilik"),
             {
                 "fields": (
                     "date_of_sentencing",
@@ -104,8 +153,8 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
                 )
             },
         ),
-        ("Biometrik", {"fields": ("faceid", "fingerprint")}),
-        ("Tizim", {"fields": ("created_at", "updated_at")}),
+        (_("Biometrik"), {"fields": ("faceid", "fingerprint")}),
+        (_("Tizim"), {"fields": ("created_at", "updated_at")}),
     )
 
 
@@ -194,13 +243,13 @@ class PrisonerStatusAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
 
     fieldsets = (
         (
-            "Asosiy",
+            _("Asosiy"),
             {"fields": ("name", "additional_info")},
         ),
-        ("Tizim", {"fields": ("created_at", "updated_at")}),
+        (_("Tizim"), {"fields": ("created_at", "updated_at")}),
     )
 
-    @admin.display(description="Obyekt turlari")
+    @admin.display(description=_("Obyekt turlari"))
     def object_types_count(self, obj: PrisonerStatus) -> int:
         return obj.object_types.count()
 

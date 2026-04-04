@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.translation import gettext_lazy as _
 
 from apps.prisoners.models import ObjectTypePrisonerStatus
 
@@ -35,7 +36,7 @@ class RegionAdmin(admin.ModelAdmin):
     def get_provinces_names(self, obj):
         return ", ".join(province.name for province in obj.provinces.all())
 
-    get_provinces_names.short_description = "Viloyatlar"
+    get_provinces_names.short_description = _("Viloyatlar")
 
 
 @admin.register(Province)
