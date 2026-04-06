@@ -4,12 +4,21 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from django.conf.locale import LANG_INFO
+from django.utils.translation import gettext_lazy as _
 
 from core.jazzmin_conf import JAZZMIN_SETTINGS as _JAZZMIN_SETTINGS
 from core.jazzmin_conf import JAZZMIN_UI_TWEAKS as _JAZZMIN_UI_TWEAKS
 from core.jwt_conf import SIMPLE_JWT as _SIMPLE_JWT
 
 BASE_DIR = Path(__file__).resolve().parents[2]
+
+LANG_INFO["uz-cyrl"] = {
+    **LANG_INFO["uz"],
+    "code": "uz-cyrl",
+    "name": "Uzbek (Cyrillic)",
+    "name_local": "Ўзбекча",
+}
 
 SECRET_KEY = os.getenv("SECRET_KEY") or "django-insecure-change-me"
 
@@ -27,7 +36,7 @@ SIMPLE_JWT = {
 
 DEFAULT_APPS = [
     "jazzmin",
-    # "unfold",
+    "modeltranslation",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -40,7 +49,6 @@ MODULE_APPS = [
     "rest_framework",
     "rest_framework_simplejwt",
     "rest_framework_simplejwt.token_blacklist",
-    "modeltranslation",
     "rosetta",
     "query_counter",
     "drf_yasg",
@@ -58,23 +66,18 @@ PROJECT_APPS = [
 
 INSTALLED_APPS = DEFAULT_APPS + MODULE_APPS + PROJECT_APPS
 
-BASE_MIDDLEWARE = [
+MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-]
-
-ADDED_MIDDLEWARE = [
     "query_counter.middleware.DjangoQueryCounterMiddleware",
-    "django.middleware.locale.LocaleMiddleware",
-    "corsheaders.middleware.CorsMiddleware",
 ]
-
-MIDDLEWARE = BASE_MIDDLEWARE + ADDED_MIDDLEWARE
 
 QUERY_COUNTER = {
     "DQC_SLOWEST_COUNT": 5,
@@ -103,6 +106,7 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                "django.template.context_processors.i18n",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
             ],
@@ -115,7 +119,7 @@ ASGI_APPLICATION = "core.asgi.application"
 
 DATABASES = {
     "default": dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        default=os.environ.get("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
         conn_max_age=600,
         conn_health_checks=True,
     )
@@ -131,14 +135,15 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = "uz"
 
 LANGUAGES = [
-    ("uz", "Uzbek"),
-    ("ru", "Russian"),
-    ("en", "English"),
+    ("uz", _("O'zbekcha")),
+    ("uz-cyrl", _("Ўзбекча")),
+    ("ru", _("Русский")),
 ]
 
 USE_I18N = True
 
 MODELTRANSLATION_DEFAULT_LANGUAGE = "uz"
+MODELTRANSLATION_LANGUAGES = ("uz", "uz-cyrl", "ru")
 LOCALE_PATHS = [BASE_DIR / "locale"]
 
 TIME_ZONE = "Asia/Tashkent"
@@ -154,16 +159,28 @@ MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
-    ),
+    "DEFAULT_AUTHENTICATION_CLASSES": ("core.authentication.SwaggerFriendlyJWTAuthentication",),
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
     "DEFAULT_RENDERER_CLASSES": (
         "rest_framework.renderers.JSONRenderer",
         "rest_framework.renderers.BrowsableAPIRenderer",
     ),
+    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
     "PAGE_SIZE": 10,
+}
+
+SWAGGER_SETTINGS = {
+    "USE_SESSION_AUTH": False,
+    "PERSIST_AUTH": True,
+    "SECURITY_DEFINITIONS": {
+        "Bearer": {
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header",
+            "description": "JWT authorization header. Example: `Bearer <access_token>`",
+        }
+    },
 }
 
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL")

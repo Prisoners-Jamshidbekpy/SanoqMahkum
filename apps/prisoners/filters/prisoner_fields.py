@@ -1,0 +1,87 @@
+import django_filters
+
+from apps.prisoners.api.v1.GUINDash.services import (
+    apply_prisoner_search,
+    apply_reference_filter,
+    get_current_language_code,
+)
+from apps.prisoners.models import Prisoner
+
+
+class PrisonerFilter(django_filters.FilterSet):
+    search = django_filters.CharFilter(method="filter_search")
+    region = django_filters.CharFilter(method="filter_region")
+    province = django_filters.CharFilter(method="filter_province")
+    colony = django_filters.CharFilter(method="filter_colony")
+    object_type = django_filters.CharFilter(method="filter_object_type")
+    place_object = django_filters.CharFilter(method="filter_place_object")
+    status = django_filters.CharFilter(method="filter_status")
+    gender = django_filters.CharFilter(field_name="gender")
+    danger_level = django_filters.CharFilter(field_name="danger_level")
+    active_prisoner = django_filters.BooleanFilter(field_name="active_prisoner")
+
+    class Meta:
+        model = Prisoner
+        fields = (
+            "search",
+            "region",
+            "province",
+            "colony",
+            "object_type",
+            "place_object",
+            "status",
+            "gender",
+            "danger_level",
+            "active_prisoner",
+        )
+
+    def filter_search(self, queryset, _name, value):
+        return apply_prisoner_search(queryset, value)
+
+    def filter_region(self, queryset, _name, value):
+        return apply_reference_filter(
+            queryset,
+            relation_path="region",
+            value=value,
+            language_code=get_current_language_code(),
+        )
+
+    def filter_province(self, queryset, _name, value):
+        return apply_reference_filter(
+            queryset,
+            relation_path="province",
+            value=value,
+            language_code=get_current_language_code(),
+        )
+
+    def filter_colony(self, queryset, _name, value):
+        return apply_reference_filter(
+            queryset,
+            relation_path="colony",
+            value=value,
+            language_code=get_current_language_code(),
+        )
+
+    def filter_object_type(self, queryset, _name, value):
+        return apply_reference_filter(
+            queryset,
+            relation_path="place_object__object_type",
+            value=value,
+            language_code=get_current_language_code(),
+        )
+
+    def filter_place_object(self, queryset, _name, value):
+        return apply_reference_filter(
+            queryset,
+            relation_path="place_object",
+            value=value,
+            language_code=get_current_language_code(),
+        )
+
+    def filter_status(self, queryset, _name, value):
+        return apply_reference_filter(
+            queryset,
+            relation_path="status",
+            value=value,
+            language_code=get_current_language_code(),
+        )

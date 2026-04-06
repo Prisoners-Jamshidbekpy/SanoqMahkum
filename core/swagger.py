@@ -16,21 +16,26 @@ class BothHttpAndHttpsSchemaGenerator(OpenAPISchemaGenerator):
         return schema
 
 
-schema_view = get_schema_view(
-    openapi.Info(
-        title="Sanoq Mahkum API",
-        default_version="v1",
-        description=(
-            "Ushbu API Sanoq Mahkum loyihasi uchun yaratilgan. "
-            "Bu API orqali mahkumlar, kasalliklar, jazo muassasalari va boshqa tegishli "
-            "ma'lumotlarni boshqarish mumkin."
-        ),
-        terms_of_service="https://www.google.com/policies/terms/",
-        contact=openapi.Contact(email="jamshidbekshodibekov2004@gmail.com"),
-        license=openapi.License(name="BSD License"),
+api_info = openapi.Info(
+    title="Sanoq Mahkum API",
+    default_version="v1",
+    description=(
+        "Sanoq Mahkum REST API.\n\n"
+        "Autentifikatsiya JWT orqali ishlaydi.\n\n"
+        "1. `POST /api/v1/employes/login/` orqali `access` token oling.\n"
+        "2. Swagger ichidagi `Authorize` tugmasini bosing.\n"
+        "3. `Bearer <access_token>` formatida token kiriting.\n\n"
+        "Shundan keyin himoyalangan endpointlar 401 bermasdan ishlaydi."
     ),
+    contact=openapi.Contact(email="jamshidbekshodibekov2004@gmail.com"),
+    license=openapi.License(name="BSD License"),
+)
+
+schema_view = get_schema_view(
+    api_info,
     public=True,
     generator_class=BothHttpAndHttpsSchemaGenerator,
+    authentication_classes=(),
     permission_classes=(permissions.AllowAny,),
 )
 swagger_urlpatterns = [

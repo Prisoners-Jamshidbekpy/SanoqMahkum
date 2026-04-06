@@ -1,14 +1,15 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class GUIN(models.TextChoices):
     """GUI types."""
 
-    GUIN = "GUIN", "GUIN"  # first value for writing to db, second value for display in admin panel
+    GUIN = "GUIN", _("GUIN")
 
 
 class Gender(models.TextChoices):
     """Gender types."""
 
-    MALE = "MALE", "MALE"
-    FEMALE = "FEMALE", "FEMALE"
+    MALE = "MALE", _("Erkak")
+    FEMALE = "FEMALE", _("Ayol")

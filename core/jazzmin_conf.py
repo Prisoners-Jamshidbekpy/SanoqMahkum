@@ -1,16 +1,18 @@
 import os
 
+from django.utils.translation import gettext_lazy as _
+
 # Jazzmin docs: https://django-jazzmin.readthedocs.io/
 
 JAZZMIN_SETTINGS = {
     # Core
-    # "language_chooser": True,
+    "language_chooser": True,
     "show_ui_builder": False,
-    "site_title": os.getenv("JAZZMIN_TITLE", "Sanoq Mahkum"),
-    "site_header": os.getenv("JAZZMIN_HEADER", "Sanoq Mahkum"),
-    "site_brand": os.getenv("JAZZMIN_BRAND", "Sanoq Mahkum"),
-    "welcome_sign": "Admin panelga xush kelibsiz!",
-    "copyright": "Sanoq Mahkum © 2026",
+    "site_title": os.getenv("JAZZMIN_TITLE") or _("Sanoq Mahkum"),
+    "site_header": os.getenv("JAZZMIN_HEADER") or _("Sanoq Mahkum"),
+    "site_brand": os.getenv("JAZZMIN_BRAND") or _("Sanoq Mahkum"),
+    "welcome_sign": _("Admin panelga xush kelibsiz!"),
+    "copyright": _("Sanoq Mahkum © 2026"),
     # Logos / favicon (static/*)
     "site_logo": "img/logo.png",
     "login_logo": "img/logo_resized.png",

@@ -1,10 +1,20 @@
 from __future__ import annotations
 
+from contextlib import suppress
+
+from django import forms
 from django.contrib import admin
+from django.contrib.auth.admin import GroupAdmin as DjangoGroupAdmin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
+from django.contrib.auth.models import Group
+from django.utils.translation import get_language
+from django.utils.translation import gettext_lazy as _
 
-from .models import Employe
+from .models import Employe, GroupTranslation
+
+with suppress(admin.sites.NotRegistered):
+    admin.site.unregister(Group)
 
 
 class EmployeCreationForm(UserCreationForm):
@@ -17,6 +27,46 @@ class EmployeChangeForm(UserChangeForm):
     class Meta(UserChangeForm.Meta):
         model = Employe
         fields = "__all__"
+
+
+class GroupAdminForm(forms.ModelForm):
+    name_uz = forms.CharField(label=_("Nomi [uz]"), max_length=150)
+    name_uz_cyrl = forms.CharField(label=_("Nomi [uz-cyrl]"), max_length=150, required=False)
+    name_ru = forms.CharField(label=_("Nomi [ru]"), max_length=150, required=False)
+
+    class Meta:
+        model = Group
+        fields = ("permissions",)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["name_uz"].initial = self.instance.name
+        translation = getattr(self.instance, "translation", None)
+        if translation is not None:
+            self.fields["name_uz_cyrl"].initial = translation.name_uz_cyrl
+            self.fields["name_ru"].initial = translation.name_ru
+
+    def clean_name_uz(self) -> str:
+        value = self.cleaned_data["name_uz"].strip()
+        exists = Group.objects.exclude(pk=self.instance.pk).filter(name=value).exists()
+        if exists:
+            raise forms.ValidationError(_("Bu lotin nomli guruh allaqachon mavjud."))
+        return value
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        instance.name = self.cleaned_data["name_uz"]
+        if commit:
+            instance.save()
+            self.save_m2m()
+            GroupTranslation.objects.update_or_create(
+                group=instance,
+                defaults={
+                    "name_uz_cyrl": self.cleaned_data["name_uz_cyrl"],
+                    "name_ru": self.cleaned_data["name_ru"],
+                },
+            )
+        return instance
 
 
 @admin.register(Employe)
@@ -63,7 +113,7 @@ class EmployeAdmin(UserAdmin):
     fieldsets = (
         (None, {"fields": ("phone", "password")}),
         (
-            "Shaxsiy ma'lumotlar",
+            _("Shaxsiy ma'lumotlar"),
             {
                 "fields": (
                     "full_name",
@@ -80,13 +130,16 @@ class EmployeAdmin(UserAdmin):
                 )
             },
         ),
-        ("Lavozim", {"fields": (("role", "title"), ("division", "position"))}),
-        ("Biometrik", {"fields": ("faceid", "fingerprint")}),
+        (_("Lavozim"), {"fields": (("role", "title"), ("division", "position"))}),
+        (_("Biometrik"), {"fields": ("faceid", "fingerprint")}),
         (
-            "Ruxsatlar",
+            _("Ruxsatlar"),
             {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")},
         ),
-        ("Muhim sanalar", {"fields": ("last_login", "date_joined", "created_at", "updated_at")}),
+        (
+            _("Muhim sanalar"),
+            {"fields": ("last_login", "date_joined", "created_at", "updated_at")},
+        ),
     )
 
     add_fieldsets = (
@@ -117,3 +170,36 @@ class EmployeAdmin(UserAdmin):
     )
 
     filter_horizontal = ("groups", "user_permissions")
+
+
+@admin.register(Group)
+class GroupAdmin(DjangoGroupAdmin):
+    form = GroupAdminForm
+    list_display = ("localized_name", "name")
+    search_fields = ("name", "translation__name_uz_cyrl", "translation__name_ru")
+    fieldsets = (
+        (
+            None,
+            {
+                "fields": (
+                    "name_uz",
+                    "name_uz_cyrl",
+                    "name_ru",
+                    "permissions",
+                )
+            },
+        ),
+    )
+    filter_horizontal = ("permissions",)
+
+    @admin.display(description=_("Nomi"))
+    def localized_name(self, obj: Group) -> str:
+        language = get_language() or "uz"
+        translation = getattr(obj, "translation", None)
+        if translation is None:
+            return obj.name
+        if language.startswith("ru") and translation.name_ru:
+            return translation.name_ru
+        if language.startswith("uz-cyrl") and translation.name_uz_cyrl:
+            return translation.name_uz_cyrl
+        return obj.name

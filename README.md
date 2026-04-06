@@ -92,6 +92,121 @@ task lint-fix
 task test
 ```
 
+## Translation usage guide
+
+Project UI supports 3 languages:
+
+- `uz` - Uzbek Latin
+- `uz-cyrl` - Uzbek Cyrillic
+- `ru` - Russian
+
+### 1. When adding new translatable text
+
+If you add any new user-facing text in models, admin, forms, validators, choices, or settings:
+
+- wrap it with `gettext_lazy` / `_()`
+- do not hardcode visible strings directly if they should appear in admin or UI
+
+Example:
+
+```python
+from django.utils.translation import gettext_lazy as _
+
+verbose_name = _("Mahkum statusi")
+help_text = _("Masalan: Uzoq muddatli uchrashuvda, qidiruvda...")
+```
+
+### 2. Model field content translation with `modeltranslation`
+
+Use `gettext_lazy` for labels like:
+
+- `verbose_name`
+- `verbose_name_plural`
+- `help_text`
+- `TextChoices` labels
+- admin section titles and descriptions
+
+Use `modeltranslation` for database content fields that must store multiple language values, for example:
+
+- `name`
+- `title`
+- `description`
+- `additional_info`
+- `term_text`
+
+Workflow:
+
+1. Add the field to the app's `translation.py`.
+2. Run:
+
+```bash
+DJANGO_SETTINGS_MODULE=core.settings.develop python manage.py makemigrations
+DJANGO_SETTINGS_MODULE=core.settings.develop python manage.py migrate
+```
+
+3. If old data already exists, copy current Uzbek Latin values into translation columns:
+
+```bash
+DJANGO_SETTINGS_MODULE=core.settings.develop python manage.py update_translation_fields --language uz
+```
+
+### 3. Admin and static text translation workflow
+
+After adding or changing any `_()` strings, always run this order:
+
+```bash
+DJANGO_SETTINGS_MODULE=core.settings.develop python manage.py makemessages -l uz -l ru -l uz_CYrl --no-location
+.venv/bin/python scripts/fill_admin_translations.py
+DJANGO_SETTINGS_MODULE=core.settings.develop python manage.py compilemessages
+```
+
+Meaning:
+
+1. `makemessages` updates `.po` files from source code.
+2. `scripts/fill_admin_translations.py` auto-fills many common admin and system texts for Russian and Uzbek Cyrillic.
+3. `compilemessages` builds `.mo` files that Django actually uses at runtime.
+
+### 4. Important language code note
+
+- Django runtime language code: `uz-cyrl`
+- locale folder on disk: `locale/uz_Cyrl/`
+- `makemessages` command uses: `-l uz_CYrl`
+
+The helper script normalizes this naming automatically if gettext creates uppercase `uz_CYrl`.
+
+### 5. Group (`auth.Group`) translation rule
+
+Admin groups are handled specially.
+
+- `name_uz` is stored in Django's original `Group.name`
+- `name_uz_cyrl` and `name_ru` are stored in `GroupTranslation`
+
+So when creating or editing a group in admin:
+
+- fill Uzbek Latin name in `Nomi [uz]`
+- fill Uzbek Cyrillic name in `Nomi [uz-cyrl]`
+- fill Russian name in `Nomi [ru]`
+
+This is used only for admin display and multilingual management of group names.
+
+### 6. What to do after future changes
+
+If you add any new visible text in code:
+
+```bash
+DJANGO_SETTINGS_MODULE=core.settings.develop python manage.py makemessages -l uz -l ru -l uz_CYrl --no-location
+.venv/bin/python scripts/fill_admin_translations.py
+DJANGO_SETTINGS_MODULE=core.settings.develop python manage.py compilemessages
+DJANGO_SETTINGS_MODULE=core.settings.develop python manage.py check
+```
+
+If you add a new `modeltranslation` field too, also run:
+
+```bash
+DJANGO_SETTINGS_MODULE=core.settings.develop python manage.py makemigrations
+DJANGO_SETTINGS_MODULE=core.settings.develop python manage.py migrate
+```
+
 ## Creating a new app inside `apps/`
 
 Option A (Django command):
