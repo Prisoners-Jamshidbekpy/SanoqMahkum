@@ -6,7 +6,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: django_web
+    container_name: sanoqmahkum_web
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
       - .:/code
