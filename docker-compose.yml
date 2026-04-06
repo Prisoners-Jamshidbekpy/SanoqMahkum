@@ -16,8 +16,8 @@ services:
       - .env
     depends_on:
       - db
-      - rabbitmq
-      - redis
+      # - rabbitmq
+      # - redis
 
   # PostgreSQL database
   db:
