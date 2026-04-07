@@ -9,7 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.employes.permissions import IsGuinOrSuperAdmin
-from apps.prisoners.filters.prisoner_fields import PrisonerFilter
+from apps.prisoners.filters.prisoner_filters import PrisonerFilter
 
 from .serializers import PrisonerListSerializer
 from .services import (
