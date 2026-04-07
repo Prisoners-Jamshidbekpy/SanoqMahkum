@@ -36,6 +36,9 @@ class GUINPrisonerListAPIView(APILanguageMixin, generics.ListAPIView):
     permission_classes: ClassVar = [IsAuthenticated, IsGuinOrSuperAdmin]
     serializer_class = PrisonerListSerializer
 
+    def get_queryset(self):
+        return get_prisoner_list_queryset()
+
     @swagger_auto_schema(
         operation_summary="Active prisoners list",
         operation_description=(
@@ -58,14 +61,14 @@ class GUINPrisonerListAPIView(APILanguageMixin, generics.ListAPIView):
             openapi.Parameter("status", openapi.IN_QUERY, type=openapi.TYPE_STRING),
             openapi.Parameter("gender", openapi.IN_QUERY, type=openapi.TYPE_STRING),
             openapi.Parameter("danger_level", openapi.IN_QUERY, type=openapi.TYPE_STRING),
-            openapi.Parameter("active_prisoner", openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN),
+            # openapi.Parameter("active_prisoner", openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN),
             openapi.Parameter("limit", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
             openapi.Parameter("offset", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
         ],
         tags=["GUIN Dashboard"],
     )
-    def get_queryset(self):
-        return get_prisoner_list_queryset()
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
