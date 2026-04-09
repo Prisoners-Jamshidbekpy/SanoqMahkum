@@ -52,7 +52,7 @@ class GUINDashboardGenderView(APIView):
             openapi.Parameter("active_prisoner", openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN),
         ],
         responses={200: DashboardGenderCountSerializer},
-        # tags=["GUIN Dashboard"],
+        tags=["GUIN prisoners Dashboard"],
     )
     def get(self, request):
         objects = Prisoner._default_manager.filter(active_prisoner=True)
@@ -107,7 +107,7 @@ class GUINDashboardbyStatusCountView(APIView):
             openapi.Parameter("active_prisoner", openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN),
         ],
         responses={200: DashboardStatusCountSerializer},
-        # tags=["GUIN Dashboard"],
+        tags=["GUIN prisoners Dashboard"],
     )
     def get(self, request):
         objects = Prisoner._default_manager.filter(active_prisoner=True)
@@ -155,7 +155,7 @@ class GUINDashboardbyObjectTypeCountView(APIView):
             openapi.Parameter("active_prisoner", openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN),
         ],
         responses={200: DashboardObjectTypeCountSerializer},
-        # tags=["GUIN Dashboard"],
+        tags=["GUIN prisoners Dashboard"],
     )
     def get(self, request):
         objects = Prisoner._default_manager.filter(active_prisoner=True)
@@ -202,7 +202,7 @@ class GUINDashboardbyDiseaseCountView(APIView):
             openapi.Parameter("active_prisoner", openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN),
         ],
         responses={200: DashboardDiseaseCountSerializer},
-        # tags=["GUIN Dashboard"],
+        tags=["GUIN prisoners Dashboard"],
     )
     def get(self, request):
         objects = Prisoner._default_manager.filter(active_prisoner=True)
@@ -249,7 +249,7 @@ class GUINDashboardbyDisabilityCountView(APIView):
             openapi.Parameter("active_prisoner", openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN),
         ],
         responses={200: DashboardDisabilityCountSerializer},
-        # tags=["GUIN Dashboard"],
+        tags=["GUIN prisoners Dashboard"],
     )
     def get(self, request):
         objects = Prisoner._default_manager.filter(active_prisoner=True)

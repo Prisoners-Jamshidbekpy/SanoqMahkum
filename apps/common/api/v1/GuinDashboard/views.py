@@ -50,7 +50,7 @@ class RegionListAPIView(CommonDashboardBaseAPIView, generics.ListAPIView):
             openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
         ],
         responses={200: CommonReferenceSerializer(many=True)},
-        # tags=["GUIN Common Dashboard"],
+        tags=["GUIN Common Dashboard"],
     )
     def get(self, request, *args, **kwargs):
         language_code = self.get_language_code()
@@ -71,7 +71,7 @@ class RegionRetrieveAPIView(CommonDashboardBaseAPIView, generics.RetrieveAPIView
             openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
         ],
         responses={200: RegionDetailSerializer},
-        # tags=["GUIN Common Dashboard"],
+        tags=["GUIN Common Dashboard"],
     )
     def get(self, request, *args, **kwargs):
         region = self.get_object()
@@ -90,7 +90,7 @@ class ProvinceListAPIView(CommonDashboardBaseAPIView, generics.ListAPIView):
             openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
         ],
         responses={200: CommonReferenceSerializer(many=True)},
-        # tags=["GUIN Common Dashboard"],
+        tags=["GUIN Common Dashboard"],
     )
     def get(self, request, *args, **kwargs):
         language_code = self.get_language_code()
@@ -111,7 +111,7 @@ class ProvinceRetrieveAPIView(CommonDashboardBaseAPIView, generics.RetrieveAPIVi
             openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
         ],
         responses={200: ProvinceDetailSerializer},
-        # tags=["GUIN Common Dashboard"],
+        tags=["GUIN Common Dashboard"],
     )
     def get(self, request, *args, **kwargs):
         province = self.get_object()
@@ -130,7 +130,7 @@ class ColonyListAPIView(CommonDashboardBaseAPIView, generics.ListAPIView):
             openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
         ],
         responses={200: CommonReferenceSerializer(many=True)},
-        # tags=["GUIN Common Dashboard"],
+        tags=["GUIN Common Dashboard"],
     )
     def get(self, request, *args, **kwargs):
         language_code = self.get_language_code()
@@ -153,7 +153,7 @@ class ColonyRetrieveAPIView(CommonDashboardBaseAPIView, generics.RetrieveAPIView
             openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
         ],
         responses={200: ColonyDetailSerializer},
-        # tags=["GUIN Common Dashboard"],
+        tags=["GUIN Common Dashboard"],
     )
     def get(self, request, *args, **kwargs):
         colony = self.get_object()
@@ -172,7 +172,7 @@ class ObjectTypeListAPIView(CommonDashboardBaseAPIView, generics.ListAPIView):
             openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
         ],
         responses={200: CommonReferenceSerializer(many=True)},
-        # tags=["GUIN Common Dashboard"],
+        tags=["GUIN Common Dashboard"],
     )
     def get(self, request, *args, **kwargs):
         language_code = self.get_language_code()
@@ -197,7 +197,7 @@ class ObjectTypeRetrieveAPIView(CommonDashboardBaseAPIView, generics.RetrieveAPI
             openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
         ],
         responses={200: ObjectTypeDetailSerializer},
-        # tags=["GUIN Common Dashboard"],
+        tags=["GUIN Common Dashboard"],
     )
     def get(self, request, *args, **kwargs):
         object_type = self.get_object()
@@ -216,7 +216,7 @@ class ObjectListAPIView(CommonDashboardBaseAPIView, generics.ListAPIView):
             openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
         ],
         responses={200: CommonReferenceSerializer(many=True)},
-        # tags=["GUIN Common Dashboard"],
+        tags=["GUIN Common Dashboard"],
     )
     def get(self, request, *args, **kwargs):
         language_code = self.get_language_code()
@@ -241,7 +241,7 @@ class ObjectRetrieveAPIView(CommonDashboardBaseAPIView, generics.RetrieveAPIView
             openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
         ],
         responses={200: ObjectDetailSerializer},
-        # tags=["GUIN Common Dashboard"],
+        tags=["GUIN Common Dashboard"],
     )
     def get(self, request, *args, **kwargs):
         obj = self.get_object()
