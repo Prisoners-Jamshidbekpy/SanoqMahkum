@@ -3,9 +3,11 @@ from typing import ClassVar
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.employes.permissions import IsGuinOrSuperAdmin
 from apps.prisoners.filters.prisoner_filters import PrisonerFilter
 from apps.prisoners.models import Prisoner
 
@@ -27,8 +29,8 @@ from .services import (
 
 # Dashboard uchun gender bo'yicha statistikani qaytaruvchi view
 class GUINDashboardGenderView(APIView):
-    # permission_classes: ClassVar = [IsAuthenticated, IsGuinOrSuperAdmin]
-    permission_classes: ClassVar = []
+    permission_classes: ClassVar = [IsAuthenticated, IsGuinOrSuperAdmin]
+    # permission_classes: ClassVar = []
     filter_backends: ClassVar = [DjangoFilterBackend]
     filterset_class = PrisonerFilter
 
@@ -81,8 +83,8 @@ class GUINDashboardGenderView(APIView):
 
 # Dashboard uchun status bo'yicha statistikani qaytaruvchi view
 class GUINDashboardbyStatusCountView(APIView):
-    # permission_classes: ClassVar = [IsAuthenticated, IsGuinOrSuperAdmin]
-    permission_classes: ClassVar = []
+    permission_classes: ClassVar = [IsAuthenticated, IsGuinOrSuperAdmin]
+    # permission_classes: ClassVar = []
     filter_backends: ClassVar = [DjangoFilterBackend]
     filterset_class = PrisonerFilter
 
@@ -129,8 +131,8 @@ class GUINDashboardbyStatusCountView(APIView):
 
 # Dashboard uchun object type bo'yicha statistikani qaytaruvchi view
 class GUINDashboardbyObjectTypeCountView(APIView):
-    # permission_classes: ClassVar = [IsAuthenticated, IsGuinOrSuperAdmin]
-    permission_classes: ClassVar = []
+    permission_classes: ClassVar = [IsAuthenticated, IsGuinOrSuperAdmin]
+    # permission_classes: ClassVar = []
     filter_backends: ClassVar = [DjangoFilterBackend]
     filterset_class = PrisonerFilter
 
@@ -176,8 +178,8 @@ class GUINDashboardbyObjectTypeCountView(APIView):
 
 
 class GUINDashboardbyDiseaseCountView(APIView):
-    # permission_classes: ClassVar = [IsAuthenticated, IsGuinOrSuperAdmin]
-    permission_classes: ClassVar = []
+    permission_classes: ClassVar = [IsAuthenticated, IsGuinOrSuperAdmin]
+    # permission_classes: ClassVar = []
     filter_backends: ClassVar = [DjangoFilterBackend]
     filterset_class = PrisonerFilter
 
@@ -223,8 +225,8 @@ class GUINDashboardbyDiseaseCountView(APIView):
 
 
 class GUINDashboardbyDisabilityCountView(APIView):
-    # permission_classes: ClassVar = [IsAuthenticated, IsGuinOrSuperAdmin]
-    permission_classes: ClassVar = []
+    permission_classes: ClassVar = [IsAuthenticated, IsGuinOrSuperAdmin]
+    # permission_classes: ClassVar = []
     filter_backends: ClassVar = [DjangoFilterBackend]
     filterset_class = PrisonerFilter
 
