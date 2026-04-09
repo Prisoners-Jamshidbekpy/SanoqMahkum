@@ -1,0 +1,31 @@
+{% with widget=widget %}
+<div class="permission-picker" data-permission-picker>
+  <div class="permission-picker__toolbar">
+    <input
+      type="text"
+      class="form-control permission-picker__search"
+      placeholder="{% firstof widget.attrs.placeholder 'Permission qidirish' %}"
+      data-permission-search
+    >
+    <div class="permission-picker__meta">
+      <span data-permission-count></span>
+    </div>
+  </div>
+  <div class="permission-picker__list">
+    {% for group, options, index in widget.optgroups %}
+      {% for option in options %}
+        <label class="permission-picker__item" data-permission-item>
+          <input
+            type="checkbox"
+            name="{{ widget.name }}"
+            value="{{ option.value|stringformat:'s' }}"
+            {% include "django/forms/widgets/attrs.html" with widget=option %}
+            {% if option.selected %}checked{% endif %}
+          >
+          <span class="permission-picker__label">{{ option.label }}</span>
+        </label>
+      {% endfor %}
+    {% endfor %}
+  </div>
+</div>
+{% endwith %}

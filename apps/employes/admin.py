@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 from contextlib import suppress
+from typing import ClassVar
 
 from django import forms
+from django.apps import apps as django_apps
 from django.contrib import admin
 from django.contrib.auth.admin import GroupAdmin as DjangoGroupAdmin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, Permission
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
@@ -29,18 +31,78 @@ class EmployeChangeForm(UserChangeForm):
         fields = "__all__"
 
 
+class PermissionSelectWidget(forms.CheckboxSelectMultiple):
+    template_name = "admin/widgets/searchable_checkbox_select.html"
+
+
+class PermissionMultipleChoiceField(forms.ModelMultipleChoiceField):
+    ACTION_LABELS: ClassVar[dict[str, str]] = {
+        "add": _("Qo'shish"),
+        "change": _("O'zgartirish"),
+        "delete": _("O'chirish"),
+        "view": _("Ko'rish"),
+    }
+
+    def label_from_instance(self, obj: Permission) -> str:
+        app_name = obj.content_type.app_label
+        model_name = obj.content_type.model
+        model_class = obj.content_type.model_class()
+
+        try:
+            app_config = django_apps.get_app_config(obj.content_type.app_label)
+            app_name = str(app_config.verbose_name)
+        except LookupError:
+            app_name = obj.content_type.app_label.replace("_", " ").title()
+
+        if model_class is not None:
+            model_name = str(model_class._meta.verbose_name)
+        else:
+            model_name = obj.content_type.name
+
+        action = self._get_action_label(obj)
+        return f"{app_name} | {model_name} | {action}"
+
+    def _get_action_label(self, obj: Permission) -> str:
+        codename = obj.codename
+        for prefix, label in self.ACTION_LABELS.items():
+            if codename.startswith(f"{prefix}_"):
+                return str(label)
+        return obj.name
+
+
 class GroupAdminForm(forms.ModelForm):
     name_uz = forms.CharField(label=_("Nomi [uz]"), max_length=150)
     name_uz_cyrl = forms.CharField(label=_("Nomi [uz-cyrl]"), max_length=150, required=False)
     name_ru = forms.CharField(label=_("Nomi [ru]"), max_length=150, required=False)
+    permissions = PermissionMultipleChoiceField(
+        label=_("Permissions"),
+        queryset=Permission.objects.select_related("content_type").order_by(
+            "content_type__app_label",
+            "content_type__model",
+            "codename",
+        ),
+        required=False,
+        widget=PermissionSelectWidget,
+    )
 
     class Meta:
         model = Group
         fields = ("permissions",)
 
+    class Media:
+        css: ClassVar[dict[str, tuple[str, ...]]] = {"all": ("css/admin-group-permissions.css",)}
+        js: ClassVar[tuple[str, ...]] = ("js/admin-group-permissions.js",)
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["name_uz"].initial = self.instance.name
+        self.fields["permissions"].queryset = Permission.objects.select_related(
+            "content_type"
+        ).order_by(
+            "content_type__app_label",
+            "content_type__model",
+            "codename",
+        )
         translation = getattr(self.instance, "translation", None)
         if translation is not None:
             self.fields["name_uz_cyrl"].initial = translation.name_uz_cyrl
@@ -190,7 +252,7 @@ class GroupAdmin(DjangoGroupAdmin):
             },
         ),
     )
-    filter_horizontal = ("permissions",)
+    filter_horizontal = ()
 
     @admin.display(description=_("Nomi"))
     def localized_name(self, obj: Group) -> str:
