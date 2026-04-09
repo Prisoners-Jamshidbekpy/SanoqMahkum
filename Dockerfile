@@ -5,6 +5,8 @@ WORKDIR /code
 # Agar production.txt ichida base.txt bor bo'lsa, uni ham nusxalash
 COPY requirements/ /code/requirements/
 
+RUN apt-get update && apt-get install -y gettext && rm -rf /var/lib/apt/lists/*
+
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements/production.txt
 
