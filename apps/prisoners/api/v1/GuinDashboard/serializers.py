@@ -1,20 +1,77 @@
-# from rest_framework import serializers
-
-# from apps.prisoners.models import Prisoner
-
-# class DashboardGenderSerializer(serializers.ModelSerializer):
+from rest_framework import serializers
 
 
-#     class Meta:
-#         model = Prisoner
-#         fields = ("id", "male_count", "female_count", "total_count")
+class DashboardGenderCountSerializer(serializers.Serializer):
+    male_count = serializers.IntegerField()
+    female_count = serializers.IntegerField()
+    male_prosentage = serializers.FloatField()
+    female_prosentage = serializers.FloatField()
+    total_count = serializers.IntegerField()
 
 
-#     def get_male_count(self, obj):
-#         return Prisoner.objects.filter(gender=Prisoner.gender.MALE).count()
+class DashboardStatusReferenceSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
 
-#     def get_female_count(self, obj):
-#         return Prisoner.objects.filter(gender=Prisoner.gender.FEMALE).count()
 
-#     def get_total_count(self, obj):
-#         return Prisoner.objects.filter(active_prisoner=True).count()
+class DashboardStatusCountItemSerializer(serializers.Serializer):
+    status = DashboardStatusReferenceSerializer(allow_null=True)
+    male_count = serializers.IntegerField()
+    female_count = serializers.IntegerField()
+    total_count = serializers.IntegerField()
+
+
+class DashboardStatusCountSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    items = DashboardStatusCountItemSerializer(many=True)
+
+
+class DashboardObjectTypeReferenceSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+
+class DashboardObjectTypeCountItemSerializer(serializers.Serializer):
+    object_type = DashboardObjectTypeReferenceSerializer(allow_null=True)
+    male_count = serializers.IntegerField()
+    female_count = serializers.IntegerField()
+    total_count = serializers.IntegerField()
+
+
+class DashboardObjectTypeCountSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    items = DashboardObjectTypeCountItemSerializer(many=True)
+
+
+class DashboardDiseaseReferenceSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+
+class DashboardDiseaseCountItemSerializer(serializers.Serializer):
+    disease = DashboardDiseaseReferenceSerializer(allow_null=True)
+    male_count = serializers.IntegerField()
+    female_count = serializers.IntegerField()
+    total_count = serializers.IntegerField()
+
+
+class DashboardDiseaseCountSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    items = DashboardDiseaseCountItemSerializer(many=True)
+
+
+class DashboardDisabilityReferenceSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+
+class DashboardDisabilityCountItemSerializer(serializers.Serializer):
+    disability = DashboardDisabilityReferenceSerializer(allow_null=True)
+    male_count = serializers.IntegerField()
+    female_count = serializers.IntegerField()
+    total_count = serializers.IntegerField()
+
+
+class DashboardDisabilityCountSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    items = DashboardDisabilityCountItemSerializer(many=True)
