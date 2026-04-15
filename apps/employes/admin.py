@@ -142,6 +142,10 @@ class EmployeAdmin(UserAdmin):
         "phone",
         "full_name",
         "role",
+        "region",
+        "province",
+        "colony",
+        "object",
         "title",
         "division",
         "position",
@@ -154,6 +158,10 @@ class EmployeAdmin(UserAdmin):
         "division",
         "position",
         "gender",
+        "region",
+        "province",
+        "colony",
+        "object",
         "is_staff",
         "is_superuser",
         "is_active",
@@ -167,6 +175,10 @@ class EmployeAdmin(UserAdmin):
         "father_name",
         "pinfl",
         "passport_id",
+        "region__name",
+        "province__name",
+        "colony__name",
+        "object__name",
     )
     ordering = ("-id",)
 
@@ -193,6 +205,15 @@ class EmployeAdmin(UserAdmin):
             },
         ),
         (_("Lavozim"), {"fields": (("role", "title"), ("division", "position"))}),
+        (
+            _("Ish joyi"),
+            {
+                "fields": (
+                    ("region", "province"),
+                    ("colony", "object"),
+                )
+            },
+        ),
         (_("Biometrik"), {"fields": ("faceid", "fingerprint")}),
         (
             _("Ruxsatlar"),
@@ -222,6 +243,8 @@ class EmployeAdmin(UserAdmin):
                     ("permanent_residence", "register_add", "last_add"),
                     "emergency_contact_person",
                     "family_info",
+                    ("region", "province"),
+                    ("colony", "object"),
                     ("role", "title"),
                     ("division", "position"),
                     "is_staff",

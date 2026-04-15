@@ -1,4 +1,4 @@
-from rest_framework.urls import path
+from django.urls import path
 
 from .api import GUINPrisonerListView
 from .api.v1.GuinDashboard.views import (
@@ -7,6 +7,20 @@ from .api.v1.GuinDashboard.views import (
     GUINDashboardbyObjectTypeCountView,
     GUINDashboardbyStatusCountView,
     GUINDashboardGenderView,
+)
+from .api.v1.ManzilKoloniyaDashboard.views import (
+    ManzilKoloniyaDashboardByDisabilityCountView,
+    ManzilKoloniyaDashboardByDiseaseCountView,
+    ManzilKoloniyaDashboardByObjectTypeCountView,
+    ManzilKoloniyaDashboardByStatusCountView,
+    ManzilKoloniyaDashboardGenderView,
+)
+from .api.v1.MintaqaDashboard.views import (
+    MintaqaDashboardByDisabilityCountView,
+    MintaqaDashboardByDiseaseCountView,
+    MintaqaDashboardByObjectTypeCountView,
+    MintaqaDashboardByStatusCountView,
+    MintaqaDashboardGenderView,
 )
 
 urlpatterns = [
@@ -35,5 +49,55 @@ urlpatterns = [
         "guin/dashboard/disability/",
         GUINDashboardbyDisabilityCountView.as_view(),
         name="guin-dashboard-disability",
+    ),
+    path(
+        "mintaqa/dashboard/gender/",
+        MintaqaDashboardGenderView.as_view(),
+        name="mintaqa-dashboard-gender",
+    ),
+    path(
+        "mintaqa/dashboard/status/",
+        MintaqaDashboardByStatusCountView.as_view(),
+        name="mintaqa-dashboard-status",
+    ),
+    path(
+        "mintaqa/dashboard/object-type/",
+        MintaqaDashboardByObjectTypeCountView.as_view(),
+        name="mintaqa-dashboard-object-type",
+    ),
+    path(
+        "mintaqa/dashboard/disease/",
+        MintaqaDashboardByDiseaseCountView.as_view(),
+        name="mintaqa-dashboard-disease",
+    ),
+    path(
+        "mintaqa/dashboard/disability/",
+        MintaqaDashboardByDisabilityCountView.as_view(),
+        name="mintaqa-dashboard-disability",
+    ),
+    path(
+        "manzil-koloniya/dashboard/gender/",
+        ManzilKoloniyaDashboardGenderView.as_view(),
+        name="manzil-koloniya-dashboard-gender",
+    ),
+    path(
+        "manzil-koloniya/dashboard/status/",
+        ManzilKoloniyaDashboardByStatusCountView.as_view(),
+        name="manzil-koloniya-dashboard-status",
+    ),
+    path(
+        "manzil-koloniya/dashboard/object-type/",
+        ManzilKoloniyaDashboardByObjectTypeCountView.as_view(),
+        name="manzil-koloniya-dashboard-object-type",
+    ),
+    path(
+        "manzil-koloniya/dashboard/disease/",
+        ManzilKoloniyaDashboardByDiseaseCountView.as_view(),
+        name="manzil-koloniya-dashboard-disease",
+    ),
+    path(
+        "manzil-koloniya/dashboard/disability/",
+        ManzilKoloniyaDashboardByDisabilityCountView.as_view(),
+        name="manzil-koloniya-dashboard-disability",
     ),
 ]
