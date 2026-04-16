@@ -22,6 +22,13 @@ from .api.v1.MintaqaDashboard.views import (
     MintaqaDashboardByStatusCountView,
     MintaqaDashboardGenderView,
 )
+from .api.v1.ObjectDashboard.views import (
+    ObjectDashboardByDisabilityCountView,
+    ObjectDashboardByDiseaseCountView,
+    ObjectDashboardByObjectTypeCountView,
+    ObjectDashboardByStatusCountView,
+    ObjectDashboardGenderView,
+)
 
 urlpatterns = [
     path("list/", GUINPrisonerListView.as_view(), name="guin-prisoner-list"),
@@ -99,5 +106,30 @@ urlpatterns = [
         "manzil-koloniya/dashboard/disability/",
         ManzilKoloniyaDashboardByDisabilityCountView.as_view(),
         name="manzil-koloniya-dashboard-disability",
+    ),
+    path(
+        "object/dashboard/gender/",
+        ObjectDashboardGenderView.as_view(),
+        name="object-dashboard-gender",
+    ),
+    path(
+        "object/dashboard/status/",
+        ObjectDashboardByStatusCountView.as_view(),
+        name="object-dashboard-status",
+    ),
+    path(
+        "object/dashboard/object-type/",
+        ObjectDashboardByObjectTypeCountView.as_view(),
+        name="object-dashboard-object-type",
+    ),
+    path(
+        "object/dashboard/disease/",
+        ObjectDashboardByDiseaseCountView.as_view(),
+        name="object-dashboard-disease",
+    ),
+    path(
+        "object/dashboard/disability/",
+        ObjectDashboardByDisabilityCountView.as_view(),
+        name="object-dashboard-disability",
     ),
 ]

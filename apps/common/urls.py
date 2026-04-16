@@ -30,6 +30,13 @@ from .api.v1.MintaqaDashboard.views import (
     MintaqaProvinceRetrieveAPIView,
     MintaqaRegionAPIView,
 )
+from .api.v1.ObjectDashboard.views import (
+    ObjectDashboardColonyAPIView,
+    ObjectDashboardObjectListAPIView,
+    ObjectDashboardObjectRetrieveAPIView,
+    ObjectDashboardObjectTypeListAPIView,
+    ObjectDashboardObjectTypeRetrieveAPIView,
+)
 
 urlpatterns = [
     path("guin/dashboard/regions/", RegionListAPIView.as_view(), name="common-region-list"),
@@ -143,5 +150,30 @@ urlpatterns = [
         "manzil-koloniya/dashboard/objects/<int:pk>/",
         ManzilKoloniyaObjectRetrieveAPIView.as_view(),
         name="manzil-koloniya-object-detail",
+    ),
+    path(
+        "object/dashboard/colony/",
+        ObjectDashboardColonyAPIView.as_view(),
+        name="object-dashboard-colony-detail",
+    ),
+    path(
+        "object/dashboard/object-types/",
+        ObjectDashboardObjectTypeListAPIView.as_view(),
+        name="object-dashboard-object-type-list",
+    ),
+    path(
+        "object/dashboard/object-types/<int:pk>/",
+        ObjectDashboardObjectTypeRetrieveAPIView.as_view(),
+        name="object-dashboard-object-type-detail",
+    ),
+    path(
+        "object/dashboard/objects/",
+        ObjectDashboardObjectListAPIView.as_view(),
+        name="object-dashboard-object-list",
+    ),
+    path(
+        "object/dashboard/objects/<int:pk>/",
+        ObjectDashboardObjectRetrieveAPIView.as_view(),
+        name="object-dashboard-object-detail",
     ),
 ]
