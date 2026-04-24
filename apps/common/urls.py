@@ -12,6 +12,31 @@ from .api import (
     RegionListAPIView,
     RegionRetrieveAPIView,
 )
+from .api.v1.ManzilKoloniyaDashboard.views import (
+    ManzilKoloniyaColonyAPIView,
+    ManzilKoloniyaObjectListAPIView,
+    ManzilKoloniyaObjectRetrieveAPIView,
+    ManzilKoloniyaObjectTypeListAPIView,
+    ManzilKoloniyaObjectTypeRetrieveAPIView,
+)
+from .api.v1.MintaqaDashboard.views import (
+    MintaqaColonyListAPIView,
+    MintaqaColonyRetrieveAPIView,
+    MintaqaObjectListAPIView,
+    MintaqaObjectRetrieveAPIView,
+    MintaqaObjectTypeListAPIView,
+    MintaqaObjectTypeRetrieveAPIView,
+    MintaqaProvinceListAPIView,
+    MintaqaProvinceRetrieveAPIView,
+    MintaqaRegionAPIView,
+)
+from .api.v1.ObjectDashboard.views import (
+    ObjectDashboardColonyAPIView,
+    ObjectDashboardObjectListAPIView,
+    ObjectDashboardObjectRetrieveAPIView,
+    ObjectDashboardObjectTypeListAPIView,
+    ObjectDashboardObjectTypeRetrieveAPIView,
+)
 
 urlpatterns = [
     path("guin/dashboard/regions/", RegionListAPIView.as_view(), name="common-region-list"),
@@ -55,5 +80,100 @@ urlpatterns = [
         "guin/dashboard/objects/<int:pk>/",
         ObjectRetrieveAPIView.as_view(),
         name="common-object-detail",
+    ),
+    path(
+        "mintaqa/dashboard/region/",
+        MintaqaRegionAPIView.as_view(),
+        name="mintaqa-region-detail",
+    ),
+    path(
+        "mintaqa/dashboard/provinces/",
+        MintaqaProvinceListAPIView.as_view(),
+        name="mintaqa-province-list",
+    ),
+    path(
+        "mintaqa/dashboard/provinces/<int:pk>/",
+        MintaqaProvinceRetrieveAPIView.as_view(),
+        name="mintaqa-province-detail",
+    ),
+    path(
+        "mintaqa/dashboard/colonies/",
+        MintaqaColonyListAPIView.as_view(),
+        name="mintaqa-colony-list",
+    ),
+    path(
+        "mintaqa/dashboard/colonies/<int:pk>/",
+        MintaqaColonyRetrieveAPIView.as_view(),
+        name="mintaqa-colony-detail",
+    ),
+    path(
+        "mintaqa/dashboard/object-types/",
+        MintaqaObjectTypeListAPIView.as_view(),
+        name="mintaqa-object-type-list",
+    ),
+    path(
+        "mintaqa/dashboard/object-types/<int:pk>/",
+        MintaqaObjectTypeRetrieveAPIView.as_view(),
+        name="mintaqa-object-type-detail",
+    ),
+    path(
+        "mintaqa/dashboard/objects/",
+        MintaqaObjectListAPIView.as_view(),
+        name="mintaqa-object-list",
+    ),
+    path(
+        "mintaqa/dashboard/objects/<int:pk>/",
+        MintaqaObjectRetrieveAPIView.as_view(),
+        name="mintaqa-object-detail",
+    ),
+    path(
+        "manzil-koloniya/dashboard/colony/",
+        ManzilKoloniyaColonyAPIView.as_view(),
+        name="manzil-koloniya-colony-detail",
+    ),
+    path(
+        "manzil-koloniya/dashboard/object-types/",
+        ManzilKoloniyaObjectTypeListAPIView.as_view(),
+        name="manzil-koloniya-object-type-list",
+    ),
+    path(
+        "manzil-koloniya/dashboard/object-types/<int:pk>/",
+        ManzilKoloniyaObjectTypeRetrieveAPIView.as_view(),
+        name="manzil-koloniya-object-type-detail",
+    ),
+    path(
+        "manzil-koloniya/dashboard/objects/",
+        ManzilKoloniyaObjectListAPIView.as_view(),
+        name="manzil-koloniya-object-list",
+    ),
+    path(
+        "manzil-koloniya/dashboard/objects/<int:pk>/",
+        ManzilKoloniyaObjectRetrieveAPIView.as_view(),
+        name="manzil-koloniya-object-detail",
+    ),
+    path(
+        "object/dashboard/colony/",
+        ObjectDashboardColonyAPIView.as_view(),
+        name="object-dashboard-colony-detail",
+    ),
+    path(
+        "object/dashboard/object-types/",
+        ObjectDashboardObjectTypeListAPIView.as_view(),
+        name="object-dashboard-object-type-list",
+    ),
+    path(
+        "object/dashboard/object-types/<int:pk>/",
+        ObjectDashboardObjectTypeRetrieveAPIView.as_view(),
+        name="object-dashboard-object-type-detail",
+    ),
+    path(
+        "object/dashboard/objects/",
+        ObjectDashboardObjectListAPIView.as_view(),
+        name="object-dashboard-object-list",
+    ),
+    path(
+        "object/dashboard/objects/<int:pk>/",
+        ObjectDashboardObjectRetrieveAPIView.as_view(),
+        name="object-dashboard-object-detail",
     ),
 ]
