@@ -491,3 +491,312 @@ msgstr ""
 
 msgid "Close"
 msgstr ""
+
+msgid "Yo'qlama"
+msgstr "Йўқлама"
+
+msgid "FaceID Qurilmasi"
+msgstr "FaceID қурилмаси"
+
+msgid "FaceID Qurilmalari"
+msgstr "FaceID қурилмалари"
+
+msgid "Yo'qlama vaqti"
+msgstr "Йўқлама вақти"
+
+msgid "Yo'qlama vaqtlari"
+msgstr "Йўқлама вақтлари"
+
+msgid "Object yo'qlama"
+msgstr "Объект йўқламаси"
+
+msgid "Object yo'qlamalari"
+msgstr "Объект йўқламалари"
+
+msgid "Mahkum yo'qlama"
+msgstr "Маҳкум йўқламаси"
+
+msgid "Mahkum yo'qlamalari"
+msgstr "Маҳкум йўқламалари"
+
+msgid "Yo'qlama vaqti - Ob'ekt"
+msgstr "Йўқлама вақти - объект"
+
+msgid "Yo'qlama vaqti - Ob'ektlar"
+msgstr "Йўқлама вақти - объектлар"
+
+msgid "Yo'qlama vaqti - Mahkum"
+msgstr "Йўқлама вақти - маҳкум"
+
+msgid "Yo'qlama vaqti - Mahkumlar"
+msgstr "Йўқлама вақти - маҳкумлар"
+
+msgid "FaceID event"
+msgstr "FaceID воқеаси"
+
+msgid "FaceID eventlar"
+msgstr "FaceID воқеалари"
+
+msgid "Attendance natijasi"
+msgstr "Йўқлама натижаси"
+
+msgid "Attendance natijalari"
+msgstr "Йўқлама натижалари"
+
+msgid "Oyna holati"
+msgstr "Ойна ҳолати"
+
+msgid "Hozir faol"
+msgstr "Ҳозир фаол"
+
+msgid "Kutilmoqda"
+msgstr "Кутилмоқда"
+
+msgid "Yopilgan"
+msgstr "Ёпилган"
+
+msgid "Bog'lanish holati"
+msgstr "Боғланиш ҳолати"
+
+msgid "Yo'qlama oynasi topilgan"
+msgstr "Йўқлама ойнаси топилган"
+
+msgid "Oynaga tushmagan"
+msgstr "Ойнага тушмаган"
+
+msgid "Mahkum bilan bog'langan"
+msgstr "Маҳкум билан боғланган"
+
+msgid "Mahkum topilmagan"
+msgstr "Маҳкум топилмаган"
+
+msgid "Manbasi"
+msgstr "Манбаси"
+
+msgid "FaceID orqali"
+msgstr "FaceID орқали"
+
+msgid "Kelmagan deb yopilgan"
+msgstr "Келмаган деб ёпилган"
+
+msgid "Izoh bilan yozilgan"
+msgstr "Изоҳ билан ёзилган"
+
+msgid "Qurilma holati"
+msgstr "Қурилма ҳолати"
+
+msgid "Yaqinda signal bergan"
+msgstr "Яқинда сигнал берган"
+
+msgid "Ancha vaqtdan beri jim"
+msgstr "Анча вақтдан бери жим"
+
+msgid "Hali event kelmagan"
+msgstr "Ҳали event келмаган"
+
+msgid "Tanlangan qurilmalarni faollashtirish"
+msgstr "Танланган қурилмаларни фаоллаштириш"
+
+msgid "Faollashtirilgan qurilmalar soni: %(count)s"
+msgstr "Фаоллаштирилган қурилмалар сони: %(count)s"
+
+msgid "Tanlangan qurilmalarni nofaol qilish"
+msgstr "Танланган қурилмаларни нофаол қилиш"
+
+msgid "Nofaol qilingan qurilmalar soni: %(count)s"
+msgstr "Нофаол қилинган қурилмалар сони: %(count)s"
+
+msgid "Tanlangan yo'qlama oynalari statusini sinxronlash"
+msgstr "Танланган йўқлама ойналари статусини синхронлаш"
+
+msgid "Yangilangan attendance oynalari soni: %(count)s"
+msgstr "Янгиланган йўқлама ойналари сони: %(count)s"
+
+msgid "Tanlangan yo'qlama oynalarini yakunlash va kelmaganlarni yozish"
+msgstr "Танланган йўқлама ойналарини якунлаш ва келмаганларни ёзиш"
+
+msgid "Yakunlangan oynalar: %(sessions)s. Yaratilgan kelmagan natijalar: %(records)s"
+msgstr "Якунланган ойналар: %(sessions)s. Яратилган келмаган натижалар: %(records)s"
+
+msgid "Ob'ekti"
+msgstr "Объекти"
+
+msgid "IPv4 manzili"
+msgstr "IPv4 манзили"
+
+msgid "IPv6 manzili"
+msgstr "IPv6 манзили"
+
+msgid "Port raqami"
+msgstr "Порт рақами"
+
+msgid "Kanal ID"
+msgstr "Канал ID"
+
+msgid "Unikal kalit"
+msgstr "Уникал калит"
+
+msgid "IP + kanal bo'yicha device ni aniq topish uchun"
+msgstr "IP + канал бўйича device ни аниқ топиш учун"
+
+msgid "Foydalanuvchi nomi"
+msgstr "Фойдаланувчи номи"
+
+msgid "Parol"
+msgstr "Парол"
+
+msgid "Qurilma ID"
+msgstr "Қурилма ID"
+
+msgid "MAC adresi"
+msgstr "MAC адреси"
+
+msgid "Faolmi?"
+msgstr "Фаолми?"
+
+msgid "Callback URL"
+msgstr "Callback URL"
+
+msgid "Seriya raqami"
+msgstr "Серия рақами"
+
+msgid "Qurilma turi"
+msgstr "Қурилма тури"
+
+msgid "Oxirgi ko'rilgan vaqti"
+msgstr "Охирги кўрилган вақти"
+
+msgid "Oxirgi voqea vaqti"
+msgstr "Охирги воқеа вақти"
+
+msgid "Onlaynmi?"
+msgstr "Онлайнми?"
+
+msgid "Obyekt tanlangan koloniyaga mos emas."
+msgstr "Объект танланган колонияга мос эмас."
+
+msgid "Koloniya tanlangan mintaqaga mos emas."
+msgstr "Колония танланган минтақага мос эмас."
+
+msgid "Boshlanish vaqti"
+msgstr "Бошланиш вақти"
+
+msgid "Yo'qlama shu vaqtda boshlanadi"
+msgstr "Йўқлама шу вақтда бошланади"
+
+msgid "Tugash vaqti"
+msgstr "Тугаш вақти"
+
+msgid "Bo'sh bo'lsa boshlanish vaqtidan 1 soat keyin avtomatik qo'yiladi"
+msgstr "Бўш бўлса бошланиш вақтидан 1 соат кейин автоматик қўйилади"
+
+msgid "Davomiyligi (daqiqada)"
+msgstr "Давомийлиги (дақиқада)"
+
+msgid "Yo'qlama turi"
+msgstr "Йўқлама тури"
+
+msgid "Amalda boshlangan vaqti"
+msgstr "Амалда бошланган вақти"
+
+msgid "Amalda tugagan vaqti"
+msgstr "Амалда тугаган вақти"
+
+msgid "Tugash vaqti boshlanish vaqtidan keyin bo'lishi kerak."
+msgstr "Тугаш вақти бошланиш вақтдан кейин бўлиши керак."
+
+msgid "Davomiylik 0 dan katta bo'lishi kerak."
+msgstr "Давомийлик 0 дан катта бўлиши керак."
+
+msgid "Ob'ekt holati"
+msgstr "Объект ҳолати"
+
+msgid "FaceID identifikatori"
+msgstr "FaceID идентификатори"
+
+msgid "Qurilmadan keladigan employeeNo yoki boshqa identifikator"
+msgstr "Қурилмадан келадиган employeeNo ёки бошқа идентификатор"
+
+msgid "Mahkum holati yo'qlama"
+msgstr "Маҳкум ҳолати йўқлама"
+
+msgid "Event vaqti"
+msgstr "Event вақти"
+
+msgid "Event turi"
+msgstr "Event тури"
+
+msgid "Event holati"
+msgstr "Event ҳолати"
+
+msgid "Major event turi"
+msgstr "Major event тури"
+
+msgid "Sub event turi"
+msgstr "Sub event тури"
+
+msgid "Verify raqami"
+msgstr "Verify рақами"
+
+msgid "Joriy verifikatsiya rejimi"
+msgstr "Жорий верификация режими"
+
+msgid "Attendance status"
+msgstr "Attendance status"
+
+msgid "Face eventmi?"
+msgstr "Face eventми?"
+
+msgid "Muvaffaqiyatlimi?"
+msgstr "Муваффақиятлими?"
+
+msgid "Qayta ishlash holati"
+msgstr "Қайта ишлаш ҳолати"
+
+msgid "Xom payload"
+msgstr "Хом payload"
+
+msgid "Natija"
+msgstr "Натижа"
+
+msgid "Belgilangan vaqt"
+msgstr "Белгиланган вақт"
+
+msgid "Kun"
+msgstr "Кун"
+
+msgid "Tun"
+msgstr "Тун"
+
+msgid "Rejalashtirilgan"
+msgstr "Режалаштирилган"
+
+msgid "Faol"
+msgstr "Фаол"
+
+msgid "Tugatilgan"
+msgstr "Тугатилган"
+
+msgid "Bekor qilingan"
+msgstr "Бекор қилинган"
+
+msgid "Qabul qilindi"
+msgstr "Қабул қилинди"
+
+msgid "Qabul qilinib attendancega yozildi"
+msgstr "Қабул қилиниб attendanceга ёзилди"
+
+msgid "E'tiborga olinmadi"
+msgstr "Эътиборга олинмади"
+
+msgid "Takroriy event"
+msgstr "Такрорий event"
+
+msgid "Mahkum yoki yo'qlama topilmadi"
+msgstr "Маҳкум ёки йўқлама топилмади"
+
+msgid "Qatnashdi"
+msgstr "Қатнашди"
+
+msgid "Kelmagan"
+msgstr "Келмаган"

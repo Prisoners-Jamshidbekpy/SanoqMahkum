@@ -1,13 +1,29 @@
-version: '3.9'
-
 services:
-  # Django web service
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sanoqmahkum_migrate
+    command: sh -c "python manage.py migrate && python manage.py compilemessages"
+    volumes:
+      - .:/code
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   web:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: sanoqmahkum_web
     command: python manage.py runserver 0.0.0.0:8000
+    restart: unless-stopped
     volumes:
       - .:/code
     ports:
@@ -15,14 +31,13 @@ services:
     env_file:
       - .env
     depends_on:
-      - db
-      # - rabbitmq
-      # - redis
+      migrate:
+        condition: service_completed_successfully
 
-  # PostgreSQL database
   db:
     image: postgres:17
     container_name: postgres_db
+    restart: unless-stopped
     env_file:
       - .env
     environment:
@@ -30,7 +45,7 @@ services:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "5432"
+      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -39,88 +54,77 @@ services:
       timeout: 5s
       retries: 5
 
-  # # RabbitMQ broker
-  # rabbitmq:
-  #   image: rabbitmq:3-management
-  #   container_name: rabbitmq
-  #   ports:
-  #     - "5672:5672"
-  #     - "15672:15672"
-  #   env_file:
-  #     - .env
-  #   environment:
-  #     RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
-  #     RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
-  #   healthcheck:
-  #     test: ["CMD", "rabbitmq-diagnostics", "ping"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    env_file:
+      - .env
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-user}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-1234}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # # Redis result backend
-  # redis:
-  #   image: redis:7
-  #   container_name: redis
-  #   ports:
-  #     - "6379:6379"
-  #   healthcheck:
-  #     test: ["CMD", "redis-cli", "ping"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
+  redis:
+    image: redis:7
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # # Celery worker
-  # celery:
-  #   build:
-  #     context: .
-  #     dockerfile: Dockerfile
-  #   container_name: celery_worker
-  #   command: celery -A core worker --loglevel=info
-  #   volumes:
-  #     - .:/code
-  #   env_file:
-  #     - .env
-  #   depends_on:
-  #     rabbitmq:
-  #       condition: service_healthy
-  #     redis:
-  #       condition: service_healthy
-  #     web:
-  #       condition: service_started
+  celery:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: celery_worker
+    command: celery -A core worker --loglevel=info
+    restart: unless-stopped
+    volumes:
+      - .:/code
+    env_file:
+      - .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
-  # # Celery beat
-  # celery-beat:
-  #   build:
-  #     context: .
-  #     dockerfile: Dockerfile
-  #   container_name: celery_beat
-  #   command: celery -A core beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
-  #   volumes:
-  #     - .:/code
-  #   env_file:
-  #     - .env
-  #   depends_on:
-  #     rabbitmq:
-  #       condition: service_healthy
-  #     redis:
-  #       condition: service_healthy
-  #     web:
-  #       condition: service_started
+  celery-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: celery_beat
+    command: celery -A core beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    restart: unless-stopped
+    volumes:
+      - .:/code
+    env_file:
+      - .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
-  # # Flower monitoring
-  # flower:
-  #   image: mher/flower
-  #   container_name: flower
-  #   ports:
-  #     - "5555:5555"
-  #   environment:
-  #     - CELERY_BROKER_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672//
-  #   depends_on:
-  #     rabbitmq:
-  #       condition: service_healthy
-  #   env_file:
-  #     - .env
-  #   restart: always
+  flower:
+    image: mher/flower
+    container_name: flower
+    restart: unless-stopped
+    ports:
+      - "5555:5555"
+    environment:
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-amqp://user:1234@rabbitmq:5672//}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
 
   # # Daphne ASGI server
   # daphne:

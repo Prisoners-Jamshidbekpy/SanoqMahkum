@@ -492,3 +492,312 @@ msgstr ""
 
 msgid "Close"
 msgstr ""
+
+msgid "Yo'qlama"
+msgstr "Перекличка"
+
+msgid "FaceID Qurilmasi"
+msgstr "Устройство FaceID"
+
+msgid "FaceID Qurilmalari"
+msgstr "Устройства FaceID"
+
+msgid "Yo'qlama vaqti"
+msgstr "Время переклички"
+
+msgid "Yo'qlama vaqtlari"
+msgstr "Времена переклички"
+
+msgid "Object yo'qlama"
+msgstr "Перекличка объекта"
+
+msgid "Object yo'qlamalari"
+msgstr "Переклички объектов"
+
+msgid "Mahkum yo'qlama"
+msgstr "Перекличка заключённого"
+
+msgid "Mahkum yo'qlamalari"
+msgstr "Переклички заключённых"
+
+msgid "Yo'qlama vaqti - Ob'ekt"
+msgstr "Время переклички - объект"
+
+msgid "Yo'qlama vaqti - Ob'ektlar"
+msgstr "Время переклички - объекты"
+
+msgid "Yo'qlama vaqti - Mahkum"
+msgstr "Время переклички - заключённый"
+
+msgid "Yo'qlama vaqti - Mahkumlar"
+msgstr "Время переклички - заключённые"
+
+msgid "FaceID event"
+msgstr "Событие FaceID"
+
+msgid "FaceID eventlar"
+msgstr "События FaceID"
+
+msgid "Attendance natijasi"
+msgstr "Результат посещаемости"
+
+msgid "Attendance natijalari"
+msgstr "Результаты посещаемости"
+
+msgid "Oyna holati"
+msgstr "Состояние окна"
+
+msgid "Hozir faol"
+msgstr "Активно сейчас"
+
+msgid "Kutilmoqda"
+msgstr "Ожидается"
+
+msgid "Yopilgan"
+msgstr "Закрыто"
+
+msgid "Bog'lanish holati"
+msgstr "Состояние привязки"
+
+msgid "Yo'qlama oynasi topilgan"
+msgstr "Окно переклички найдено"
+
+msgid "Oynaga tushmagan"
+msgstr "В окно не попало"
+
+msgid "Mahkum bilan bog'langan"
+msgstr "Связано с заключённым"
+
+msgid "Mahkum topilmagan"
+msgstr "Заключённый не найден"
+
+msgid "Manbasi"
+msgstr "Источник"
+
+msgid "FaceID orqali"
+msgstr "Через FaceID"
+
+msgid "Kelmagan deb yopilgan"
+msgstr "Закрыто как отсутствующий"
+
+msgid "Izoh bilan yozilgan"
+msgstr "С записью комментария"
+
+msgid "Qurilma holati"
+msgstr "Состояние устройства"
+
+msgid "Yaqinda signal bergan"
+msgstr "Недавно присылало сигнал"
+
+msgid "Ancha vaqtdan beri jim"
+msgstr "Давно без сигнала"
+
+msgid "Hali event kelmagan"
+msgstr "Событий еще не было"
+
+msgid "Tanlangan qurilmalarni faollashtirish"
+msgstr "Активировать выбранные устройства"
+
+msgid "Faollashtirilgan qurilmalar soni: %(count)s"
+msgstr "Количество активированных устройств: %(count)s"
+
+msgid "Tanlangan qurilmalarni nofaol qilish"
+msgstr "Деактивировать выбранные устройства"
+
+msgid "Nofaol qilingan qurilmalar soni: %(count)s"
+msgstr "Количество деактивированных устройств: %(count)s"
+
+msgid "Tanlangan yo'qlama oynalari statusini sinxronlash"
+msgstr "Синхронизировать статус выбранных окон переклички"
+
+msgid "Yangilangan attendance oynalari soni: %(count)s"
+msgstr "Количество обновлённых окон переклички: %(count)s"
+
+msgid "Tanlangan yo'qlama oynalarini yakunlash va kelmaganlarni yozish"
+msgstr "Завершить выбранные окна переклички и отметить отсутствующих"
+
+msgid "Yakunlangan oynalar: %(sessions)s. Yaratilgan kelmagan natijalar: %(records)s"
+msgstr "Завершённые окна: %(sessions)s. Создано записей об отсутствующих: %(records)s"
+
+msgid "Ob'ekti"
+msgstr "Объект"
+
+msgid "IPv4 manzili"
+msgstr "IPv4 адрес"
+
+msgid "IPv6 manzili"
+msgstr "IPv6 адрес"
+
+msgid "Port raqami"
+msgstr "Номер порта"
+
+msgid "Kanal ID"
+msgstr "ID канала"
+
+msgid "Unikal kalit"
+msgstr "Уникальный ключ"
+
+msgid "IP + kanal bo'yicha device ni aniq topish uchun"
+msgstr "Для точного определения устройства по IP и каналу"
+
+msgid "Foydalanuvchi nomi"
+msgstr "Имя пользователя"
+
+msgid "Parol"
+msgstr "Пароль"
+
+msgid "Qurilma ID"
+msgstr "ID устройства"
+
+msgid "MAC adresi"
+msgstr "MAC адрес"
+
+msgid "Faolmi?"
+msgstr "Активно?"
+
+msgid "Callback URL"
+msgstr "Callback URL"
+
+msgid "Seriya raqami"
+msgstr "Серийный номер"
+
+msgid "Qurilma turi"
+msgstr "Тип устройства"
+
+msgid "Oxirgi ko'rilgan vaqti"
+msgstr "Время последнего соединения"
+
+msgid "Oxirgi voqea vaqti"
+msgstr "Время последнего события"
+
+msgid "Onlaynmi?"
+msgstr "Онлайн?"
+
+msgid "Obyekt tanlangan koloniyaga mos emas."
+msgstr "Объект не соответствует выбранной колонии."
+
+msgid "Koloniya tanlangan mintaqaga mos emas."
+msgstr "Колония не соответствует выбранному региону."
+
+msgid "Boshlanish vaqti"
+msgstr "Время начала"
+
+msgid "Yo'qlama shu vaqtda boshlanadi"
+msgstr "Перекличка начинается в это время"
+
+msgid "Tugash vaqti"
+msgstr "Время окончания"
+
+msgid "Bo'sh bo'lsa boshlanish vaqtidan 1 soat keyin avtomatik qo'yiladi"
+msgstr "Если пусто, автоматически ставится через 1 час после начала"
+
+msgid "Davomiyligi (daqiqada)"
+msgstr "Длительность (в минутах)"
+
+msgid "Yo'qlama turi"
+msgstr "Тип переклички"
+
+msgid "Amalda boshlangan vaqti"
+msgstr "Фактическое время начала"
+
+msgid "Amalda tugagan vaqti"
+msgstr "Фактическое время завершения"
+
+msgid "Tugash vaqti boshlanish vaqtidan keyin bo'lishi kerak."
+msgstr "Время окончания должно быть позже времени начала."
+
+msgid "Davomiylik 0 dan katta bo'lishi kerak."
+msgstr "Длительность должна быть больше 0."
+
+msgid "Ob'ekt holati"
+msgstr "Статус объекта"
+
+msgid "FaceID identifikatori"
+msgstr "Идентификатор FaceID"
+
+msgid "Qurilmadan keladigan employeeNo yoki boshqa identifikator"
+msgstr "employeeNo или другой идентификатор, приходящий с устройства"
+
+msgid "Mahkum holati yo'qlama"
+msgstr "Статус заключённого в перекличке"
+
+msgid "Event vaqti"
+msgstr "Время события"
+
+msgid "Event turi"
+msgstr "Тип события"
+
+msgid "Event holati"
+msgstr "Состояние события"
+
+msgid "Major event turi"
+msgstr "Тип major event"
+
+msgid "Sub event turi"
+msgstr "Тип sub event"
+
+msgid "Verify raqami"
+msgstr "Номер проверки"
+
+msgid "Joriy verifikatsiya rejimi"
+msgstr "Текущий режим верификации"
+
+msgid "Attendance status"
+msgstr "Статус attendance"
+
+msgid "Face eventmi?"
+msgstr "Face event?"
+
+msgid "Muvaffaqiyatlimi?"
+msgstr "Успешно?"
+
+msgid "Qayta ishlash holati"
+msgstr "Статус обработки"
+
+msgid "Xom payload"
+msgstr "Сырой payload"
+
+msgid "Natija"
+msgstr "Результат"
+
+msgid "Belgilangan vaqt"
+msgstr "Время фиксации"
+
+msgid "Kun"
+msgstr "День"
+
+msgid "Tun"
+msgstr "Ночь"
+
+msgid "Rejalashtirilgan"
+msgstr "Запланировано"
+
+msgid "Faol"
+msgstr "Активен"
+
+msgid "Tugatilgan"
+msgstr "Завершено"
+
+msgid "Bekor qilingan"
+msgstr "Отменено"
+
+msgid "Qabul qilindi"
+msgstr "Получено"
+
+msgid "Qabul qilinib attendancega yozildi"
+msgstr "Принято и записано в attendance"
+
+msgid "E'tiborga olinmadi"
+msgstr "Проигнорировано"
+
+msgid "Takroriy event"
+msgstr "Повторное событие"
+
+msgid "Mahkum yoki yo'qlama topilmadi"
+msgstr "Не найден заключённый или перекличка"
+
+msgid "Qatnashdi"
+msgstr "Присутствовал"
+
+msgid "Kelmagan"
+msgstr "Отсутствовал"
