@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-02 14:35+0500\n"
+"POT-Creation-Date: 2026-04-06 16:31+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -159,14 +159,12 @@ msgstr "Объект по договору"
 msgid "Shartnoma obyektlari"
 msgstr "Объекты по договору"
 
-#| msgid "Nomi"
 msgid "Nomi [uz]"
 msgstr "Название [uz]"
 
 msgid "Nomi [uz-cyrl]"
 msgstr "Название [uz-cyrl]"
 
-#| msgid "Nomi"
 msgid "Nomi [ru]"
 msgstr "Название [ru]"
 
@@ -283,6 +281,9 @@ msgstr "Перевод группы"
 
 msgid "Guruh tarjimalari"
 msgstr "Переводы групп"
+
+msgid "Joylashuv"
+msgstr ""
 
 msgid "Jazo / xavflilik"
 msgstr "Наказание / опасность"
