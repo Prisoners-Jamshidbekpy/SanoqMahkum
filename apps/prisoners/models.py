@@ -1,10 +1,14 @@
+import os
 from datetime import date
+from io import BytesIO
 
 from dateutil.relativedelta import relativedelta
+from django.core.files.base import ContentFile
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+from PIL import Image
 
-from apps.base.models import BaseModel, BaseUser
+from apps.base.models import BaseModel, BaseUser, media_upload_to
 from apps.common.models import Colony, Object, ObjectType, Province, Region
 
 from .choices import DangerLevel
@@ -99,7 +103,14 @@ class Prisoner(BaseUser):
             "bo'lishi kerak."
         ),
     )
-
+    # photo for Face id
+    faceid_photo = models.ImageField(
+        upload_to=media_upload_to,
+        null=True,
+        blank=True,
+        verbose_name=_("FaceID uchun rasm"),
+        help_text=_("FaceID uchun rasm. Yuzni aniq ko'rsatadigan sifatli rasm bo'lishi kerak."),
+    )
     # Integration with external systems (e.g., OneId) for additional prisoner information
     extra_data = models.JSONField(
         null=True, blank=True, verbose_name=_("Qo'shimcha ma'lumotlar")
@@ -120,6 +131,53 @@ class Prisoner(BaseUser):
         months = term_obj.term_months or 0
         days = term_obj.term_days or 0
         return self.date_of_sentencing + relativedelta(years=years, months=months, days=days)
+
+    def save(self, *args, **kwargs):
+        if self.faceid_photo:
+            self.faceid_photo.open()
+            img = Image.open(self.faceid_photo)
+
+            # RGBA / P / L → RGB (JPG uchun majburiy)
+            if img.mode != "RGB":
+                img = img.convert("RGB")
+
+            # RESIZE (max 800x800, aspect ratio saqlanadi)
+            img.thumbnail((800, 800))
+
+            # Dynamic compression (<= 200KB)
+            quality = 95
+            output = BytesIO()
+
+            while quality > 10:
+                output.seek(0)
+                output.truncate()
+
+                img.save(
+                    output,
+                    format="JPEG",
+                    quality=quality,
+                    optimize=True,  # extra siqish
+                )
+
+                size_kb = output.tell() / 1024
+
+                if size_kb <= 200:
+                    break
+
+                quality -= 5
+
+            # fallback (agar baribir katta bo‘lsa)
+            if output.tell() / 1024 > 200:
+                img = img.resize((600, 600))  # yana kichraytiramiz
+                output = BytesIO()
+                img.save(output, format="JPEG", quality=70, optimize=True)
+
+            # filename
+            filename = os.path.splitext(self.faceid_photo.name)[0] + ".jpg"
+
+            self.faceid_photo.save(filename, ContentFile(output.getvalue()), save=False)
+
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.first_name} {self.last_name}"

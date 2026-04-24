@@ -62,6 +62,7 @@ PROJECT_APPS = [
     "apps.prisoners",
     "apps.employes",
     "apps.common",
+    "apps.attendance",
 ]
 
 INSTALLED_APPS = DEFAULT_APPS + MODULE_APPS + PROJECT_APPS

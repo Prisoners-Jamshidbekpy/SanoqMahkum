@@ -45,6 +45,7 @@ dependencies = [
     "flower==2.0.1",
     "frozenlist==1.8.0",
     "gunicorn==23.0.0",
+    "httpx>=0.28.1",
     "humanize==4.12.3",
     "idna==3.10",
     "inflection==0.5.1",

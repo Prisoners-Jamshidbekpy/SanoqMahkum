@@ -34,6 +34,7 @@ JAZZMIN_SETTINGS = {
         # Apps
         "common": "fas fa-building",
         "prisoners": "fas fa-user-lock",
+        "attendance": "fas fa-clipboard-check",
         "employes": "fas fa-user-tie",
         # Models
         # common
@@ -52,6 +53,15 @@ JAZZMIN_SETTINGS = {
         "prisoners.Disease": "fas fa-notes-medical",
         "prisoners.PrisonerDisease": "fas fa-clipboard-list",
         "prisoners.ObjectTypePrisonerStatus": "fas fa-project-diagram",
+        # attendance
+        "attendance.FaceIDDevice": "fas fa-camera",
+        "attendance.AttendanceTime": "fas fa-clock",
+        "attendance.AttendanceObject": "fas fa-building",
+        "attendance.AttendancePrisoner": "fas fa-user-check",
+        "attendance.FaceIDEvent": "fas fa-bell",
+        "attendance.AttendanceRecord": "fas fa-clipboard-list",
+        "attendance.AttendanceTimeObject": "fas fa-link",
+        "attendance.AttendanceTimePrisoner": "fas fa-link",
         # employes
         "employes.Employe": "fas fa-user",
     },
@@ -60,6 +70,7 @@ JAZZMIN_SETTINGS = {
         # Apps (sidebar group order)
         "common",
         "prisoners",
+        "attendance",
         "employes",
         # employes
         "employes.Employe",
@@ -79,6 +90,15 @@ JAZZMIN_SETTINGS = {
         "prisoners.Disease",
         "prisoners.PrisonerDisease",
         "prisoners.ObjectTypePrisonerStatus",
+        # attendance
+        "attendance.FaceIDDevice",
+        "attendance.AttendanceTime",
+        "attendance.AttendanceObject",
+        "attendance.AttendancePrisoner",
+        "attendance.FaceIDEvent",
+        "attendance.AttendanceRecord",
+        "attendance.AttendanceTimeObject",
+        "attendance.AttendanceTimePrisoner",
     ],
 }
 
