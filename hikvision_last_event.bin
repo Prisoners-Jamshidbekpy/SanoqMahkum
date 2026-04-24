@@ -1,30 +1,31 @@
 --MIME_boundary
 Content-Disposition: form-data; name="event_log"
 Content-Type: application/json
-Content-Length: 817
+Content-Length: 836
 
 {
-	"ipAddress":	"192.168.88.235",
-	"ipv6Address":	"fe80::a6d5:c2ff:fe55:803a",
-	"portNo":	443,
-	"protocol":	"HTTPS",
-	"macAddress":	"a4:d5:c2:55:80:3a",
+	"ipAddress":	"192.168.88.234",
+	"ipv6Address":	"fe80::a6d5:c2ff:fe55:8030",
+	"portNo":	8000,
+	"protocol":	"HTTP",
+	"macAddress":	"a4:d5:c2:55:80:30",
 	"channelID":	1,
-	"dateTime":	"2025-10-11T10:44:00+05:00",
+	"dateTime":	"2025-10-31T00:38:31+05:00",
 	"activePostCount":	1,
 	"eventType":	"AccessControllerEvent",
 	"eventState":	"active",
 	"eventDescription":	"Access Controller Event",
+	"deviceID":	"11",
 	"AccessControllerEvent":	{
 		"deviceName":	"Access Controller",
 		"majorEventType":	5,
 		"subEventType":	76,
 		"cardReaderKind":	1,
 		"cardReaderNo":	1,
-		"verifyNo":	207,
-		"serialNo":	296,
+		"verifyNo":	214,
+		"serialNo":	680,
 		"currentVerifyMode":	"faceOrFpOrCardOrPw",
-		"frontSerialNo":	295,
+		"frontSerialNo":	679,
 		"attendanceStatus":	"undefined",
 		"label":	"",
 		"statusValue":	0,
@@ -32,9 +33,9 @@ Content-Length: 817
 		"purePwdVerifyEnable":	true,
 		"FaceRect":	{
 			"height":	0.054,
-			"width":	0.096,
-			"x":	0.651,
-			"y":	0.463
+			"width":	0.095,
+			"x":	0.099,
+			"y":	0.522
 		}
 	}
 }
