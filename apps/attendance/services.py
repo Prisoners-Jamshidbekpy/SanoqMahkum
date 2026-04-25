@@ -1,5 +1,6 @@
 import json
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 from django.db import transaction
 from django.utils import timezone
@@ -13,6 +14,7 @@ from .choices import (
     FaceIDEventStatus,
 )
 from .models import (
+    AttendanceDailySlot,
     AttendancePrisoner,
     AttendanceRecord,
     AttendanceTime,
@@ -73,6 +75,113 @@ def parse_event_time(value):
     return parsed
 
 
+def to_local_date(value=None):
+    value = value or timezone.now()
+    if timezone.is_naive(value):
+        value = timezone.make_aware(value, timezone.get_current_timezone())
+    return timezone.localtime(value).date()
+
+
+def build_occurrence_start(slot, target_date):
+    return timezone.make_aware(
+        datetime.combine(target_date, slot.start_time),
+        timezone.get_current_timezone(),
+    )
+
+
+def sync_occurrence_links(attendance_time):
+    if not attendance_time.slot_id:
+        return
+
+    AttendanceTimeObject.objects.get_or_create(
+        attendance_time=attendance_time,
+        attendance_object=attendance_time.slot.attendance_object,
+    )
+
+    desired_ids = list(
+        AttendancePrisoner.objects.filter(
+            attendance_object=attendance_time.slot.attendance_object,
+            status=AttendanceAssignmentStatus.ACTIVE,
+            prisoner__active_prisoner=True,
+        ).values_list("id", flat=True)
+    )
+    existing_ids = set(
+        AttendanceTimePrisoner.objects.filter(attendance_time=attendance_time).values_list(
+            "attendance_prisoner_id",
+            flat=True,
+        )
+    )
+    missing_ids = [
+        assignment_id for assignment_id in desired_ids if assignment_id not in existing_ids
+    ]
+
+    if missing_ids:
+        AttendanceTimePrisoner.objects.bulk_create(
+            [
+                AttendanceTimePrisoner(
+                    attendance_time=attendance_time,
+                    attendance_prisoner_id=assignment_id,
+                )
+                for assignment_id in missing_ids
+            ],
+            ignore_conflicts=True,
+        )
+
+    AttendanceTimePrisoner.objects.filter(attendance_time=attendance_time).exclude(
+        attendance_prisoner_id__in=desired_ids
+    ).delete()
+
+
+def generate_attendance_occurrence(slot, target_date):
+    starts_at = build_occurrence_start(slot, target_date)
+    ends_at = starts_at + timedelta(minutes=slot.duration_minutes)
+
+    attendance_time, created = AttendanceTime.objects.get_or_create(
+        slot=slot,
+        occurrence_date=target_date,
+        defaults={
+            "starts_at": starts_at,
+            "ends_at": ends_at,
+            "duration_minutes": slot.duration_minutes,
+            "time_type": slot.time_type,
+        },
+    )
+
+    if not created:
+        changed = False
+        if attendance_time.starts_at != starts_at:
+            attendance_time.starts_at = starts_at
+            changed = True
+        if attendance_time.ends_at != ends_at:
+            attendance_time.ends_at = ends_at
+            changed = True
+        if attendance_time.duration_minutes != slot.duration_minutes:
+            attendance_time.duration_minutes = slot.duration_minutes
+            changed = True
+        if attendance_time.time_type != slot.time_type:
+            attendance_time.time_type = slot.time_type
+            changed = True
+        if changed:
+            attendance_time.save()
+
+    sync_occurrence_links(attendance_time)
+    return attendance_time, created
+
+
+def generate_daily_attendance_occurrences(target_date=None):
+    target_date = target_date or timezone.localdate()
+    slots = AttendanceDailySlot.objects.select_related("attendance_object").filter(
+        is_active=True,
+        attendance_object__status=AttendanceStatusObject.ACTIVE,
+    )
+
+    created = 0
+    for slot in slots:
+        _, was_created = generate_attendance_occurrence(slot, target_date)
+        created += int(was_created)
+    return created
+
+
 def extract_event_fields(payload):
     event_data = payload.get("AccessControllerEvent") or {}
 
@@ -121,6 +230,7 @@ def is_successful_face_event(payload):
 
 def sync_attendance_windows(now=None):
     now = now or timezone.now()
+    generate_daily_attendance_occurrences(target_date=to_local_date(now))
     sessions = AttendanceTime.objects.filter(
         status__in=[
             AttendanceSessionStatus.SCHEDULED,
@@ -130,9 +240,13 @@ def sync_attendance_windows(now=None):
 
     changed_sessions = []
     for session in sessions:
-        previous = session.status
+        if session.slot_id:
+            sync_occurrence_links(session)
+
+        previous = (session.status, session.started_at, session.finished_at)
         session.sync_status(now=now)
-        if previous != session.status or session.finished_at or session.started_at:
+        current = (session.status, session.started_at, session.finished_at)
+        if previous != current:
             changed_sessions.append(session)
 
     if changed_sessions:
@@ -204,6 +318,7 @@ def should_enqueue_payload(payload):
 
 
 def find_active_attendance_link(device, event_time):
+    generate_daily_attendance_occurrences(target_date=to_local_date(event_time))
     link = (
         AttendanceTimeObject.objects.select_related("attendance_time", "attendance_object")
         .filter(
@@ -214,6 +329,7 @@ def find_active_attendance_link(device, event_time):
             attendance_time__status__in=[
                 AttendanceSessionStatus.SCHEDULED,
                 AttendanceSessionStatus.ACTIVE,
+                AttendanceSessionStatus.FINISHED,
             ],
             attendance_time__starts_at__lte=event_time,
             attendance_time__ends_at__gt=event_time,
@@ -295,7 +411,10 @@ def create_missed_records_for_finished_session(attendance_time):
                 prisoner=assignment.prisoner,
                 status=AttendanceRecordStatus.MISSED,
                 recorded_at=attendance_time.window_end,
-                note="1 soatlik attendance oynasida muvaffaqiyatli face event kelmadi.",
+                note=(
+                    f"{attendance_time.duration_minutes} daqiqalik attendance oynasida "
+                    "muvaffaqiyatli face event kelmadi."
+                ),
             )
         )
 
@@ -407,7 +526,7 @@ def process_faceid_event(payload):
     attendance_link = find_active_attendance_link(device, extracted.event_time)
     if not attendance_link:
         event.processing_status = FaceIDEventStatus.IGNORED
-        event.processing_note = "Event faol 1 soatlik attendance oynasiga tushmadi."
+        event.processing_note = "Event faol attendance oynasiga tushmadi."
         event.save(
             update_fields=[
                 "is_face_event",

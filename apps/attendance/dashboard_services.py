@@ -7,6 +7,14 @@ from apps.common.api.v1.GuinDashboard.services import normalize_language_code, s
 
 from .choices import AttendanceAssignmentStatus, AttendanceRecordStatus, AttendanceSessionStatus
 from .models import AttendanceRecord, AttendanceTimeObject, AttendanceTimePrisoner
+from .services import generate_daily_attendance_occurrences
+
+
+def get_requested_dashboard_date(params):
+    requested_date = parse_date(params.get("date")) if params.get("date") else None
+    if requested_date is None and not params.get("attendance_time"):
+        requested_date = timezone.localdate()
+    return requested_date
 
 
 def apply_role_scope(queryset, user, *, object_field_prefix):
@@ -39,15 +47,17 @@ def apply_dashboard_filters(queryset, params, *, object_field_prefix, time_field
     if params.get("time_type"):
         queryset = queryset.filter(**{f"{time_field_prefix}time_type": params["time_type"]})
 
-    requested_date = parse_date(params.get("date")) if params.get("date") else None
-    if requested_date is None and not params.get("attendance_time"):
-        requested_date = timezone.localdate()
+    requested_date = get_requested_dashboard_date(params)
     if requested_date is not None:
         queryset = queryset.filter(**{f"{time_field_prefix}starts_at__date": requested_date})
     return queryset
 
 
 def build_attendance_scope_queryset(user, params):
+    requested_date = get_requested_dashboard_date(params)
+    if requested_date is not None:
+        generate_daily_attendance_occurrences(requested_date)
+
     queryset = AttendanceTimeObject.objects.select_related(
         "attendance_time",
         "attendance_object",

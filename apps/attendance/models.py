@@ -108,9 +108,79 @@ class FaceIDDevice(BaseModel):
         return f"{display_name} ({self.ipv4}:{self.port} - Kanal {self.channel_id})"
 
 
+class AttendanceDailySlot(BaseModel):
+    """Har kuni takrorlanadigan yo'qlama vaqt sloti."""
+
+    attendance_object = models.ForeignKey(
+        "AttendanceObject",
+        on_delete=models.CASCADE,
+        related_name="daily_slots",
+        verbose_name=_("Object yo'qlama"),
+    )
+    start_time = models.TimeField(
+        verbose_name=_("Boshlanish soati"),
+        help_text=_("Har kuni yo'qlama shu vaqtda boshlanadi"),
+    )
+    duration_minutes = models.PositiveSmallIntegerField(
+        default=30,
+        verbose_name=_("Davomiyligi (daqiqada)"),
+    )
+    time_type = models.CharField(
+        max_length=32,
+        choices=AttendanceTimeType.choices,
+        verbose_name=_("Yo'qlama turi"),
+        editable=False,
+    )
+    is_active = models.BooleanField(default=True, verbose_name=_("Faolmi?"))
+
+    class Meta:
+        verbose_name = _("Yo'qlama sloti")
+        verbose_name_plural = _("Yo'qlama slotlari")
+        ordering = ("attendance_object", "start_time")
+        constraints = (
+            models.UniqueConstraint(
+                fields=["attendance_object", "start_time"],
+                name="attendance_unique_daily_slot_per_object",
+            ),
+        )
+
+    @staticmethod
+    def infer_time_type(start_time):
+        hour = start_time.hour
+        if 6 <= hour < 18:
+            return AttendanceTimeType.DAY
+        return AttendanceTimeType.NIGHT
+
+    def clean(self):
+        if self.duration_minutes <= 0:
+            raise ValidationError({"duration_minutes": _("Davomiylik 0 dan katta bo'lishi kerak.")})
+        self.time_type = self.infer_time_type(self.start_time)
+
+    def save(self, *args, **kwargs):
+        self.time_type = self.infer_time_type(self.start_time)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.attendance_object.object.name} - {self.start_time.strftime('%H:%M')}"
+
+
 class AttendanceTime(BaseModel):
     """Yo'qlama boshlanish va tugash oynasi."""
 
+    slot = models.ForeignKey(
+        AttendanceDailySlot,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="attendance_times",
+        verbose_name=_("Yo'qlama sloti"),
+    )
+    occurrence_date = models.DateField(
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name=_("Occurrence sanasi"),
+    )
     starts_at = models.DateTimeField(
         verbose_name=_("Boshlanish vaqti"),
         help_text=_("Yo'qlama shu vaqtda boshlanadi"),
@@ -150,6 +220,14 @@ class AttendanceTime(BaseModel):
         indexes = (
             models.Index(fields=["status", "starts_at", "ends_at"]),
             models.Index(fields=["starts_at", "ends_at"]),
+            models.Index(fields=["slot", "occurrence_date"]),
+        )
+        constraints = (
+            models.UniqueConstraint(
+                fields=["slot", "occurrence_date"],
+                condition=Q(slot__isnull=False, occurrence_date__isnull=False),
+                name="attendance_unique_slot_occurrence_date",
+            ),
         )
 
     @property
@@ -187,6 +265,8 @@ class AttendanceTime(BaseModel):
             raise ValidationError({"duration_minutes": _("Davomiylik 0 dan katta bo'lishi kerak.")})
 
     def save(self, *args, **kwargs):
+        if self.slot_id and self.occurrence_date is None:
+            self.occurrence_date = timezone.localtime(self.starts_at).date()
         if not self.ends_at:
             self.ends_at = self.starts_at + timedelta(minutes=self.duration_minutes)
         self.sync_status()

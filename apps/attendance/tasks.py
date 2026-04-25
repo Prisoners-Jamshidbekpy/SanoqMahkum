@@ -1,6 +1,16 @@
 from celery import shared_task
 
-from .services import close_finished_sessions, process_faceid_event, sync_attendance_windows
+from .services import (
+    close_finished_sessions,
+    generate_daily_attendance_occurrences,
+    process_faceid_event,
+    sync_attendance_windows,
+)
+
+
+@shared_task
+def generate_daily_attendance_occurrences_task():
+    return generate_daily_attendance_occurrences()
 
 
 @shared_task

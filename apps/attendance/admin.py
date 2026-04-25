@@ -7,6 +7,7 @@ from django.utils.translation import gettext_lazy as _
 
 from .choices import AttendanceRecordStatus, AttendanceSessionStatus
 from .models import (
+    AttendanceDailySlot,
     AttendanceObject,
     AttendancePrisoner,
     AttendanceRecord,
@@ -134,6 +135,14 @@ class AttendanceTimePrisonerInline(admin.TabularInline):
     show_change_link = True
 
 
+class AttendanceDailySlotInline(admin.TabularInline):
+    model = AttendanceDailySlot
+    extra = 0
+    fields = ("start_time", "duration_minutes", "time_type", "is_active")
+    readonly_fields = ("time_type",)
+    show_change_link = True
+
+
 @admin.register(FaceIDDevice)
 class FaceIDDeviceAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = (
@@ -226,6 +235,8 @@ class FaceIDDeviceAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
 class AttendanceTimeAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = (
         "id",
+        "slot",
+        "occurrence_date",
         "starts_at",
         "window_end_display",
         "time_type",
@@ -234,12 +245,13 @@ class AttendanceTimeAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "finished_at",
     )
     list_filter = ("time_type", "status", ActiveWindowListFilter)
-    search_fields = ("starts_at", "ends_at")
+    search_fields = ("starts_at", "ends_at", "slot__attendance_object__object__name")
     date_hierarchy = "starts_at"
     ordering = ("-starts_at",)
     inlines = (AttendanceTimeObjectInline, AttendanceTimePrisonerInline)
     readonly_fields = (
         *CreatedUpdatedAdminMixin.readonly_fields,
+        "occurrence_date",
         "started_at",
         "finished_at",
     )
@@ -247,7 +259,14 @@ class AttendanceTimeAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     fieldsets = (
         (
             _("Asosiy"),
-            {"fields": (("starts_at", "ends_at"), ("duration_minutes", "time_type"), "status")},
+            {
+                "fields": (
+                    "slot",
+                    ("occurrence_date", "status"),
+                    ("starts_at", "ends_at"),
+                    ("duration_minutes", "time_type"),
+                )
+            },
         ),
         (_("Tizim"), {"fields": ("started_at", "finished_at", "created_at", "updated_at")}),
     )
@@ -301,6 +320,7 @@ class AttendanceObjectAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_select_related = ("region", "colony", "object")
     autocomplete_fields = ("region", "colony", "object")
     ordering = ("region", "colony", "object")
+    inlines = (AttendanceDailySlotInline,)
     fieldsets = (
         (_("Joylashuv va obyektlar"), {"fields": (("region", "colony"), "object", "status")}),
         (_("Tizim"), {"fields": ("created_at", "updated_at")}),
@@ -483,4 +503,49 @@ class AttendanceTimePrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     search_fields = (
         "attendance_prisoner__prisoner__full_name",
         "attendance_prisoner__faceid_identifier",
+    )
+
+
+@admin.register(AttendanceDailySlot)
+class AttendanceDailySlotAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+    list_display = (
+        "id",
+        "attendance_object",
+        "start_time",
+        "duration_minutes",
+        "time_type",
+        "is_active",
+    )
+    list_filter = (
+        "is_active",
+        "time_type",
+        "attendance_object__region",
+        "attendance_object__colony",
+    )
+    search_fields = (
+        "attendance_object__object__name",
+        "attendance_object__colony__name",
+        "attendance_object__region__name",
+    )
+    autocomplete_fields = ("attendance_object",)
+    list_select_related = (
+        "attendance_object",
+        "attendance_object__region",
+        "attendance_object__colony",
+        "attendance_object__object",
+    )
+    ordering = ("attendance_object", "start_time")
+    readonly_fields = (*CreatedUpdatedAdminMixin.readonly_fields, "time_type")
+    fieldsets = (
+        (
+            _("Asosiy"),
+            {
+                "fields": (
+                    "attendance_object",
+                    ("start_time", "duration_minutes"),
+                    ("time_type", "is_active"),
+                )
+            },
+        ),
+        (_("Tizim"), {"fields": ("created_at", "updated_at")}),
     )
