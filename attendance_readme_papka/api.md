@@ -1,13 +1,6 @@
 # Attendance API
 
-Bu hujjat `attendance` app ichidan chiqayotgan barcha API endpointlarni tushuntiradi:
-
-- kim kira oladi
-- request qanday yuboriladi
-- query/body maydonlari nimani anglatadi
-- response ichida nimalar keladi
-- amalda qanday ishlatiladi
-- async ishlash qayerda bor
+Bu hujjat `attendance` app ichidagi API endpointlar daily-slot arxitekturasi bilan qanday ishlashini tushuntiradi.
 
 Base prefix:
 
@@ -15,15 +8,19 @@ Base prefix:
 /api/v1/attendance/
 ```
 
-Dashboard endpointlari JWT bilan himoyalangan. Header formati:
+Dashboard endpointlari JWT bilan himoyalangan:
 
 ```http
 Authorization: Bearer <access_token>
 ```
 
-`faceid/events/` webhook esa qurilma yuborishi uchun `AllowAny` qilingan.
+Webhook esa device yuborishi uchun ochiq:
 
-## 1. FaceID Webhook
+```text
+POST /api/v1/attendance/faceid/events/
+```
+
+## 1. FaceID webhook
 
 ### Endpoint
 
@@ -31,107 +28,69 @@ Authorization: Bearer <access_token>
 POST /api/v1/attendance/faceid/events/
 ```
 
-### Kim kira oladi
+### Vazifasi
 
-- Hikvision/FaceID qurilma
-- tashqi integratsiya serveri
-- test paytida Postman yoki backend script
+Webhook eventni qabul qiladi, yengil tekshiruvdan o'tkazadi va faqat attendance uchun mos event bo'lsa Celery worker'ga yuboradi.
 
-Auth talab qilinmaydi.
-
-### Maqsadi
-
-FaceID qurilmadan kelgan eventni qabul qiladi, payloadni tekshiradi va agar event attendance uchun mos bo'lsa Celery queue'ga yuboradi.
-
-Bu endpoint attendance resultni o'zi to'liq yozib bo'lguncha kutmaydi. U faqat:
+Webhook o'zi `AttendanceRecord` yozmaydi. U faqat:
 
 1. payloadni parse qiladi
-2. kerakli eventmi yoki yo'qmi tekshiradi
-3. mos bo'lsa `process_faceid_event_task.delay(payload)` bilan worker'ga tashlaydi
+2. eventni saralaydi
+3. mos bo'lsa queue'ga yuboradi
 4. darhol `200 OK` qaytaradi
 
-### Qanday content-type yuborilishi mumkin
+### Qabul qilinadigan content-type
 
-Kod `MultiPartParser`, `FormParser`, `JSONParser` ishlatadi. Demak amalda 3 xil ko'rinish ishlaydi:
+- `application/json`
+- `multipart/form-data`
+- oddiy form body
 
-1. `application/json`
-2. `multipart/form-data`
-3. oddiy form data
+### Payload qanday o'qiladi
 
-### Request body qanday parse qilinadi
+Tartib:
 
-Kod birinchi navbatda `request.data["event_log"]` ni qidiradi.
+1. `request.data["event_log"]`
+2. `request.data`
+3. `request.body`
 
-Agar shu maydon bo'lsa:
+### Queue'ga tushish shartlari
 
-- u string JSON bo'lishi mumkin
-- yoki tayyor obyekt bo'lishi mumkin
-
-Agar `event_log` bo'lmasa, `request.data` to'g'ridan to'g'ri payload deb olinadi.
-
-Agar bu ham bo'lmasa, `request.body` JSON sifatida o'qiladi.
-
-### Attendance uchun event qanday saralanadi
-
-Webhook hamma eventni queue'ga tashlamaydi. Faqat quyidagi shartlar bajarilsa enqueue qiladi:
+Webhook har bir eventni queue'ga tashlamaydi. Quyidagilar talab qilinadi:
 
 1. `eventType == "AccessControllerEvent"`
 2. `eventState == "active"` yoki bo'sh
-3. `majorEventType == 5` bo'lishi kerak
-4. `subEventType` success face eventlardan biri bo'lishi kerak: `75` yoki `76`
-5. `currentVerifyMode` ichida `face` bo'lishi kerak yoki `subEventType` orqali face success aniqlanishi kerak
-6. `statusValue` muvaffaqiyatli bo'lishi kerak (`0` yoki `null`)
-7. `employeeNo` yoki `employeeNoString` bo'lishi kerak
-8. shu `employee_no` bazadagi `AttendancePrisoner.faceid_identifier` bilan mos tushishi kerak
-9. event yuborgan `FaceIDDevice` topilishi va `is_active=True` bo'lishi kerak
+3. `majorEventType == 5`
+4. `subEventType in {75, 76}`
+5. verify mode ichida `face` bor yoki `subEventType` face success ekanini bildiradi
+6. `statusValue` muvaffaqiyatli (`0` yoki `null`)
+7. `employeeNoString` yoki `employeeNo` mavjud
+8. shu qiymat bazadagi `AttendancePrisoner.faceid_identifier` bilan mos
+9. device topiladi va `is_active=True`
 
-### Minimal JSON request misol
+### Minimal request misol
 
 ```json
 {
   "ipAddress": "192.168.1.64",
   "channelID": 1,
-  "dateTime": "2026-04-23T22:12:10+05:00",
+  "dateTime": "2026-04-25T02:10:00+05:00",
   "eventType": "AccessControllerEvent",
   "eventState": "active",
   "AccessControllerEvent": {
     "majorEventType": 5,
-    "subEventType": 75,
+    "subEventType": 76,
     "serialNo": 991122,
     "verifyNo": 1,
     "employeeNoString": "P-100",
     "name": "ALI VALIYEV",
-    "currentVerifyMode": "face",
+    "currentVerifyMode": "faceOrFpOrCardOrPw",
     "statusValue": 0,
     "attendanceStatus": "normal"
   }
 }
 ```
 
-### Multipart request misol
-
-```bash
-curl -X POST "http://127.0.0.1:8000/api/v1/attendance/faceid/events/" \
-  -F 'event_log={
-    "ipAddress":"192.168.1.64",
-    "channelID":1,
-    "dateTime":"2026-04-23T22:12:10+05:00",
-    "eventType":"AccessControllerEvent",
-    "eventState":"active",
-    "AccessControllerEvent":{
-      "majorEventType":5,
-      "subEventType":75,
-      "serialNo":991122,
-      "verifyNo":1,
-      "employeeNoString":"P-100",
-      "name":"ALI VALIYEV",
-      "currentVerifyMode":"face",
-      "statusValue":0
-    }
-  };type=application/json'
-```
-
-### Success response
+### Queue bo'lsa response
 
 ```json
 {
@@ -142,7 +101,7 @@ curl -X POST "http://127.0.0.1:8000/api/v1/attendance/faceid/events/" \
 }
 ```
 
-### Skip response
+### Skip bo'lsa response
 
 ```json
 {
@@ -153,317 +112,166 @@ curl -X POST "http://127.0.0.1:8000/api/v1/attendance/faceid/events/" \
 }
 ```
 
-### Response fieldlar ma'nosi
+### Worker ichida keyin nima bo'ladi
 
-- `detail`: umumiy natija (`OK` yoki `SKIPPED`)
-- `queued`: event Celery queue'ga tushdimi
-- `task_id`: faqat enqueue bo'lsa qaytadi
-- `employee_no`: event ichidan olingan shaxs identifikatori
-- `reason`: nega skip bo'lganini tushuntiradi
+Worker `process_faceid_event()` ichida:
 
-### Webhook qabul qilgandan keyin nima bo'ladi
+1. `event_time` bo'yicha kerakli kun occurrence'lari yaratiladi
+2. device topiladi
+3. shu device objecti uchun mos `AttendanceTime` occurrence topiladi
+4. shu occurrence ichidagi prisoner assignment topiladi
+5. `FaceIDEvent` saqlanadi
+6. kerak bo'lsa `AttendanceRecord(status="present")` yoziladi
 
-Celery worker ichida `process_faceid_event_task(payload)` ishga tushadi. U:
+Muhim: hozir event window `30 daqiqa`.
 
-1. device ni topadi
-2. shu device uchun faol 1 soatlik `AttendanceTime` oynasini topadi
-3. prisoner assignment ni topadi
-4. `FaceIDEvent` yaratadi
-5. kerak bo'lsa `AttendanceRecord(status="present")` yozadi
+Masalan `02:00` slot bo'lsa:
 
-Agar oynadan tashqarida bo'lsa yoki prisoner topilmasa, event audit sifatida saqlanadi, lekin attendance result yozilmaydi.
+- `02:00 <= event_time < 02:30` bo'lsa qabul qilinadi
+- `02:30` dan keyingi event shu occurrence'ga tushmaydi
 
-## 2. Dashboard API'lar
+## 2. Dashboard endpointlari
 
-Barcha dashboard endpointlar `GET` va JWT auth bilan ishlaydi.
+Hamma dashboard endpointlar `GET` va JWT auth bilan ishlaydi.
 
-Ular 2 guruhga bo'linadi:
+Ikki guruh bor:
 
-1. object-level dashboard
-2. prisoner-level dashboard
+1. object-level
+2. prisoner-level
 
-Bir xil data turli rolga mos ko'rinishda alohida endpointlarga bo'lingan.
-
-## 2.1 Object-level Dashboard
-
-### Endpointlar
+Role bo'yicha endpointlar:
 
 - `GET /api/v1/attendance/guin/dashboard/object-level/`
 - `GET /api/v1/attendance/mintaqa/dashboard/object-level/`
 - `GET /api/v1/attendance/manzil-koloniya/dashboard/object-level/`
 - `GET /api/v1/attendance/object/dashboard/object-level/`
-
-### Kim kira oladi
-
-- `guin/dashboard/object-level/`:
-  `GUIN`, `SUPERADMIN`
-- `mintaqa/dashboard/object-level/`:
-  `MINTAQA`, `MINTAQA_ADMIN` va `user.region_id` bo'lishi shart
-- `manzil-koloniya/dashboard/object-level/`:
-  `MANZIL_KOLONIYA`, `KALONIYA_ADMIN` va `user.colony_id` bo'lishi shart
-- `object/dashboard/object-level/`:
-  faqat `INSPEKTOR` va `user.object_id` bo'lishi shart
-
-### Role scope qanday ishlaydi
-
-Hamma endpointlar bir xil service'ni chaqiradi, farq faqat permission va role scope'da:
-
-- `GUIN`, `SUPERADMIN`: hamma region/colony/objectni ko'radi
-- `MINTAQA`, `MINTAQA_ADMIN`: faqat o'z regioni
-- `MANZIL_KOLONIYA`, `KALONIYA_ADMIN`: faqat o'z colony'si, agar `object_id` bo'lsa undan ham torayadi
-- `INSPEKTOR`: faqat o'z objecti
-
-### Query parameterlar
-
-- `lang`: `uz`, `ru`, `uz-cyrl`
-- `attendance_time`: aniq `AttendanceTime.id`
-- `date`: `YYYY-MM-DD`
-- `region`: region id
-- `colony`: colony id
-- `object`: object id
-- `session_status`: `scheduled | active | finished | canceled`
-- `time_type`: `day | night`
-
-### Filtrlash qoidasi
-
-- agar `attendance_time` berilsa, aynan shu sessiya olinadi
-- agar `date` berilsa, `starts_at__date` bo'yicha filter bo'ladi
-- agar `date` ham, `attendance_time` ham berilmasa, default bugungi sana olinadi
-
-### Request misol
-
-```bash
-curl -X GET "http://127.0.0.1:8000/api/v1/attendance/guin/dashboard/object-level/?date=2026-04-23&time_type=day&lang=ru" \
-  -H "Authorization: Bearer <access_token>"
-```
-
-### Response misol
-
-```json
-{
-  "count": 2,
-  "items": [
-    {
-      "attendance_time_id": 14,
-      "attendance_time": {
-        "id": 14,
-        "starts_at": "2026-04-23T20:00:00+05:00",
-        "ends_at": "2026-04-23T21:00:00+05:00",
-        "status": "active",
-        "time_type": "night"
-      },
-      "region": {
-        "id": 1,
-        "name": "Toshkent"
-      },
-      "colony": {
-        "id": 4,
-        "name": "Koloniya 4"
-      },
-      "object": {
-        "id": 12,
-        "name": "1-korpus"
-      },
-      "attendance_object_id": 9,
-      "total_prisoners": 120,
-      "present_count": 92,
-      "pending_count": 28,
-      "missed_count": 0,
-      "progress_percentage": 76.67
-    }
-  ]
-}
-```
-
-### Response fieldlar ma'nosi
-
-- `count`: nechta object-session kombinatsiya qaytdi
-- `attendance_time_id`: session id
-- `attendance_time`: session haqida qisqa info
-  - `starts_at`, `ends_at`: oyna vaqti
-  - `status`: session holati
-  - `time_type`: kunduzgi yoki tungi attendance
-- `region`, `colony`, `object`: scope obyektlari
-- `attendance_object_id`: internal attendance object bog'lanish id
-- `total_prisoners`: shu object va shu session uchun biriktirilgan mahkumlar soni
-- `present_count`: allaqachon face event bilan kirganlar
-- `pending_count`: session hali ochiq bo'lsa, hali kelmaganlar
-- `missed_count`: session tugab bo'lgach kelmaganlar
-- `progress_percentage`: `present_count / total_prisoners * 100`
-
-## 2.2 Prisoner-level Dashboard
-
-### Endpointlar
-
 - `GET /api/v1/attendance/guin/dashboard/prisoner-level/`
 - `GET /api/v1/attendance/mintaqa/dashboard/prisoner-level/`
 - `GET /api/v1/attendance/manzil-koloniya/dashboard/prisoner-level/`
 - `GET /api/v1/attendance/object/dashboard/prisoner-level/`
 
-### Kim kira oladi
+### Role scope
 
-Role qoidalari object-level bilan bir xil.
+- `GUIN`, `SUPERADMIN`: hamma data
+- `MINTAQA`, `MINTAQA_ADMIN`: faqat o'z regioni
+- `MANZIL_KOLONIYA`, `KALONIYA_ADMIN`: faqat o'z colony'si
+- `INSPEKTOR`: faqat o'z objecti
 
 ### Query parameterlar
 
-Object-level'dagi barcha parametrlarga qo'shimcha:
+Object-level:
 
-- `result_status`: `present | pending | missed`
+- `lang`
+- `attendance_time`
+- `date`
+- `region`
+- `colony`
+- `object`
+- `session_status`
+- `time_type`
 
-### Request misol
+Prisoner-level qo'shimcha:
 
-```bash
-curl -X GET "http://127.0.0.1:8000/api/v1/attendance/object/dashboard/prisoner-level/?attendance_time=14&result_status=pending&lang=uz" \
-  -H "Authorization: Bearer <access_token>"
-```
+- `result_status = present | pending | missed`
 
-### Response misol
+### Muhim semantika
 
-```json
-{
-  "count": 2,
-  "items": [
-    {
-      "attendance_time_id": 14,
-      "attendance_time": {
-        "id": 14,
-        "starts_at": "2026-04-23T20:00:00+05:00",
-        "ends_at": "2026-04-23T21:00:00+05:00",
-        "status": "active",
-        "time_type": "night"
-      },
-      "region": {
-        "id": 1,
-        "name": "Toshkent"
-      },
-      "colony": {
-        "id": 4,
-        "name": "Koloniya 4"
-      },
-      "object": {
-        "id": 12,
-        "name": "1-korpus"
-      },
-      "prisoner": {
-        "id": 133,
-        "full_name": "ALI VALIYEV",
-        "faceid_identifier": "P-100"
-      },
-      "result_status": "pending",
-      "recorded_at": null
-    }
-  ]
-}
-```
+Dashboard endi recurring slotning o'zini emas, generated `AttendanceTime` occurrence'larni ko'rsatadi.
 
-### Response fieldlar ma'nosi
+Demak:
 
-- `prisoner.id`: prisoner id
-- `prisoner.full_name`: prisoner F.I.Sh.
-- `prisoner.faceid_identifier`: qurilmadan keladigan `employeeNo` bilan bog'lovchi qiymat
-- `result_status`:
-  - `present`: successful face event bo'yicha attendance yozilgan
-  - `pending`: session hali tugamagan, hali record yo'q
-  - `missed`: session tugagan, record yo'q yoki missed qilib yopilgan
-- `recorded_at`: attendance real yozilgan vaqt; `pending` bo'lsa `null`
+- `date=2026-04-25` berilsa shu kunga tegishli occurrence'lar olinadi
+- `attendance_time=id` berilsa aniq occurrence ochiladi
+- response'da `starts_at/ends_at` full datetime qaytadi
 
-## 3. Qanday foydalaniladi
+### Object-level response nimani bildiradi
 
-### 1-qadam. Device sozlanadi
+Har bir row:
+
+- bitta generated `AttendanceTime`
+- bitta `AttendanceObject`
+
+kombinatsiyasidir.
+
+U yerda:
+
+- `total_prisoners`: shu occurrence uchun biriktirilgan mahkumlar
+- `present_count`: success event bilan belgilanganlar
+- `pending_count`: window hali yopilmagan bo'lsa hali record yo'qlar
+- `missed_count`: window yopilib, kelmaganlar
+
+### Prisoner-level response nimani bildiradi
+
+Har bir row:
+
+- bitta generated `AttendanceTime`
+- bitta `AttendancePrisoner`
+
+uchun holatni ko'rsatadi.
+
+`result_status`:
+
+- `present` - `AttendanceRecord` yozilgan
+- `pending` - occurrence hali tugamagan va record yo'q
+- `missed` - occurrence tugagan va record yo'q yoki missed qilib yopilgan
+
+## 3. API’dan to'g'ri foydalanish tartibi
+
+### 1-qadam. Bazaviy konfiguratsiya
+
+Quyidagilar oldindan yaratilgan bo'lishi kerak:
+
+1. `AttendanceObject`
+2. shu objectga tegishli `AttendanceDailySlot`
+3. shu object uchun `AttendancePrisoner`
+4. shu object hududidagi `FaceIDDevice`
+
+### 2-qadam. Device webhook'ga uradi
 
 Device callback URL:
 
 ```text
-POST /api/v1/attendance/faceid/events/
+/api/v1/attendance/faceid/events/
 ```
 
-Muhim: agar device hali eski `/hickvision/events/` yo'lga urayotgan bo'lsa, attendance tizimiga tushmaydi.
+### 3-qadam. Tizim occurrence yaratadi
 
-### 2-qadam. Bazada mapping tayyor bo'ladi
+Worker yoki sync service shu kun uchun yetishmayotgan `AttendanceTime` row'larni slotlardan avtomatik yaratadi.
 
-Quyidagilar oldindan yaratilgan bo'lishi kerak:
+### 4-qadam. Event occurrence ichiga tushadi
 
-1. `FaceIDDevice`
-2. `AttendanceTime`
-3. `AttendanceObject`
-4. `AttendancePrisoner`
-5. `AttendanceTimeObject`
-6. `AttendanceTimePrisoner`
+Tizim:
 
-Eng muhim mapping:
+- device scope
+- `event_time`
+- generated window
 
-```text
-AttendancePrisoner.faceid_identifier == event.AccessControllerEvent.employeeNoString
-```
+bo'yicha mos occurrence'ni topadi.
 
-### 3-qadam. Session ochiladi
+### 5-qadam. Dashboard orqali kuzatiladi
 
-`AttendanceTime.starts_at` dan boshlab 1 soat davomida event qabul qilinadi. Oyna yopilgandan keyin yangi face eventlar attendance resultga kiritilmaydi.
+- object-level: umumiy progress
+- prisoner-level: kim keldi, kim pending, kim missed
 
-### 4-qadam. Dashboard orqali monitoring qilinadi
+## 4. Xatoliklar va real holatlar
 
-- object-level: umumiy statistika
-- prisoner-level: har bir mahkum statusi
-
-## 4. Async ishlash qayerda bor
-
-Bu kodda `async def` yo'q. Lekin tizim baribir async ishlaydi, chunki asynchronous execution `Celery task queue` orqali qilingan.
-
-### Sync va async farqi
-
-- `async def`: Python coroutine usuli
-- `Celery task`: alohida process/worker orqali background execution
-
-Bu loyihada ikkinchi usul ishlatilgan.
-
-### Qayerda async bor
-
-`apps/attendance/api/v1/webhook.py`:
-
-```python
-task = process_faceid_event_task.delay(payload)
-```
-
-Mana shu `.delay(...)` eventni Celery broker'ga yuboradi.
-
-`apps/attendance/tasks.py` ichida worker bajaradigan tasklar bor:
-
-- `process_faceid_event_task(payload)`
-- `sync_attendance_windows_task()`
-- `close_finished_attendance_windows_task()`
-
-### Nima uchun `async def` yozilmagan
-
-Bu yerda I/O await qilishdan ko'ra background worker arxitekturasi to'g'riroq:
-
-1. webhook javobni tez qaytaradi
-2. og'ir logic web processni band qilmaydi
-3. ko'p device eventi kelganda queue orqali scale qilish oson
-4. retry, monitoring, separate worker ishlatish mumkin
-
-Shuning uchun bu loyihada `async/await` emas, `Celery-based asynchronous processing` ishlatilgan.
-
-## 5. Xatolik va real holatlar
-
-### `queued=false` bo'ladigan asosiy sabablar
+### `queued=false` asosiy sabablari
 
 - event face success emas
 - `employee_no` yo'q
 - bazada `faceid_identifier` topilmadi
-- `FaceIDDevice` topilmadi
+- device topilmadi
 - device nofaol
 
-### Event queue'ga tushib ham attendance yozilmasligi mumkin
+### Queue'ga tushib ham attendance yozilmasligi mumkin
 
-Bu holatlarda:
-
-- event faol 1 soatlik oynaga tushmadi
+- event mos occurrence oynasiga tushmadi
 - prisoner assignment topilmadi
-- shu prisoner shu oynada oldinroq allaqachon belgilangan
+- shu prisoner shu occurrence ichida oldinroq belgilangan
 
-Bu vaziyatlarda `FaceIDEvent` audit izi saqlanadi, lekin `AttendanceRecord` har doim ham yaratilmaydi.
+Bu holatlarda `FaceIDEvent` audit sifatida saqlanadi, lekin `AttendanceRecord` har doim ham yaratilmaydi.
 
-## 6. Papka tuzilmasi
+## 5. Papka tuzilmasi
 
 ```text
 apps/attendance/api/v1/
