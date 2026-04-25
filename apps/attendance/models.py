@@ -20,6 +20,12 @@ from .choices import (
 )
 
 
+def format_local_datetime(value):
+    if value is None:
+        return ""
+    return timezone.localtime(value).strftime("%Y-%m-%d %H:%M:%S")
+
+
 class FaceIDDevice(BaseModel):
     """Hikvision/FaceID qurilmasi konfiguratsiyasi va holati."""
 
@@ -273,7 +279,7 @@ class AttendanceTime(BaseModel):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.starts_at} - {self.get_time_type_display()}"
+        return f"{format_local_datetime(self.starts_at)} - {self.get_time_type_display()}"
 
 
 class AttendanceObject(BaseModel):
@@ -343,7 +349,10 @@ class AttendanceTimeObject(BaseModel):
         )
 
     def __str__(self):
-        return f"{self.attendance_object.object.name} - {self.attendance_time.starts_at}"
+        return (
+            f"{self.attendance_object.object.name} - "
+            f"{format_local_datetime(self.attendance_time.starts_at)}"
+        )
 
 
 class AttendancePrisoner(BaseModel):
@@ -520,7 +529,7 @@ class FaceIDEvent(BaseModel):
         )
 
     def __str__(self):
-        return f"{self.event_type} / {self.event_time}"
+        return f"{self.event_type} / {format_local_datetime(self.event_time)}"
 
 
 class AttendanceRecord(BaseModel):
@@ -592,4 +601,6 @@ class AttendanceRecord(BaseModel):
         )
 
     def __str__(self):
-        return f"{self.prisoner.full_name} - {self.attendance_time.starts_at}"
+        return (
+            f"{self.prisoner.full_name} - {format_local_datetime(self.attendance_time.starts_at)}"
+        )

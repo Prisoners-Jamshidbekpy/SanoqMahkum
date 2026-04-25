@@ -269,3 +269,18 @@ class DailyAttendanceSlotTests(TestCase):
             "Event faol attendance oynasiga tushmadi.",
         )
         self.assertFalse(AttendanceRecord.objects.exists())
+
+    def test_attendance_time_str_uses_local_timezone_display(self):
+        occurrence = AttendanceTime.objects.create(
+            slot=self.slot,
+            occurrence_date=self.target_date,
+            starts_at=timezone.make_aware(datetime.combine(self.target_date, time(7, 0))),
+            duration_minutes=30,
+            time_type=AttendanceTimeType.DAY,
+        )
+
+        display = str(occurrence)
+
+        self.assertIn(self.target_date.isoformat(), display)
+        self.assertIn("07:00:00", display)
+        self.assertNotIn("+00:00", display)
