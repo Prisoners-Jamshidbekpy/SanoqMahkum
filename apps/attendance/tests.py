@@ -15,6 +15,7 @@ from apps.attendance.models import (
     FaceIDDevice,
 )
 from apps.attendance.services import (
+    assign_object_prisoners_from_placement,
     extract_event_fields,
     generate_daily_attendance_occurrences,
     is_successful_face_event,
@@ -203,6 +204,40 @@ class DailyAttendanceSlotTests(TestCase):
             slot=self.slot,
             occurrence_date=self.today,
         )
+        self.assertTrue(
+            AttendanceTimePrisoner.objects.filter(
+                attendance_time=today_occurrence,
+                attendance_prisoner=second_assignment,
+            ).exists()
+        )
+
+    def test_assign_object_prisoners_from_placement_adds_all_object_prisoners(self):
+        generate_daily_attendance_occurrences(self.today)
+
+        second_prisoner = Prisoner.objects.create(
+            first_name="Sardor",
+            last_name="Karimov",
+            father_name="Aliyevich",
+            full_name="Sardor Karimov Aliyevich",
+            gender=Gender.MALE,
+            birth_date=date(1993, 1, 1),
+            date_of_sentencing=date(2024, 2, 1),
+            region=self.region,
+            province=self.province,
+            colony=self.colony,
+            place_object=self.object,
+            phone="+998900000003",
+            face_employee_no="P-300",
+        )
+
+        added_count = assign_object_prisoners_from_placement(self.attendance_object)
+
+        self.assertEqual(added_count, 1)
+        second_assignment = AttendancePrisoner.objects.get(
+            attendance_object=self.attendance_object,
+            prisoner=second_prisoner,
+        )
+        today_occurrence = AttendanceTime.objects.get(slot=self.slot, occurrence_date=self.today)
         self.assertTrue(
             AttendanceTimePrisoner.objects.filter(
                 attendance_time=today_occurrence,

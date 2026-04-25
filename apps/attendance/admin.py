@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.contrib import admin, messages
 from django.db.models import Q
+from django.http import HttpResponseRedirect
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -17,7 +18,7 @@ from .models import (
     FaceIDDevice,
     FaceIDEvent,
 )
-from .services import finalize_attendance_session
+from .services import assign_object_prisoners_from_placement, finalize_attendance_session
 
 STALE_DEVICE_MINUTES = 15
 
@@ -329,6 +330,7 @@ class AttendanceTimeAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
 
 @admin.register(AttendanceObject)
 class AttendanceObjectAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+    change_form_template = "admin/attendance/attendanceobject/change_form.html"
     list_display = ("id", "object", "region", "colony", "status", "assigned_prisoners_count")
     list_filter = ("status", "region", "colony")
     search_fields = ("object__name", "region__name", "colony__name")
@@ -336,6 +338,7 @@ class AttendanceObjectAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     autocomplete_fields = ("region", "colony", "object")
     ordering = ("region", "colony", "object")
     inlines = (AttendanceDailySlotInline, AttendancePrisonerInline)
+    actions = ("assign_selected_object_prisoners",)
     fieldsets = (
         (_("Joylashuv va obyektlar"), {"fields": (("region", "colony"), "object", "status")}),
         (_("Tizim"), {"fields": ("created_at", "updated_at")}),
@@ -344,6 +347,28 @@ class AttendanceObjectAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     @admin.display(description=_("Mahkumlar"))
     def assigned_prisoners_count(self, obj):
         return obj.attendance_prisoners.count()
+
+    @admin.action(description=_("Shu obyektga biriktirilgan barcha mahkumlarni qo'shish"))
+    def assign_selected_object_prisoners(self, request, queryset):
+        added_total = 0
+        for attendance_object in queryset:
+            added_total += assign_object_prisoners_from_placement(attendance_object)
+        self.message_user(
+            request,
+            _("Qo'shilgan mahkum yo'qlamalari soni: %(count)s") % {"count": added_total},
+            level=messages.SUCCESS,
+        )
+
+    def response_change(self, request, obj):
+        if "_assign_object_prisoners" in request.POST:
+            added_count = assign_object_prisoners_from_placement(obj)
+            self.message_user(
+                request,
+                _("Qo'shilgan mahkum yo'qlamalari soni: %(count)s") % {"count": added_count},
+                level=messages.SUCCESS,
+            )
+            return HttpResponseRedirect(".")
+        return super().response_change(request, obj)
 
 
 @admin.register(AttendancePrisoner)

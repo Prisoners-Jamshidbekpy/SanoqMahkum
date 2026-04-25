@@ -1,0 +1,16 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+
+{% block submit_buttons_bottom %}
+  {{ block.super }}
+  {% if change and original.pk %}
+    <div class="submit-row">
+      <input
+        type="submit"
+        value="{% trans "Shu obyektga biriktirilgan barcha mahkumlarni qo'shish" %}"
+        class="btn btn-success"
+        name="_assign_object_prisoners"
+      >
+    </div>
+  {% endif %}
+{% endblock %}

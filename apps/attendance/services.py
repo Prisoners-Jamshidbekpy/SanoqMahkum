@@ -6,6 +6,8 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+from apps.prisoners.models import Prisoner
+
 from .choices import (
     AttendanceAssignmentStatus,
     AttendanceRecordStatus,
@@ -202,6 +204,48 @@ def sync_attendance_object_occurrences(attendance_object_id, *, target_date=None
     )
     for occurrence in occurrences:
         sync_occurrence_links(occurrence)
+
+
+def assign_object_prisoners_from_placement(attendance_object):
+    desired_prisoner_ids = list(
+        Prisoner.objects.filter(
+            active_prisoner=True,
+            region=attendance_object.region,
+            colony=attendance_object.colony,
+            place_object=attendance_object.object,
+        ).values_list("id", flat=True)
+    )
+    if not desired_prisoner_ids:
+        return 0
+
+    existing_prisoner_ids = set(
+        AttendancePrisoner.objects.filter(attendance_object=attendance_object).values_list(
+            "prisoner_id",
+            flat=True,
+        )
+    )
+    missing_prisoner_ids = [
+        prisoner_id
+        for prisoner_id in desired_prisoner_ids
+        if prisoner_id not in existing_prisoner_ids
+    ]
+    if not missing_prisoner_ids:
+        sync_attendance_object_occurrences(attendance_object.id)
+        return 0
+
+    AttendancePrisoner.objects.bulk_create(
+        [
+            AttendancePrisoner(
+                attendance_object=attendance_object,
+                prisoner_id=prisoner_id,
+                status=AttendanceAssignmentStatus.ACTIVE,
+            )
+            for prisoner_id in missing_prisoner_ids
+        ],
+        ignore_conflicts=True,
+    )
+    sync_attendance_object_occurrences(attendance_object.id)
+    return len(missing_prisoner_ids)
 
 
 def extract_event_fields(payload):

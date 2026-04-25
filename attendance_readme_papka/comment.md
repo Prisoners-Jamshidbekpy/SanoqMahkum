@@ -170,6 +170,11 @@ Admin'da endi ikki xil narsani alohida ko'rish kerak:
 
 Operator odatda slotlarni boshqaradi. `AttendanceTime` esa history va monitoring uchun.
 
+`AttendanceObject` admin sahifasida mahkumlarni 2 xil usulda qo'shish mumkin:
+
+1. inline orqali bittalab tanlab qo'shish
+2. "Shu obyektga biriktirilgan barcha mahkumlarni qo'shish" tugmasi orqali shu objectga joylashtirilgan aktiv mahkumlarni birdaniga attendance'ga qo'shish
+
 ## 8. Dashboard mantig'i
 
 Dashboard `AttendanceTime` occurrence'lar ustida ishlaydi.
