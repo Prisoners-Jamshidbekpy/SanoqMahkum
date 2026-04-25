@@ -249,7 +249,7 @@ def get_prisoner_level_dashboard(user, params):
                 "prisoner": {
                     "id": prisoner.id,
                     "full_name": prisoner.full_name,
-                    "faceid_identifier": assignment.faceid_identifier,
+                    "face_employee_no": prisoner.face_employee_no,
                 },
                 "result_status": computed_status,
                 "recorded_at": row.recorded_at,

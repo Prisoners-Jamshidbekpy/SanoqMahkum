@@ -40,7 +40,7 @@ Attendance ishlashi uchun bazada quyidagilar bo'lishi kerak:
 Muhim mapping:
 
 ```text
-AttendancePrisoner.faceid_identifier == event.employeeNoString
+Prisoner.face_employee_no == event.employeeNoString
 ```
 
 ### 2.2. Kunlik occurrence yaratish
@@ -62,7 +62,7 @@ Webhook eventni qabul qiladi va faqat yengil tekshiruv qiladi:
 
 1. bu successful face eventmi
 2. `employeeNo` bormi
-3. bazada shu `faceid_identifier` bormi
+3. bazada shu `face_employee_no` bormi
 4. device topildimi va aktivmi
 
 Mos kelsa event worker'ga yuboriladi.

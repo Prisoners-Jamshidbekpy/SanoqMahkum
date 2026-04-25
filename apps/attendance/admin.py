@@ -146,9 +146,16 @@ class AttendanceDailySlotInline(admin.TabularInline):
 class AttendancePrisonerInline(admin.TabularInline):
     model = AttendancePrisoner
     extra = 0
-    fields = ("prisoner", "faceid_identifier", "status")
+    fields = ("prisoner", "face_employee_no_display", "status")
     autocomplete_fields = ("prisoner",)
+    readonly_fields = ("face_employee_no_display",)
     show_change_link = True
+
+    @admin.display(description=_("FaceID uchun mahkum raqami"))
+    def face_employee_no_display(self, obj):
+        if not obj or not obj.prisoner_id:
+            return None
+        return obj.prisoner.face_employee_no
 
 
 @admin.register(FaceIDDevice)
@@ -345,7 +352,7 @@ class AttendancePrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "id",
         "prisoner",
         "attendance_object",
-        "faceid_identifier",
+        "face_employee_no_display",
         "status",
         "linked_sessions_count",
     )
@@ -355,7 +362,11 @@ class AttendancePrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "attendance_object__colony",
         "attendance_object",
     )
-    search_fields = ("prisoner__full_name", "faceid_identifier", "attendance_object__object__name")
+    search_fields = (
+        "prisoner__full_name",
+        "prisoner__face_employee_no",
+        "attendance_object__object__name",
+    )
     autocomplete_fields = ("prisoner", "attendance_object")
     list_select_related = (
         "prisoner",
@@ -365,13 +376,22 @@ class AttendancePrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     )
     ordering = ("attendance_object", "prisoner")
     fieldsets = (
-        (_("Asosiy"), {"fields": ("prisoner", "attendance_object", "faceid_identifier", "status")}),
+        (
+            _("Asosiy"),
+            {"fields": ("prisoner", "attendance_object", "face_employee_no_display", "status")},
+        ),
         (_("Tizim"), {"fields": ("created_at", "updated_at")}),
     )
+
+    readonly_fields = (*CreatedUpdatedAdminMixin.readonly_fields, "face_employee_no_display")
 
     @admin.display(description=_("Yo'qlama vaqtlari"))
     def linked_sessions_count(self, obj):
         return obj.attendance_times.count()
+
+    @admin.display(description=_("FaceID uchun mahkum raqami"))
+    def face_employee_no_display(self, obj):
+        return obj.prisoner.face_employee_no
 
 
 @admin.register(FaceIDEvent)
@@ -510,7 +530,7 @@ class AttendanceTimePrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     )
     search_fields = (
         "attendance_prisoner__prisoner__full_name",
-        "attendance_prisoner__faceid_identifier",
+        "attendance_prisoner__prisoner__face_employee_no",
     )
 
 

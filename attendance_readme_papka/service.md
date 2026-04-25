@@ -102,7 +102,7 @@ Tekshiradi:
 
 ### `has_known_face_identifier(employee_no)`
 
-`employee_no` bazada aktiv `AttendancePrisoner.faceid_identifier` bilan mos tushadimi, shuni tekshiradi.
+`employee_no` bazada aktiv `Prisoner.face_employee_no` bilan mos tushadimi, shuni tekshiradi.
 
 ### `resolve_device(payload)`
 
@@ -158,7 +158,7 @@ Occurrence ichidan mos prisoner assignment topadi.
 
 Avval:
 
-- `faceid_identifier`
+- `face_employee_no`
 
 bo'yicha tekshiradi.
 

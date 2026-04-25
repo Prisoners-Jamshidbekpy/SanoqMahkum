@@ -312,7 +312,7 @@ def has_known_face_identifier(employee_no):
         return False
 
     return AttendancePrisoner.objects.filter(
-        faceid_identifier=employee_no,
+        prisoner__face_employee_no=employee_no,
         status=AttendanceAssignmentStatus.ACTIVE,
         prisoner__active_prisoner=True,
         attendance_object__status=AttendanceStatusObject.ACTIVE,
@@ -330,7 +330,7 @@ def should_enqueue_payload(payload):
         return False, "EmployeeNo yo'q, bazadagi FaceID bilan match qilib bo'lmaydi.", extracted
 
     if not has_known_face_identifier(extracted.employee_no):
-        return False, "Bazadagi faceid_identifier bilan mos kelmadi.", extracted
+        return False, "Bazadagi mahkumning face_employee_no maydoni bilan mos kelmadi.", extracted
 
     device = resolve_device(payload)
     if not device or not device.is_active:
@@ -386,7 +386,9 @@ def find_attendance_prisoner(attendance_link, extracted):
     )
 
     if extracted.employee_no:
-        match = qs.filter(attendance_prisoner__faceid_identifier=extracted.employee_no).first()
+        match = qs.filter(
+            attendance_prisoner__prisoner__face_employee_no=extracted.employee_no
+        ).first()
         if match:
             return match.attendance_prisoner
 

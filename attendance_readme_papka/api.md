@@ -64,7 +64,7 @@ Webhook har bir eventni queue'ga tashlamaydi. Quyidagilar talab qilinadi:
 5. verify mode ichida `face` bor yoki `subEventType` face success ekanini bildiradi
 6. `statusValue` muvaffaqiyatli (`0` yoki `null`)
 7. `employeeNoString` yoki `employeeNo` mavjud
-8. shu qiymat bazadagi `AttendancePrisoner.faceid_identifier` bilan mos
+8. shu qiymat bazadagi `Prisoner.face_employee_no` bilan mos
 9. device topiladi va `is_active=True`
 
 ### Minimal request misol
@@ -107,7 +107,7 @@ Webhook har bir eventni queue'ga tashlamaydi. Quyidagilar talab qilinadi:
 {
   "detail": "SKIPPED",
   "queued": false,
-  "reason": "Bazadagi faceid_identifier bilan mos kelmadi.",
+  "reason": "Bazadagi mahkumning face_employee_no maydoni bilan mos kelmadi.",
   "employee_no": "UNKNOWN"
 }
 ```
@@ -259,7 +259,7 @@ bo'yicha mos occurrence'ni topadi.
 
 - event face success emas
 - `employee_no` yo'q
-- bazada `faceid_identifier` topilmadi
+- bazada `face_employee_no` topilmadi
 - device topilmadi
 - device nofaol
 

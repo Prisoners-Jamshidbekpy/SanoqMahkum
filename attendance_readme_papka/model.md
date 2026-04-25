@@ -130,10 +130,10 @@ Muhim fieldlar:
 
 - `attendance_object`
 - `prisoner`
-- `faceid_identifier`
+- `face_employee_no`
 - `status`
 
-`faceid_identifier` qurilmadan keladigan `employeeNo` bilan bog'lash uchun ishlatiladi.
+`face_employee_no` qurilmadan keladigan `employeeNo` bilan bog'lash uchun ishlatiladi.
 
 Muhim constraint:
 

@@ -111,6 +111,17 @@ class Prisoner(BaseUser):
         verbose_name=_("FaceID uchun rasm"),
         help_text=_("FaceID uchun rasm. Yuzni aniq ko'rsatadigan sifatli rasm bo'lishi kerak."),
     )
+
+    face_employee_no = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name=_("FaceID uchun mahkum raqami"),
+        help_text=_(
+            "FaceID uchun mahkum raqami. "
+            "Agar terminalda mahkum raqami kerak bo'lsa, bu maydon to'ldirilishi kerak."
+        ),
+    )
     # Integration with external systems (e.g., OneId) for additional prisoner information
     extra_data = models.JSONField(
         null=True, blank=True, verbose_name=_("Qo'shimcha ma'lumotlar")

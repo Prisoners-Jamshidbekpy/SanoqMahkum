@@ -111,11 +111,11 @@ class DailyAttendanceSlotTests(TestCase):
             colony=self.colony,
             place_object=self.object,
             phone="+998900000001",
+            face_employee_no="P-100",
         )
         self.assignment = AttendancePrisoner.objects.create(
             attendance_object=self.attendance_object,
             prisoner=self.prisoner,
-            faceid_identifier="P-100",
         )
         self.slot = AttendanceDailySlot.objects.create(
             attendance_object=self.attendance_object,
@@ -143,7 +143,7 @@ class DailyAttendanceSlotTests(TestCase):
                 "subEventType": 76,
                 "serialNo": serial_no,
                 "verifyNo": 501,
-                "employeeNoString": self.assignment.faceid_identifier,
+                "employeeNoString": self.prisoner.face_employee_no,
                 "name": self.prisoner.full_name,
                 "currentVerifyMode": "faceOrFpOrCardOrPw",
                 "statusValue": 0,
@@ -190,13 +190,13 @@ class DailyAttendanceSlotTests(TestCase):
             colony=self.colony,
             place_object=self.object,
             phone="+998900000002",
+            face_employee_no="P-200",
         )
 
         with self.captureOnCommitCallbacks(execute=True):
             second_assignment = AttendancePrisoner.objects.create(
                 attendance_object=self.attendance_object,
                 prisoner=second_prisoner,
-                faceid_identifier="P-200",
             )
 
         today_occurrence = AttendanceTime.objects.get(

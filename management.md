@@ -227,7 +227,7 @@ Muhim qoidalar:
 - `photo` maydoni `media` ichidagi nisbiy yo'l bo'lishi kerak
 - agar `photo` fayl topilmasa, prisoner baribir import qilinadi, lekin rasm bo'sh qoladi
 - `AttendanceObject` topilsa attendance assignment avtomatik yaratiladi
-- `faceid_identifier` bu excel ichida yo'q, shuning uchun `AttendancePrisoner` da bo'sh qoladi
+- `face_employee_no` bu excel ichida yo'q, shuning uchun `Prisoner` da bo'sh qoladi
 
 Rasm bo'yicha misol:
 

@@ -95,7 +95,7 @@ Server barcha eventlarni queue'ga tashlamaydi.
 Faqat:
 
 - successful face event
-- bazada mavjud `faceid_identifier`
+- bazada mavjud `face_employee_no`
 - aktiv device
 
 bo'lsa queue'ga tushadi.

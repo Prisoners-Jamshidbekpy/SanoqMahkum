@@ -139,7 +139,7 @@ _PRISONER_LEVEL_ITEM_SCHEMA = openapi.Schema(
             properties={
                 "id": openapi.Schema(type=openapi.TYPE_INTEGER),
                 "full_name": openapi.Schema(type=openapi.TYPE_STRING),
-                "faceid_identifier": openapi.Schema(
+                "face_employee_no": openapi.Schema(
                     type=openapi.TYPE_STRING,
                     **{"x_nullable": True},
                 ),
@@ -204,7 +204,7 @@ _PRISONER_LEVEL_EXAMPLE = {
             "prisoner": {
                 "id": 1001,
                 "full_name": "Karimov Sardor Akmalovich",
-                "faceid_identifier": "FACE-9f3c2a",
+                "face_employee_no": "FACE-9f3c2a",
             },
             "result_status": "present",
             "recorded_at": "2026-04-24T09:15:22+05:00",
