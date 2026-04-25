@@ -35,6 +35,6 @@ class DiseaseTranslationOptions(TranslationOptions):
     fields = ("name", "description")
 
 
-@register(PrisonerStatus)
-class PrisonerStatusTranslationOptions(TranslationOptions):
-    fields = ("name", "additional_info")
+# @register(PrisonerStatus)
+# class PrisonerStatusTranslationOptions(TranslationOptions):
+#     fields = ("name", "additional_info")
