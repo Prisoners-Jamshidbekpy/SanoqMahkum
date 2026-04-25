@@ -182,6 +182,28 @@ def generate_daily_attendance_occurrences(target_date=None):
     return created
 
 
+def sync_attendance_object_occurrences(attendance_object_id, *, target_date=None):
+    target_date = target_date or timezone.localdate()
+    slots = AttendanceDailySlot.objects.select_related("attendance_object").filter(
+        attendance_object_id=attendance_object_id,
+        is_active=True,
+        attendance_object__status=AttendanceStatusObject.ACTIVE,
+    )
+
+    for slot in slots:
+        generate_attendance_occurrence(slot, target_date)
+
+    occurrences = AttendanceTime.objects.select_related("slot").filter(
+        slot__attendance_object_id=attendance_object_id,
+        status__in=[
+            AttendanceSessionStatus.SCHEDULED,
+            AttendanceSessionStatus.ACTIVE,
+        ],
+    )
+    for occurrence in occurrences:
+        sync_occurrence_links(occurrence)
+
+
 def extract_event_fields(payload):
     event_data = payload.get("AccessControllerEvent") or {}
 

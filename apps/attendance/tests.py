@@ -1,4 +1,4 @@
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
@@ -72,6 +72,8 @@ class FaceIDEventServiceTests(SimpleTestCase):
 
 class DailyAttendanceSlotTests(TestCase):
     def setUp(self):
+        self.today = timezone.localdate()
+        self.target_date = self.today + timedelta(days=1)
         self.region = Region.objects.create(name="Toshkent", unique_id=1)
         self.province = Province.objects.create(
             name="Yunusobod",
@@ -96,10 +98,6 @@ class DailyAttendanceSlotTests(TestCase):
             colony=self.colony,
             object=self.object,
         )
-        self.slot = AttendanceDailySlot.objects.create(
-            attendance_object=self.attendance_object,
-            start_time=time(2, 0),
-        )
         self.prisoner = Prisoner.objects.create(
             first_name="Ali",
             last_name="Valiyev",
@@ -118,6 +116,10 @@ class DailyAttendanceSlotTests(TestCase):
             attendance_object=self.attendance_object,
             prisoner=self.prisoner,
             faceid_identifier="P-100",
+        )
+        self.slot = AttendanceDailySlot.objects.create(
+            attendance_object=self.attendance_object,
+            start_time=time(2, 0),
         )
         self.device = FaceIDDevice.objects.create(
             region=self.region,
@@ -149,11 +151,11 @@ class DailyAttendanceSlotTests(TestCase):
         }
 
     def test_generate_daily_occurrence_creates_links(self):
-        created = generate_daily_attendance_occurrences(date(2026, 4, 25))
+        created = generate_daily_attendance_occurrences(self.target_date)
 
         self.assertEqual(created, 1)
 
-        occurrence = AttendanceTime.objects.get(slot=self.slot, occurrence_date=date(2026, 4, 25))
+        occurrence = AttendanceTime.objects.get(slot=self.slot, occurrence_date=self.target_date)
         self.assertEqual(occurrence.duration_minutes, 30)
         self.assertEqual(occurrence.time_type, AttendanceTimeType.NIGHT)
         self.assertEqual(timezone.localtime(occurrence.starts_at).time(), time(2, 0))
@@ -170,16 +172,50 @@ class DailyAttendanceSlotTests(TestCase):
             ).exists()
         )
 
-        created_again = generate_daily_attendance_occurrences(date(2026, 4, 25))
+        created_again = generate_daily_attendance_occurrences(self.target_date)
         self.assertEqual(created_again, 0)
         self.assertEqual(AttendanceTime.objects.filter(slot=self.slot).count(), 1)
 
+    def test_new_assignment_is_linked_to_today_occurrence_immediately(self):
+        second_prisoner = Prisoner.objects.create(
+            first_name="Hasan",
+            last_name="Karimov",
+            father_name="Aliyevich",
+            full_name="Hasan Karimov Aliyevich",
+            gender=Gender.MALE,
+            birth_date=date(1994, 1, 1),
+            date_of_sentencing=date(2024, 2, 1),
+            region=self.region,
+            province=self.province,
+            colony=self.colony,
+            place_object=self.object,
+            phone="+998900000002",
+        )
+
+        with self.captureOnCommitCallbacks(execute=True):
+            second_assignment = AttendancePrisoner.objects.create(
+                attendance_object=self.attendance_object,
+                prisoner=second_prisoner,
+                faceid_identifier="P-200",
+            )
+
+        today_occurrence = AttendanceTime.objects.get(
+            slot=self.slot,
+            occurrence_date=self.today,
+        )
+        self.assertTrue(
+            AttendanceTimePrisoner.objects.filter(
+                attendance_time=today_occurrence,
+                attendance_prisoner=second_assignment,
+            ).exists()
+        )
+
     def test_process_faceid_event_uses_generated_occurrence(self):
-        event_time = timezone.make_aware(datetime(2026, 4, 25, 2, 10))
+        event_time = timezone.make_aware(datetime.combine(self.target_date, time(2, 10)))
 
         event = process_faceid_event(self.build_payload(event_time, serial_no=1001))
 
-        occurrence = AttendanceTime.objects.get(slot=self.slot, occurrence_date=date(2026, 4, 25))
+        occurrence = AttendanceTime.objects.get(slot=self.slot, occurrence_date=self.target_date)
         record = AttendanceRecord.objects.get(attendance_time=occurrence, prisoner=self.prisoner)
 
         self.assertEqual(event.attendance_time, occurrence)
@@ -188,7 +224,7 @@ class DailyAttendanceSlotTests(TestCase):
         self.assertEqual(record.device, self.device)
 
     def test_process_faceid_event_outside_30_min_window_is_ignored(self):
-        event_time = timezone.make_aware(datetime(2026, 4, 25, 2, 31))
+        event_time = timezone.make_aware(datetime.combine(self.target_date, time(2, 31)))
 
         event = process_faceid_event(self.build_payload(event_time, serial_no=1002))
 
