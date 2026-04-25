@@ -20,6 +20,7 @@ from apps.attendance.services import (
     generate_daily_attendance_occurrences,
     is_successful_face_event,
     process_faceid_event,
+    should_enqueue_payload,
 )
 from apps.base.choices import Gender
 from apps.common.models import Colony, Object, ObjectType, Province, Region
@@ -269,6 +270,46 @@ class DailyAttendanceSlotTests(TestCase):
             "Event faol attendance oynasiga tushmadi.",
         )
         self.assertFalse(AttendanceRecord.objects.exists())
+
+    def test_no_access_event_with_employee_no_is_still_accepted(self):
+        event_time = timezone.make_aware(datetime.combine(self.target_date, time(2, 10)))
+        payload = self.build_payload(event_time, serial_no=1003)
+        payload["AccessControllerEvent"]["subEventType"] = 12
+        payload["AccessControllerEvent"]["currentVerifyMode"] = "cardOnly"
+        payload["AccessControllerEvent"]["statusValue"] = 1
+
+        should_enqueue, reason, extracted = should_enqueue_payload(payload)
+        event = process_faceid_event(payload)
+
+        occurrence = AttendanceTime.objects.get(slot=self.slot, occurrence_date=self.target_date)
+        record = AttendanceRecord.objects.get(attendance_time=occurrence, prisoner=self.prisoner)
+
+        self.assertTrue(should_enqueue)
+        self.assertEqual(reason, "")
+        self.assertEqual(extracted.employee_no, self.prisoner.face_employee_no)
+        self.assertEqual(event.processing_status, FaceIDEventStatus.ACCEPTED)
+        self.assertTrue(event.is_successful)
+        self.assertEqual(record.event, event)
+
+    def test_authenticated_via_face_event_with_employee_no_is_accepted(self):
+        event_time = timezone.make_aware(datetime.combine(self.target_date, time(2, 11)))
+        payload = self.build_payload(event_time, serial_no=1004)
+        payload["AccessControllerEvent"]["subEventType"] = 1
+        payload["AccessControllerEvent"]["currentVerifyMode"] = "Authenticated via Face."
+        payload["AccessControllerEvent"]["statusValue"] = 1
+
+        should_enqueue, reason, extracted = should_enqueue_payload(payload)
+        event = process_faceid_event(payload)
+
+        occurrence = AttendanceTime.objects.get(slot=self.slot, occurrence_date=self.target_date)
+        record = AttendanceRecord.objects.get(attendance_time=occurrence, prisoner=self.prisoner)
+
+        self.assertTrue(should_enqueue)
+        self.assertEqual(reason, "")
+        self.assertEqual(extracted.employee_no, self.prisoner.face_employee_no)
+        self.assertEqual(event.processing_status, FaceIDEventStatus.ACCEPTED)
+        self.assertTrue(event.is_successful)
+        self.assertEqual(record.event, event)
 
     def test_attendance_time_str_uses_local_timezone_display(self):
         occurrence = AttendanceTime.objects.create(

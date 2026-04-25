@@ -366,10 +366,6 @@ def has_known_face_identifier(employee_no):
 def should_enqueue_payload(payload):
     payload = normalize_payload(payload)
     extracted = extract_event_fields(payload)
-    is_successful, rejection_reason = is_successful_face_event(payload)
-    if not is_successful:
-        return False, rejection_reason, extracted
-
     if not extracted.employee_no:
         return False, "EmployeeNo yo'q, bazadagi FaceID bilan match qilib bo'lmaydi.", extracted
 
@@ -559,23 +555,8 @@ def process_faceid_event(payload):
     if device:
         update_device_health(device, extracted.event_time)
 
-    is_successful, rejection_reason = is_successful_face_event(payload)
-    event.is_face_event = "face" in (extracted.current_verify_mode or "").lower()
-    event.is_successful = is_successful
-
-    if not is_successful:
-        event.processing_status = FaceIDEventStatus.IGNORED
-        event.processing_note = rejection_reason
-        event.save(
-            update_fields=[
-                "is_face_event",
-                "is_successful",
-                "processing_status",
-                "processing_note",
-                "updated_at",
-            ]
-        )
-        return event
+    event.is_face_event = bool(extracted.employee_no)
+    event.is_successful = bool(extracted.employee_no)
 
     if not device or not device.is_active:
         event.processing_status = FaceIDEventStatus.IGNORED
