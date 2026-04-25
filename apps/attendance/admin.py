@@ -143,6 +143,14 @@ class AttendanceDailySlotInline(admin.TabularInline):
     show_change_link = True
 
 
+class AttendancePrisonerInline(admin.TabularInline):
+    model = AttendancePrisoner
+    extra = 0
+    fields = ("prisoner", "faceid_identifier", "status")
+    autocomplete_fields = ("prisoner",)
+    show_change_link = True
+
+
 @admin.register(FaceIDDevice)
 class FaceIDDeviceAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = (
@@ -320,7 +328,7 @@ class AttendanceObjectAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_select_related = ("region", "colony", "object")
     autocomplete_fields = ("region", "colony", "object")
     ordering = ("region", "colony", "object")
-    inlines = (AttendanceDailySlotInline,)
+    inlines = (AttendanceDailySlotInline, AttendancePrisonerInline)
     fieldsets = (
         (_("Joylashuv va obyektlar"), {"fields": (("region", "colony"), "object", "status")}),
         (_("Tizim"), {"fields": ("created_at", "updated_at")}),
