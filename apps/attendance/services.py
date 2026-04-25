@@ -84,6 +84,17 @@ def to_local_date(value=None):
     return timezone.localtime(value).date()
 
 
+def get_session_display_status(session, *, now=None):
+    now = now or timezone.now()
+    if session.status == AttendanceSessionStatus.CANCELED:
+        return None
+    if now < session.starts_at:
+        return None
+    if now < session.window_end:
+        return AttendanceSessionStatus.ACTIVE
+    return AttendanceSessionStatus.FINISHED
+
+
 def build_occurrence_start(slot, target_date):
     return timezone.make_aware(
         datetime.combine(target_date, slot.start_time),
@@ -392,7 +403,6 @@ def find_active_attendance_link(device, event_time):
             attendance_time__status__in=[
                 AttendanceSessionStatus.SCHEDULED,
                 AttendanceSessionStatus.ACTIVE,
-                AttendanceSessionStatus.FINISHED,
             ],
             attendance_time__starts_at__lte=event_time,
             attendance_time__ends_at__gt=event_time,
@@ -439,6 +449,62 @@ def find_attendance_prisoner(attendance_link, extracted):
             return match.attendance_prisoner
 
     return None
+
+
+def upsert_present_attendance_record(
+    *,
+    attendance_time,
+    attendance_object,
+    attendance_prisoner,
+    prisoner,
+    recorded_at,
+    note,
+    device=None,
+    event=None,
+):
+    record = AttendanceRecord.objects.filter(
+        attendance_time=attendance_time,
+        prisoner=prisoner,
+    ).first()
+    if record is None:
+        return (
+            AttendanceRecord.objects.create(
+                attendance_time=attendance_time,
+                attendance_object=attendance_object,
+                attendance_prisoner=attendance_prisoner,
+                prisoner=prisoner,
+                device=device,
+                event=event,
+                status=AttendanceRecordStatus.PRESENT,
+                recorded_at=recorded_at,
+                note=note,
+            ),
+            "created",
+        )
+
+    if record.status == AttendanceRecordStatus.PRESENT:
+        return record, "duplicate"
+
+    record.status = AttendanceRecordStatus.PRESENT
+    record.recorded_at = recorded_at
+    record.attendance_object = attendance_object
+    record.attendance_prisoner = attendance_prisoner
+    record.note = note
+    update_fields = [
+        "status",
+        "recorded_at",
+        "attendance_object",
+        "attendance_prisoner",
+        "note",
+    ]
+    if device is not None:
+        record.device = device
+        update_fields.append("device")
+    if event is not None:
+        record.event = event
+        update_fields.append("event")
+    record.save(update_fields=[*update_fields, "updated_at"])
+    return record, "updated"
 
 
 def create_missed_records_for_finished_session(attendance_time):
@@ -607,23 +673,25 @@ def process_faceid_event(payload):
     event.prisoner = assignment.prisoner
     event.attendance_prisoner = assignment
 
-    record, created = AttendanceRecord.objects.get_or_create(
+    record, record_action = upsert_present_attendance_record(
         attendance_time=attendance_link.attendance_time,
+        attendance_object=attendance_link.attendance_object,
+        attendance_prisoner=assignment,
         prisoner=assignment.prisoner,
-        defaults={
-            "attendance_object": attendance_link.attendance_object,
-            "attendance_prisoner": assignment,
-            "device": device,
-            "event": event,
-            "status": AttendanceRecordStatus.PRESENT,
-            "recorded_at": extracted.event_time,
-            "note": "Muvaffaqiyatli face event orqali belgilandi.",
-        },
+        recorded_at=extracted.event_time,
+        note="Muvaffaqiyatli face event orqali belgilandi.",
+        device=device,
+        event=event,
     )
 
-    if created:
+    if record_action in {"created", "updated"}:
         event.processing_status = FaceIDEventStatus.ACCEPTED
-        event.processing_note = "Attendance muvaffaqiyatli yozildi."
+        if record_action == "updated":
+            event.processing_note = (
+                "Kelmagan yozuv FaceID event orqali qatnashdi holatiga o'tkazildi."
+            )
+        else:
+            event.processing_note = "Attendance muvaffaqiyatli yozildi."
     else:
         event.processing_status = FaceIDEventStatus.DUPLICATE
         event.processing_note = "Mahkum shu attendance oynasida allaqachon belgilangan."

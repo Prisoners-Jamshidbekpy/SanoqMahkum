@@ -1,9 +1,14 @@
 from datetime import date, datetime, time, timedelta
+from types import SimpleNamespace
 
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
-from apps.attendance.choices import AttendanceTimeType, FaceIDEventStatus
+from apps.attendance.choices import AttendanceRecordStatus, AttendanceTimeType, FaceIDEventStatus
+from apps.attendance.dashboard_services import (
+    get_object_level_dashboard,
+    get_prisoner_level_dashboard,
+)
 from apps.attendance.models import (
     AttendanceDailySlot,
     AttendanceObject,
@@ -356,3 +361,198 @@ class DailyAttendanceSlotTests(TestCase):
         self.assertIn(self.target_date.isoformat(), display)
         self.assertIn("07:00:00", display)
         self.assertNotIn("+00:00", display)
+
+
+class AttendanceMonitorFlowTests(TestCase):
+    def setUp(self):
+        self.now = timezone.now().replace(second=0, microsecond=0)
+        self.region = Region.objects.create(name="Toshkent", unique_id=1)
+        self.province = Province.objects.create(
+            name="Yunusobod",
+            region=self.region,
+            unique_id=11,
+        )
+        self.colony = Colony._default_manager.create(
+            name="Koloniya-1",
+            province=self.province,
+            unique_id=111,
+        )
+        self.object_type = ObjectType._default_manager.create(name="Ish sexi")
+        self.object = Object._default_manager.create(
+            name="Sex-1",
+            colony=self.colony,
+            object_type=self.object_type,
+            capacity=100,
+            unique_id=1111,
+        )
+        self.attendance_object = AttendanceObject.objects.create(
+            region=self.region,
+            colony=self.colony,
+            object=self.object,
+        )
+        self.prisoner = Prisoner.objects.create(
+            first_name="Ali",
+            last_name="Valiyev",
+            father_name="Karimovich",
+            full_name="Ali Valiyev Karimovich",
+            gender=Gender.MALE,
+            birth_date=date(1995, 1, 1),
+            date_of_sentencing=date(2024, 1, 1),
+            region=self.region,
+            province=self.province,
+            colony=self.colony,
+            place_object=self.object,
+            phone="+998900000011",
+            face_employee_no="P-700",
+        )
+        self.assignment = AttendancePrisoner.objects.create(
+            attendance_object=self.attendance_object,
+            prisoner=self.prisoner,
+        )
+        self.device = FaceIDDevice.objects.create(
+            region=self.region,
+            colony=self.colony,
+            object=self.object,
+            ipv4="10.0.0.70",
+            channel_id=1,
+            username="admin",
+            password="secret",
+        )
+        self.dashboard_user = SimpleNamespace(
+            role="INSPEKTOR",
+            object_id=self.object.id,
+            colony_id=self.colony.id,
+            region_id=self.region.id,
+        )
+
+    def create_linked_session(self, *, starts_at, ends_at):
+        attendance_time = AttendanceTime.objects.create(
+            starts_at=starts_at,
+            ends_at=ends_at,
+            duration_minutes=max(int((ends_at - starts_at).total_seconds() // 60), 1),
+            time_type=AttendanceTimeType.DAY,
+        )
+        AttendanceTimeObject.objects.create(
+            attendance_time=attendance_time,
+            attendance_object=self.attendance_object,
+        )
+        AttendanceTimePrisoner.objects.create(
+            attendance_time=attendance_time,
+            attendance_prisoner=self.assignment,
+        )
+        return attendance_time
+
+    def build_payload(self, event_time, *, serial_no):
+        return {
+            "dateTime": event_time.isoformat(),
+            "eventType": "AccessControllerEvent",
+            "eventState": "active",
+            "ipAddress": self.device.ipv4,
+            "channelID": self.device.channel_id,
+            "AccessControllerEvent": {
+                "majorEventType": 5,
+                "subEventType": 76,
+                "serialNo": serial_no,
+                "verifyNo": 501,
+                "employeeNoString": self.prisoner.face_employee_no,
+                "name": self.prisoner.full_name,
+                "currentVerifyMode": "faceOrFpOrCardOrPw",
+                "statusValue": 0,
+            },
+        }
+
+    def test_process_faceid_event_turns_open_missed_record_into_present(self):
+        attendance_time = self.create_linked_session(
+            starts_at=self.now - timedelta(minutes=10),
+            ends_at=self.now + timedelta(minutes=20),
+        )
+        missed_record = AttendanceRecord.objects.create(
+            attendance_time=attendance_time,
+            attendance_object=self.attendance_object,
+            attendance_prisoner=self.assignment,
+            prisoner=self.prisoner,
+            status=AttendanceRecordStatus.MISSED,
+            recorded_at=self.now - timedelta(minutes=1),
+            note="Avval kelmagan deb belgilangan.",
+        )
+
+        event = process_faceid_event(self.build_payload(self.now, serial_no=9001))
+
+        missed_record.refresh_from_db()
+        self.assertEqual(event.processing_status, FaceIDEventStatus.ACCEPTED)
+        self.assertEqual(
+            event.processing_note,
+            "Kelmagan yozuv FaceID event orqali qatnashdi holatiga o'tkazildi.",
+        )
+        self.assertEqual(missed_record.status, AttendanceRecordStatus.PRESENT)
+        self.assertEqual(missed_record.event, event)
+        self.assertEqual(missed_record.device, self.device)
+
+    def test_object_level_dashboard_returns_only_active_and_finished_sessions(self):
+        active_session = self.create_linked_session(
+            starts_at=self.now - timedelta(minutes=15),
+            ends_at=self.now + timedelta(minutes=15),
+        )
+        finished_session = self.create_linked_session(
+            starts_at=self.now - timedelta(hours=2),
+            ends_at=self.now - timedelta(hours=1, minutes=30),
+        )
+        future_session = self.create_linked_session(
+            starts_at=self.now + timedelta(hours=1),
+            ends_at=self.now + timedelta(hours=1, minutes=30),
+        )
+        AttendanceRecord.objects.create(
+            attendance_time=active_session,
+            attendance_object=self.attendance_object,
+            attendance_prisoner=self.assignment,
+            prisoner=self.prisoner,
+            status=AttendanceRecordStatus.PRESENT,
+            recorded_at=self.now - timedelta(minutes=5),
+            note="Qatnashdi.",
+        )
+
+        data = get_object_level_dashboard(self.dashboard_user, {})
+
+        self.assertEqual(data["count"], 2)
+        self.assertEqual(data["summary"]["active_sessions_count"], 1)
+        self.assertEqual(data["summary"]["finished_sessions_count"], 1)
+        self.assertNotIn(
+            future_session.id,
+            {item["attendance_time_id"] for item in data["items"]},
+        )
+        items_by_id = {item["attendance_time_id"]: item for item in data["items"]}
+        self.assertEqual(items_by_id[active_session.id]["display_status"], "active")
+        self.assertEqual(items_by_id[active_session.id]["progress_text"], "1/1")
+        self.assertEqual(items_by_id[finished_session.id]["display_status"], "finished")
+        self.assertEqual(items_by_id[finished_session.id]["missed_count"], 1)
+
+    def test_prisoner_level_dashboard_filters_pending_and_missed(self):
+        active_session = self.create_linked_session(
+            starts_at=self.now - timedelta(minutes=20),
+            ends_at=self.now + timedelta(minutes=10),
+        )
+        finished_session = self.create_linked_session(
+            starts_at=self.now - timedelta(hours=3),
+            ends_at=self.now - timedelta(hours=2, minutes=30),
+        )
+        self.create_linked_session(
+            starts_at=self.now + timedelta(hours=2),
+            ends_at=self.now + timedelta(hours=2, minutes=30),
+        )
+
+        pending_data = get_prisoner_level_dashboard(
+            self.dashboard_user,
+            {"result_status": "pending"},
+        )
+        missed_data = get_prisoner_level_dashboard(
+            self.dashboard_user,
+            {"result_status": "missed"},
+        )
+
+        self.assertEqual(pending_data["count"], 1)
+        self.assertEqual(pending_data["items"][0]["attendance_time_id"], active_session.id)
+        self.assertEqual(pending_data["items"][0]["display_status"], "active")
+
+        self.assertEqual(missed_data["count"], 1)
+        self.assertEqual(missed_data["items"][0]["attendance_time_id"], finished_session.id)
+        self.assertEqual(missed_data["items"][0]["display_status"], "finished")

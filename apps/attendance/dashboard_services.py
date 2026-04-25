@@ -7,7 +7,11 @@ from apps.common.api.v1.GuinDashboard.services import normalize_language_code, s
 
 from .choices import AttendanceAssignmentStatus, AttendanceRecordStatus, AttendanceSessionStatus
 from .models import AttendanceRecord, AttendanceTimeObject, AttendanceTimePrisoner
-from .services import generate_daily_attendance_occurrences
+from .services import (
+    generate_daily_attendance_occurrences,
+    get_session_display_status,
+    sync_attendance_windows,
+)
 
 
 def get_requested_dashboard_date(params):
@@ -57,6 +61,7 @@ def build_attendance_scope_queryset(user, params):
     requested_date = get_requested_dashboard_date(params)
     if requested_date is not None:
         generate_daily_attendance_occurrences(requested_date)
+    sync_attendance_windows(now=timezone.now())
 
     queryset = AttendanceTimeObject.objects.select_related(
         "attendance_time",
@@ -75,8 +80,37 @@ def build_attendance_scope_queryset(user, params):
     return queryset
 
 
+def should_include_session(session, params, *, now=None):
+    now = now or timezone.now()
+    requested_status = params.get("session_status")
+    display_status = get_session_display_status(session, now=now)
+
+    if requested_status:
+        if requested_status == AttendanceSessionStatus.SCHEDULED:
+            return now < session.starts_at
+        return display_status == requested_status
+
+    return display_status in {
+        AttendanceSessionStatus.ACTIVE,
+        AttendanceSessionStatus.FINISHED,
+    }
+
+
+def compute_result_status(session, record_status, *, now=None):
+    if record_status:
+        return record_status
+
+    display_status = get_session_display_status(session, now=now)
+    if display_status == AttendanceSessionStatus.FINISHED:
+        return AttendanceRecordStatus.MISSED
+    if display_status == AttendanceSessionStatus.ACTIVE:
+        return "pending"
+    return None
+
+
 def get_object_level_dashboard(user, params):
     language_code = normalize_language_code(params.get("lang"))
+    now = timezone.now()
     queryset = build_attendance_scope_queryset(user, params)
 
     assigned_subquery = (
@@ -122,15 +156,23 @@ def get_object_level_dashboard(user, params):
     )
 
     items = []
+    active_sessions_count = 0
+    finished_sessions_count = 0
     for row in queryset:
         session = row.attendance_time
+        if not should_include_session(session, params, now=now):
+            continue
+
+        display_status = get_session_display_status(session, now=now)
+        if display_status == AttendanceSessionStatus.ACTIVE:
+            active_sessions_count += 1
+        elif display_status == AttendanceSessionStatus.FINISHED:
+            finished_sessions_count += 1
+
         total_prisoners = row.total_prisoners or 0
         present_count = row.present_count or 0
         missed_count = row.missed_count or 0
-        if (
-            session.status == AttendanceSessionStatus.FINISHED
-            or timezone.now() >= session.window_end
-        ):
+        if display_status == AttendanceSessionStatus.FINISHED:
             missed_count = max(missed_count, total_prisoners - present_count)
             pending_count = 0
         else:
@@ -146,6 +188,7 @@ def get_object_level_dashboard(user, params):
                     "status": session.status,
                     "time_type": session.time_type,
                 },
+                "display_status": display_status,
                 "region": serialize_reference(
                     row.attendance_object.region, language_code=language_code
                 ),
@@ -161,13 +204,22 @@ def get_object_level_dashboard(user, params):
                 "pending_count": pending_count,
                 "missed_count": missed_count,
                 "progress_percentage": round(progress, 2),
+                "progress_text": f"{present_count}/{total_prisoners}",
             }
         )
-    return {"count": len(items), "items": items}
+    return {
+        "count": len(items),
+        "summary": {
+            "active_sessions_count": active_sessions_count,
+            "finished_sessions_count": finished_sessions_count,
+        },
+        "items": items,
+    }
 
 
 def get_prisoner_level_dashboard(user, params):
     language_code = normalize_language_code(params.get("lang"))
+    now = timezone.now()
     queryset = AttendanceTimePrisoner.objects.select_related(
         "attendance_time",
         "attendance_prisoner",
@@ -209,15 +261,12 @@ def get_prisoner_level_dashboard(user, params):
     items = []
     for row in queryset:
         session = row.attendance_time
-        computed_status = row.record_status
-        if not computed_status:
-            if (
-                session.status == AttendanceSessionStatus.FINISHED
-                or timezone.now() >= session.window_end
-            ):
-                computed_status = AttendanceRecordStatus.MISSED
-            else:
-                computed_status = "pending"
+        if not should_include_session(session, params, now=now):
+            continue
+
+        computed_status = compute_result_status(session, row.record_status, now=now)
+        if computed_status is None:
+            continue
 
         if requested_result_status and computed_status != requested_result_status:
             continue
@@ -234,6 +283,9 @@ def get_prisoner_level_dashboard(user, params):
                     "status": session.status,
                     "time_type": session.time_type,
                 },
+                "display_status": get_session_display_status(session, now=now),
+                "attendance_object_id": assignment.attendance_object_id,
+                "attendance_prisoner_id": assignment.id,
                 "region": serialize_reference(
                     assignment.attendance_object.region,
                     language_code=language_code,

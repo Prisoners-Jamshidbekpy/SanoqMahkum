@@ -1,0 +1,9 @@
+# Python 3.10/3.11 tavsiya qilinadi. Windows + Python 3.12 da insightface
+# source'dan build bo'lishi mumkin va Microsoft C++ Build Tools talab qiladi.
+opencv-python==4.13.0.92
+numpy==2.4.4
+onnxruntime==1.25.0
+fastapi==0.124.4
+httpx==0.28.1
+uvicorn[standard]==0.38.0
+insightface==0.7.3

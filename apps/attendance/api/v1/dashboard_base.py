@@ -58,6 +58,10 @@ _OBJECT_LEVEL_ITEM_SCHEMA = openapi.Schema(
     properties={
         "attendance_time_id": openapi.Schema(type=openapi.TYPE_INTEGER),
         "attendance_time": _ATTENDANCE_TIME_SCHEMA,
+        "display_status": openapi.Schema(
+            type=openapi.TYPE_STRING,
+            description="Frontend monitor holati: active | finished",
+        ),
         "region": _REFERENCE_SCHEMA,
         "colony": _REFERENCE_SCHEMA,
         "object": _REFERENCE_SCHEMA,
@@ -69,6 +73,7 @@ _OBJECT_LEVEL_ITEM_SCHEMA = openapi.Schema(
         "progress_percentage": openapi.Schema(
             type=openapi.TYPE_NUMBER, format=openapi.FORMAT_FLOAT
         ),
+        "progress_text": openapi.Schema(type=openapi.TYPE_STRING),
     },
 )
 
@@ -77,12 +82,23 @@ _OBJECT_LEVEL_RESPONSE_SCHEMA = openapi.Schema(
     required=["count", "items"],
     properties={
         "count": openapi.Schema(type=openapi.TYPE_INTEGER),
+        "summary": openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                "active_sessions_count": openapi.Schema(type=openapi.TYPE_INTEGER),
+                "finished_sessions_count": openapi.Schema(type=openapi.TYPE_INTEGER),
+            },
+        ),
         "items": openapi.Schema(type=openapi.TYPE_ARRAY, items=_OBJECT_LEVEL_ITEM_SCHEMA),
     },
 )
 
 _OBJECT_LEVEL_EXAMPLE = {
     "count": 1,
+    "summary": {
+        "active_sessions_count": 1,
+        "finished_sessions_count": 0,
+    },
     "items": [
         {
             "attendance_time_id": 42,
@@ -93,6 +109,7 @@ _OBJECT_LEVEL_EXAMPLE = {
                 "status": "active",
                 "time_type": "day",
             },
+            "display_status": "active",
             "region": {
                 "id": 1,
                 "name": "Toshkent viloyati",
@@ -122,6 +139,7 @@ _OBJECT_LEVEL_EXAMPLE = {
             "pending_count": 35,
             "missed_count": 5,
             "progress_percentage": 66.67,
+            "progress_text": "80/120",
         }
     ],
 }
@@ -131,6 +149,12 @@ _PRISONER_LEVEL_ITEM_SCHEMA = openapi.Schema(
     properties={
         "attendance_time_id": openapi.Schema(type=openapi.TYPE_INTEGER),
         "attendance_time": _ATTENDANCE_TIME_SCHEMA,
+        "display_status": openapi.Schema(
+            type=openapi.TYPE_STRING,
+            description="Frontend monitor holati: active | finished",
+        ),
+        "attendance_object_id": openapi.Schema(type=openapi.TYPE_INTEGER),
+        "attendance_prisoner_id": openapi.Schema(type=openapi.TYPE_INTEGER),
         "region": _REFERENCE_SCHEMA,
         "colony": _REFERENCE_SCHEMA,
         "object": _REFERENCE_SCHEMA,
@@ -178,6 +202,9 @@ _PRISONER_LEVEL_EXAMPLE = {
                 "status": "active",
                 "time_type": "day",
             },
+            "display_status": "active",
+            "attendance_object_id": 17,
+            "attendance_prisoner_id": 211,
             "region": {
                 "id": 1,
                 "name": "Toshkent viloyati",
@@ -219,7 +246,12 @@ OBJECT_LEVEL_PARAMETERS = [
     openapi.Parameter("region", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
     openapi.Parameter("colony", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
     openapi.Parameter("object", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
-    openapi.Parameter("session_status", openapi.IN_QUERY, type=openapi.TYPE_STRING),
+    openapi.Parameter(
+        "session_status",
+        openapi.IN_QUERY,
+        type=openapi.TYPE_STRING,
+        description="scheduled | active | finished | canceled. Default: scheduled yashiriladi.",
+    ),
     openapi.Parameter("time_type", openapi.IN_QUERY, type=openapi.TYPE_STRING),
 ]
 
