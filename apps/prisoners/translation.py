@@ -5,7 +5,6 @@ from .models import (
     Disability,
     Disease,
     Prisoner,
-    PrisonerStatus,
     Sentence_Term,
 )
 

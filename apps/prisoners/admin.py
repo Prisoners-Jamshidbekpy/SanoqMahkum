@@ -11,7 +11,6 @@ from .models import (
     Prisoner,
     PrisonerArticle,
     PrisonerDisease,
-    PrisonerStatus,
     Sentence_Term,
 )
 

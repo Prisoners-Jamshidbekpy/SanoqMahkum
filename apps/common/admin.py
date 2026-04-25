@@ -8,10 +8,10 @@ from apps.prisoners.models import ObjectTypePrisonerStatus, PrisonerStatus
 
 from .models import Colony, Object, ObjectType, Province, Region
 
-
 # ═══════════════════════════════════════════════════════
 #  INLINE CLASSES
 # ═══════════════════════════════════════════════════════
+
 
 class ProvinceInline(admin.TabularInline):
     model = Province
@@ -42,6 +42,7 @@ class ObjectTypePrisonerStatusInline(admin.TabularInline):
     """
     ObjectType sahifasida — u bilan bog'liq PrisonerStatus'larni ko'rsatadi.
     """
+
     model = ObjectTypePrisonerStatus
     extra = 1
     fields = ("prisoner_status",)
@@ -54,18 +55,17 @@ class ObjectTypePrisonerStatusInline(admin.TabularInline):
 #  REGION
 # ═══════════════════════════════════════════════════════
 
+
 @admin.register(Region)
 class RegionAdmin(admin.ModelAdmin):
-    list_display  = ("name", "unique_id", "get_provinces_count", "get_provinces_names")
+    list_display = ("name", "unique_id", "get_provinces_count", "get_provinces_names")
     search_fields = ("name", "unique_id")
-    inlines       = (ProvinceInline,)
+    inlines = (ProvinceInline,)
 
     @admin.display(description=_("Viloyatlar soni"))
     def get_provinces_count(self, obj):
         count = obj.provinces.count()
-        return format_html(
-            '<span style="font-weight:600;color:#1D9E75">{}</span>', count
-        )
+        return format_html('<span style="font-weight:600;color:#1D9E75">{}</span>', count)
 
     @admin.display(description=_("Viloyatlar"))
     def get_provinces_names(self, obj):
@@ -77,19 +77,18 @@ class RegionAdmin(admin.ModelAdmin):
 #  PROVINCE
 # ═══════════════════════════════════════════════════════
 
+
 @admin.register(Province)
 class ProvinceAdmin(admin.ModelAdmin):
-    list_display  = ("name", "region", "unique_id", "get_colonies_count", "get_colonies_names")
+    list_display = ("name", "region", "unique_id", "get_colonies_count", "get_colonies_names")
     search_fields = ("name", "region__name", "unique_id")
-    list_filter   = ("region",)
-    inlines       = (ColonyInline,)
+    list_filter = ("region",)
+    inlines = (ColonyInline,)
 
     @admin.display(description=_("Koloniyalar soni"))
     def get_colonies_count(self, obj):
         count = obj.colonies.count()
-        return format_html(
-            '<span style="font-weight:600;color:#1D9E75">{}</span>', count
-        )
+        return format_html('<span style="font-weight:600;color:#1D9E75">{}</span>', count)
 
     @admin.display(description=_("Koloniyalar"))
     def get_colonies_names(self, obj):
@@ -101,38 +100,37 @@ class ProvinceAdmin(admin.ModelAdmin):
 #  COLONY
 # ═══════════════════════════════════════════════════════
 
+
 @admin.register(Colony)
 class ColonyAdmin(admin.ModelAdmin):
-    list_display  = ("name", "province", "unique_id", "get_objects_count", "get_total_capacity")
+    list_display = ("name", "province", "unique_id", "get_objects_count", "get_total_capacity")
     search_fields = ("name", "province__name", "unique_id")
-    list_filter   = ("province__region", "province")
-    inlines       = (ObjectInline,)
+    list_filter = ("province__region", "province")
+    inlines = (ObjectInline,)
 
     @admin.display(description=_("Obyektlar soni"))
     def get_objects_count(self, obj):
         count = obj.objects.count()
-        return format_html(
-            '<span style="font-weight:600;color:#1D9E75">{}</span>', count
-        )
+        return format_html('<span style="font-weight:600;color:#1D9E75">{}</span>', count)
 
     @admin.display(description=_("Umumiy sig'im"))
     def get_total_capacity(self, obj):
         from django.db.models import Sum
+
         total = obj.objects.aggregate(total=Sum("capacity"))["total"] or 0
-        return format_html(
-            '<span style="color:#534AB7;font-weight:600">{}</span>', total
-        )
+        return format_html('<span style="color:#534AB7;font-weight:600">{}</span>', total)
 
 
 # ═══════════════════════════════════════════════════════
 #  OBJECT TYPE
 # ═══════════════════════════════════════════════════════
 
+
 @admin.register(ObjectType)
 class ObjectTypeAdmin(admin.ModelAdmin):
-    list_display  = ("name", "objects_count", "get_linked_statuses")
-    search_fields = ("name",)                        # autocomplete uchun SHART
-    inlines       = (ObjectTypePrisonerStatusInline,)
+    list_display = ("name", "objects_count", "get_linked_statuses")
+    search_fields = ("name",)  # autocomplete uchun SHART
+    inlines = (ObjectTypePrisonerStatusInline,)
 
     @admin.display(description=_("Bog'liq mahkum statuslari"))
     def get_linked_statuses(self, obj):
@@ -142,7 +140,7 @@ class ObjectTypeAdmin(admin.ModelAdmin):
         badges = "".join(
             f'<span style="display:inline-block;margin:1px 3px;padding:2px 8px;'
             f'border-radius:10px;font-size:11px;background:#EEEDFE;color:#3C3489">'
-            f'{name}</span>'
+            f"{name}</span>"
             for name in names
         )
         return format_html(badges)
@@ -152,11 +150,12 @@ class ObjectTypeAdmin(admin.ModelAdmin):
 #  OBJECT
 # ═══════════════════════════════════════════════════════
 
+
 @admin.register(Object)
 class ObjectAdmin(admin.ModelAdmin):
-    list_display  = ("name", "object_type", "colony", "unique_id", "capacity")
+    list_display = ("name", "object_type", "colony", "unique_id", "capacity")
     search_fields = ("name", "colony__name", "unique_id")
-    list_filter   = ("object_type", "colony__province__region")
+    list_filter = ("object_type", "colony__province__region")
     autocomplete_fields = ("colony", "object_type")
 
 
@@ -164,10 +163,12 @@ class ObjectAdmin(admin.ModelAdmin):
 #  PRISONER STATUS  (prisoners app'dan import, shu faylda ro'yxatdan o'tkazish)
 # ═══════════════════════════════════════════════════════
 
+
 class PrisonerStatusObjectTypeInline(admin.TabularInline):
     """
     PrisonerStatus sahifasida — u bilan bog'liq ObjectType'larni ko'rsatadi.
     """
+
     model = ObjectTypePrisonerStatus
     extra = 1
     fields = ("object_type",)
@@ -178,9 +179,9 @@ class PrisonerStatusObjectTypeInline(admin.TabularInline):
 
 @admin.register(PrisonerStatus)
 class PrisonerStatusAdmin(admin.ModelAdmin):
-    list_display  = ("name", "get_object_types", "additional_info_short")
-    search_fields = ("name",)                        # autocomplete uchun SHART
-    inlines       = (PrisonerStatusObjectTypeInline,)
+    list_display = ("name", "get_object_types", "additional_info_short")
+    search_fields = ("name",)  # autocomplete uchun SHART
+    inlines = (PrisonerStatusObjectTypeInline,)
 
     @admin.display(description=_("Bog'liq obyekt turlari"))
     def get_object_types(self, obj):
@@ -190,7 +191,7 @@ class PrisonerStatusAdmin(admin.ModelAdmin):
         badges = "".join(
             f'<span style="display:inline-block;margin:1px 3px;padding:2px 8px;'
             f'border-radius:10px;font-size:11px;background:#E1F5EE;color:#085041">'
-            f'{name}</span>'
+            f"{name}</span>"
             for name in names
         )
         return format_html(badges)
@@ -207,9 +208,10 @@ class PrisonerStatusAdmin(admin.ModelAdmin):
 #  THROUGH MODEL  (bevosita boshqarish uchun ixtiyoriy)
 # ═══════════════════════════════════════════════════════
 
+
 @admin.register(ObjectTypePrisonerStatus)
 class ObjectTypePrisonerStatusAdmin(admin.ModelAdmin):
-    list_display  = ("prisoner_status", "object_type")
-    list_filter   = ("object_type",)
+    list_display = ("prisoner_status", "object_type")
+    list_filter = ("object_type",)
     search_fields = ("prisoner_status__name", "object_type__name")
     autocomplete_fields = ("prisoner_status", "object_type")
