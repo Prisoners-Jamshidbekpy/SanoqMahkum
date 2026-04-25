@@ -1,0 +1,384 @@
+from __future__ import annotations
+
+import json
+import mimetypes
+import os
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import ClassVar
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+import requests
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
+from requests.auth import HTTPDigestAuth
+
+USER_INFO_ENDPOINT = "/ISAPI/AccessControl/UserInfo/Record?format=json"
+FACE_DATA_ENDPOINT = "/ISAPI/Intelligent/FDLib/FaceDataRecord?format=json"
+
+
+def env(name: str, default: str | None = None) -> str | None:
+    value = os.getenv(name)
+    if value is None or value == "":
+        return default
+    return value
+
+
+def build_base_url(host: str, use_https: bool) -> str:
+    scheme = "https" if use_https else "http"
+    return f"{scheme}://{host.strip().rstrip('/')}"
+
+
+class Command(BaseCommand):
+    help = (
+        "Send prisoners from XLSX to Hikvision FaceID terminal using the same logic "
+        "as tests/HicvisionFaceID/faceidaddInfo.py."
+    )
+
+    DEFAULT_FILE: ClassVar = Path("apps/prisoners/management/prisoners_import_TAYHU.xlsx")
+    EXCEL_NS: ClassVar = {"a": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    COMMON_EXTENSIONS: ClassVar = (".jpg", ".jpeg", ".png", ".webp")
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--file",
+            default=str(self.DEFAULT_FILE),
+            help=(
+                "XLSX file path. Defaults to apps/prisoners/management/prisoners_import_TAYHU.xlsx"
+            ),
+        )
+        parser.add_argument(
+            "--sheet",
+            help="Optional sheet name. Defaults to the first sheet in the workbook.",
+        )
+        parser.add_argument(
+            "--host",
+            default=env("HIK_HOST"),
+            help="Device host, e.g. 192.168.88.234",
+        )
+        parser.add_argument("--username", default=env("HIK_USERNAME", "admin"))
+        parser.add_argument("--password", default=env("HIK_PASSWORD"))
+        parser.add_argument("--https", action="store_true", default=env("HIK_HTTPS", "0") == "1")
+        parser.add_argument("--fdid", default=env("HIK_FDID", "1"))
+        parser.add_argument(
+            "--begin-time",
+            default=env("HIK_BEGIN_TIME", datetime.now().strftime("%Y-%m-%dT00:00:00")),
+        )
+        parser.add_argument(
+            "--end-time",
+            default=env(
+                "HIK_END_TIME",
+                (datetime.now() + timedelta(days=3650)).strftime("%Y-%m-%dT23:59:59"),
+            ),
+        )
+        parser.add_argument(
+            "--dry-run",
+            action="store_true",
+            help="Prepare payloads and print summary without sending requests.",
+        )
+
+    def handle(self, *args, **options):
+        workbook_path = Path(options["file"])
+        if not workbook_path.is_absolute():
+            workbook_path = Path(settings.BASE_DIR) / workbook_path
+
+        if not workbook_path.exists():
+            raise CommandError(f"XLSX file topilmadi: {workbook_path}")
+
+        if not options["host"]:
+            raise CommandError("--host yoki HIK_HOST berilishi kerak")
+        if not options["password"] and not options["dry_run"]:
+            raise CommandError("--password yoki HIK_PASSWORD berilishi kerak")
+
+        rows = self._read_rows(workbook_path, options.get("sheet"))
+        if not rows:
+            raise CommandError("Import uchun birorta data row topilmadi.")
+
+        base_url = build_base_url(options["host"], options["https"])
+        session = None
+        if not options["dry_run"]:
+            requests.packages.urllib3.disable_warnings()  # type: ignore[attr-defined]
+            session = requests.Session()
+            session.auth = HTTPDigestAuth(options["username"], options["password"])
+            session.headers.update({"Accept": "application/json"})
+
+        users_sent = 0
+        faces_sent = 0
+        faces_skipped = 0
+
+        self.stdout.write(self.style.SUCCESS(f"Target device: {base_url}"))
+        for row_number, row in rows:
+            payload = self._build_faceid_payload(row)
+            image_path, image_missing = self._resolve_media_path(row.get("photo"))
+
+            if options["dry_run"]:
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"DRY-RUN row {row_number}: {payload['employee_no']} | {payload['name']}"
+                    )
+                )
+                users_sent += 1
+                if image_path:
+                    faces_sent += 1
+                else:
+                    faces_skipped += 1
+                continue
+
+            self._add_person(
+                session=session,
+                base_url=base_url,
+                employee_no=payload["employee_no"],
+                name=payload["name"],
+                gender=payload["gender"],
+                begin_time=options["begin_time"],
+                end_time=options["end_time"],
+            )
+            users_sent += 1
+
+            if image_path:
+                self._upload_face_by_file(
+                    session=session,
+                    base_url=base_url,
+                    employee_no=payload["employee_no"],
+                    image_path=image_path,
+                    fdid=options["fdid"],
+                )
+                faces_sent += 1
+            else:
+                faces_skipped += 1
+                if image_missing:
+                    self.stdout.write(
+                        self.style.WARNING(
+                            f"Row {row_number}: image topilmadi, faqat user info yuborildi."
+                        )
+                    )
+
+            self.stdout.write(
+                self.style.SUCCESS(f"{row_number}: {payload['employee_no']} -> {payload['name']}")
+            )
+
+        self.stdout.write("")
+        self.stdout.write(self.style.SUCCESS(f"Users sent: {users_sent}"))
+        self.stdout.write(self.style.SUCCESS(f"Faces sent: {faces_sent}"))
+        self.stdout.write(self.style.WARNING(f"Faces skipped: {faces_skipped}"))
+
+    def _read_rows(self, workbook_path: Path, requested_sheet: str | None):
+        with ZipFile(workbook_path) as archive:
+            shared_strings = self._read_shared_strings(archive)
+            sheet_name, sheet_xml_path = self._resolve_sheet_path(archive, requested_sheet)
+            sheet_xml = ET.fromstring(archive.read(sheet_xml_path))
+            sheet_data = sheet_xml.find("a:sheetData", self.EXCEL_NS)
+            if sheet_data is None:
+                raise CommandError(f"{sheet_name} sheet ichida sheetData topilmadi.")
+
+            rows = list(sheet_data.findall("a:row", self.EXCEL_NS))
+            if len(rows) < 2:
+                raise CommandError("Excel ichida kamida 2 ta header qatori bo'lishi kerak.")
+
+            field_names = [str(value).strip() for value in self._parse_row(rows[1], shared_strings)]
+            results = []
+            for row in rows[2:]:
+                values = self._parse_row(row, shared_strings)
+                mapped = {
+                    field_name: (values[index] if index < len(values) else "")
+                    for index, field_name in enumerate(field_names)
+                    if field_name
+                }
+                if not any(str(value).strip() for value in mapped.values()):
+                    continue
+                results.append((int(row.attrib.get("r", "0")), mapped))
+            return results
+
+    def _read_shared_strings(self, archive: ZipFile):
+        shared_path = "xl/sharedStrings.xml"
+        if shared_path not in archive.namelist():
+            return []
+
+        root = ET.fromstring(archive.read(shared_path))
+        result = []
+        for item in root.findall("a:si", self.EXCEL_NS):
+            text = "".join(node.text or "" for node in item.findall(".//a:t", self.EXCEL_NS))
+            result.append(text)
+        return result
+
+    def _resolve_sheet_path(self, archive: ZipFile, requested_sheet: str | None):
+        workbook = ET.fromstring(archive.read("xl/workbook.xml"))
+        sheets = workbook.find("a:sheets", self.EXCEL_NS)
+        if sheets is None or not list(sheets):
+            raise CommandError("Workbook ichida sheet topilmadi.")
+
+        candidates = []
+        for sheet in sheets:
+            candidates.append(
+                (
+                    sheet.attrib["name"],
+                    sheet.attrib[
+                        "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+                    ],
+                )
+            )
+
+        selected_name, selected_id = candidates[0]
+        if requested_sheet:
+            for name, relation_id in candidates:
+                if name == requested_sheet:
+                    selected_name, selected_id = name, relation_id
+                    break
+            else:
+                available = ", ".join(name for name, _ in candidates)
+                raise CommandError(
+                    f"`{requested_sheet}` sheet topilmadi. Mavjud sheetlar: {available}"
+                )
+
+        relations = ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
+        target = None
+        for relation in relations:
+            if relation.attrib.get("Id") == selected_id:
+                target = relation.attrib["Target"]
+                break
+        if not target:
+            raise CommandError(f"{selected_name} uchun relationship topilmadi.")
+
+        return selected_name, f"xl/{target}"
+
+    def _parse_row(self, row, shared_strings):
+        values = []
+        for cell in row.findall("a:c", self.EXCEL_NS):
+            cell_type = cell.attrib.get("t")
+            value_node = cell.find("a:v", self.EXCEL_NS)
+            if value_node is None:
+                values.append("")
+                continue
+
+            value = value_node.text or ""
+            if cell_type == "s":
+                value = shared_strings[int(value)]
+            values.append(value.strip() if isinstance(value, str) else value)
+        return values
+
+    def _build_faceid_payload(self, row):
+        employee_no = self._normalize_required(row.get("face_employee_no"), "face_employee_no")
+        name = self._normalize_required(row.get("full_name"), "full_name")
+        gender = self._parse_face_gender(row.get("gender"))
+        return {
+            "employee_no": employee_no,
+            "name": name,
+            "gender": gender,
+        }
+
+    def _normalize_required(self, value, field_name):
+        normalized_value = str(value or "").strip()
+        if not normalized_value:
+            raise CommandError(f"`{field_name}` bo'sh bo'lishi mumkin emas.")
+        return normalized_value
+
+    def _parse_face_gender(self, value):
+        raw_value = str(value or "").strip().upper()
+        if raw_value in {"MALE", "ERKAK", "M"}:
+            return "male"
+        if raw_value in {"FEMALE", "AYOL", "F"}:
+            return "female"
+        return "unknown"
+
+    def _resolve_media_path(self, value):
+        raw_value = str(value or "").strip().strip("/").strip()
+        if not raw_value:
+            return None, False
+
+        media_root = Path(settings.MEDIA_ROOT)
+        candidates = [media_root / raw_value]
+        raw_path = Path(raw_value)
+        if not raw_path.suffix:
+            candidates.extend(
+                media_root / f"{raw_value}{suffix}" for suffix in self.COMMON_EXTENSIONS
+            )
+
+        for candidate in candidates:
+            if candidate.exists() and candidate.is_file():
+                return candidate, False
+        return None, True
+
+    def _request_json(self, session, method: str, url: str, payload: dict):
+        response = session.request(
+            method=method,
+            url=url,
+            json=payload,
+            timeout=30,
+            verify=False,
+        )
+        self.stdout.write(f"{method} {url}")
+        self.stdout.write(f"status: {response.status_code}")
+        self.stdout.write(f"response: {response.text}")
+        response.raise_for_status()
+        return response
+
+    def _add_person(
+        self,
+        session,
+        base_url: str,
+        employee_no: str,
+        name: str,
+        gender: str,
+        begin_time: str,
+        end_time: str,
+    ) -> None:
+        payload = {
+            "UserInfo": {
+                "employeeNo": employee_no,
+                "name": name,
+                "userType": "normal",
+                "gender": gender,
+                "localUIRight": False,
+                "userVerifyMode": "",
+                "Valid": {
+                    "enable": True,
+                    "beginTime": begin_time,
+                    "endTime": end_time,
+                    "timeType": "local",
+                },
+            }
+        }
+        self._request_json(session, "POST", f"{base_url}{USER_INFO_ENDPOINT}", payload)
+
+    def _upload_face_by_file(
+        self,
+        session,
+        base_url: str,
+        employee_no: str,
+        image_path: Path,
+        fdid: str,
+    ) -> None:
+        mime_type, _ = mimetypes.guess_type(image_path.name)
+        if mime_type is None:
+            mime_type = "image/jpeg"
+
+        face_meta = {
+            "faceLibType": "blackFD",
+            "FDID": fdid,
+            "FPID": employee_no,
+        }
+
+        with image_path.open("rb") as image_file:
+            image_bytes = image_file.read()
+
+        for image_field_name in ("FaceImage", "img"):
+            files = {
+                "FaceDataRecord": (None, json.dumps(face_meta), "application/json"),
+                image_field_name: (image_path.name, image_bytes, mime_type),
+            }
+            response = session.post(
+                f"{base_url}{FACE_DATA_ENDPOINT}",
+                files=files,
+                timeout=60,
+                verify=False,
+            )
+            self.stdout.write(f"POST {base_url}{FACE_DATA_ENDPOINT}")
+            self.stdout.write(f"image_field_name: {image_field_name}")
+            self.stdout.write(f"status: {response.status_code}")
+            self.stdout.write(f"response: {response.text}")
+
+            if response.ok and "error" not in response.text.lower():
+                return
+
+        raise CommandError("Face upload failed with both multipart field names: FaceImage and img")

@@ -3,6 +3,7 @@
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from django.core.management import call_command
@@ -12,6 +13,39 @@ from PIL import Image
 from apps.attendance.models import AttendanceObject, AttendancePrisoner
 from apps.common.models import Colony, Object, ObjectType, Province, Region
 from apps.prisoners.models import Prisoner, PrisonerStatus
+
+
+class FakeResponse:
+    def __init__(self, text='{"statusCode":1}', status_code=200, ok=True):
+        self.text = text
+        self.status_code = status_code
+        self.ok = ok
+
+    def raise_for_status(self):
+        return None
+
+
+class FakeSession:
+    def __init__(self):
+        self.auth = None
+        self.headers = {}
+        self.request_calls = []
+        self.post_calls = []
+
+    def request(self, **kwargs):
+        self.request_calls.append(kwargs)
+        return FakeResponse()
+
+    def post(self, url, files, timeout, verify):
+        self.post_calls.append(
+            {
+                "url": url,
+                "files": files,
+                "timeout": timeout,
+                "verify": verify,
+            }
+        )
+        return FakeResponse()
 
 
 class PrisonersImportCommandTests(TestCase):
@@ -273,3 +307,107 @@ class PrisonersImportCommandTests(TestCase):
         self.assertEqual(prisoner.face_employee_no, "202")
         self.assertEqual(str(prisoner.birth_date), "1996-05-25")
         self.assertEqual(str(prisoner.date_of_sentencing), "2026-03-30")
+
+    def test_prisoners_faceid_import_sends_user_and_face_requests(self):
+        fake_session = FakeSession()
+
+        with TemporaryDirectory() as temp_dir:
+            media_root = Path(temp_dir) / "media"
+            media_root.mkdir()
+            photo_dir = media_root / "prisoner"
+            photo_dir.mkdir()
+
+            buffer = BytesIO()
+            image = Image.new("RGB", (2, 2), color="white")
+            image.save(buffer, format="PNG")
+            (photo_dir / "test.png").write_bytes(buffer.getvalue())
+
+            xlsx_path = Path(temp_dir) / "faceid_import.xlsx"
+            self._write_minimal_xlsx(
+                xlsx_path,
+                [
+                    [
+                        "Familiya",
+                        "Ism",
+                        "Otasining ismi",
+                        "To'liq ism",
+                        "Jins",
+                        "Tug'ilgan sana",
+                        "Jazo boshlanish sanasi",
+                        "Rasm (fayl yo'li)",
+                        "Viloyat",
+                        "Tuman",
+                        "Koloniya",
+                        "Obyekt",
+                        "status",
+                        "face_employee_no ",
+                    ],
+                    [
+                        "last_name",
+                        "first_name",
+                        "father_name",
+                        "full_name",
+                        "gender",
+                        "birth_date",
+                        "date_of_sentencing",
+                        "photo",
+                        "region",
+                        "province",
+                        "colony",
+                        "place_object",
+                        "status",
+                        "face_employee_no ",
+                    ],
+                    [
+                        "Karimov",
+                        "Ali",
+                        "Valiyevich",
+                        "Karimov Ali Valiyevich",
+                        "MALE",
+                        "1995-01-02",
+                        "2026-03-30",
+                        "prisoner/test.png",
+                        "Mintaqa 1",
+                        "Toshkent viloyati",
+                        "48-son",
+                        "TAYHU",
+                        "Ishda",
+                        "501",
+                    ],
+                ],
+            )
+
+            with (
+                override_settings(MEDIA_ROOT=str(media_root)),
+                patch(
+                    "apps.prisoners.management.commands.prisoners_faceid_import.requests.Session",
+                    return_value=fake_session,
+                ),
+            ):
+                call_command(
+                    "prisoners_faceid_import",
+                    "--file",
+                    str(xlsx_path),
+                    "--host",
+                    "192.168.88.234",
+                    "--password",
+                    "secret",
+                    "--fdid",
+                    "7",
+                )
+
+        self.assertEqual(len(fake_session.request_calls), 1)
+        self.assertEqual(len(fake_session.post_calls), 1)
+
+        user_call = fake_session.request_calls[0]
+        self.assertEqual(user_call["method"], "POST")
+        self.assertIn("/ISAPI/AccessControl/UserInfo/Record", user_call["url"])
+        self.assertEqual(user_call["json"]["UserInfo"]["employeeNo"], "501")
+        self.assertEqual(user_call["json"]["UserInfo"]["name"], "Karimov Ali Valiyevich")
+        self.assertEqual(user_call["json"]["UserInfo"]["gender"], "male")
+
+        face_call = fake_session.post_calls[0]
+        self.assertIn("/ISAPI/Intelligent/FDLib/FaceDataRecord", face_call["url"])
+        self.assertIn("FaceImage", face_call["files"])
+        self.assertIn('"FDID": "7"', face_call["files"]["FaceDataRecord"][1])
+        self.assertIn('"FPID": "501"', face_call["files"]["FaceDataRecord"][1])

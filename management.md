@@ -255,7 +255,69 @@ Import tugagach command quyidagilarni chiqaradi:
 - nechta attendance assignment yaratildi
 - nechta row'da photo topilmadi
 
-### 7. Sentence_Term yaratish
+### 7. Excel orqali FaceID terminalga yuborish
+
+Current prisoner excel'dagi ma'lumotlarni Hikvision FaceID terminalga yuborish uchun:
+
+```bash
+python manage.py prisoners_faceid_import --host 192.168.88.234 --password YOUR_PASSWORD
+```
+
+`.env` orqali ham berish mumkin:
+
+```bash
+HIK_HOST=192.168.88.234
+HIK_USERNAME=admin
+HIK_PASSWORD=YOUR_PASSWORD
+HIK_HTTPS=0
+HIK_FDID=1
+HIK_BEGIN_TIME=2026-04-25T00:00:00
+HIK_END_TIME=2036-04-24T23:59:59
+```
+
+Shunda command oddiy ko'rinishda ishlaydi:
+
+```bash
+python manage.py prisoners_faceid_import
+```
+
+Dry-run:
+
+```bash
+python manage.py prisoners_faceid_import --dry-run
+```
+
+Bu command `tests/HicvisionFaceID/faceidaddInfo.py` dagi qoidalar asosida ishlaydi va excel'dan quyidagi fieldlarni oladi:
+
+- `full_name`
+- `gender`
+- `photo`
+- `face_employee_no`
+
+Qo'shimcha fieldlar (`status`, joylashuv va boshqalar) FaceID request uchun ishlatilmaydi.
+
+Command oqimi:
+
+1. excel'dagi row'larni o'qiydi
+2. `face_employee_no` ni `employeeNo` sifatida yuboradi
+3. `full_name` ni `name` sifatida yuboradi
+4. `gender` ni `male/female/unknown` ga aylantiradi
+5. `photo` yo'lidan rasmni `MEDIA_ROOT` ichidan topadi
+6. avval `UserInfo` yaratadi
+7. keyin `FaceDataRecord` orqali rasmni yuklaydi
+
+Muhim qoidalar:
+
+- `face_employee_no` bo'sh bo'lmasligi kerak
+- `photo` bo'lmasa yoki topilmasa, user info yuboriladi, lekin face upload skip qilinadi
+- `photo` `media` ichidagi nisbiy yo'l bo'lishi kerak
+- default excel fayl:
+
+```bash
+apps/prisoners/management/prisoners_import_TAYHU.xlsx
+```
+
+### 8. Sentence_Term yaratish
 
 Agar alohida yaratmoqchi bo'lsangiz:
 
