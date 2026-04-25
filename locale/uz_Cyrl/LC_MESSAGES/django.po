@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-02 14:35+0500\n"
+"POT-Creation-Date: 2026-04-06 16:37+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,443 +18,442 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 msgid "GUIN"
-msgstr "ГУИН"
+msgstr ""
 
 msgid "Erkak"
-msgstr "Эркак"
+msgstr ""
 
 msgid "Ayol"
-msgstr "Аёл"
+msgstr ""
 
 msgid "Yaratilgan vaqti"
-msgstr "Яратилган вақти"
+msgstr ""
 
 msgid "Yangilangan vaqti"
-msgstr "Янгиланган вақти"
+msgstr ""
 
 msgid "Nomi"
-msgstr "Номи"
+msgstr ""
 
 msgid "Ism"
-msgstr "Исм"
+msgstr ""
 
 msgid "Familiya"
-msgstr "Фамилия"
+msgstr ""
 
 msgid "Otasining ismi"
-msgstr "Отасининг исми"
+msgstr ""
 
 msgid "To'liq ism"
-msgstr "Тўлиқ исм"
+msgstr ""
 
 msgid "Jins"
-msgstr "Жинс"
+msgstr ""
 
 msgid "Tug'ilgan sana"
-msgstr "Туғилган сана"
+msgstr ""
 
 msgid "Fuqarolik"
-msgstr "Фуқаролик"
+msgstr ""
 
 msgid "Passport seriya va raqami"
-msgstr "Паспорт серияси ва рақами"
+msgstr ""
 
 msgid "Tug'ilgan joyi"
-msgstr "Туғилган жойи"
+msgstr ""
 
 msgid "Millati"
-msgstr "Миллати"
+msgstr ""
 
 msgid "Rasm"
-msgstr "Расм"
+msgstr ""
 
 msgid "FaceID"
-msgstr "FaceID"
+msgstr ""
 
 msgid "Barmoq izi"
-msgstr "Бармоқ изи"
+msgstr ""
 
 msgid "Doimiy yashash joyi"
-msgstr "Доимий яшаш жойи"
+msgstr ""
 
 msgid "Ro'yxatdan o'tgan manzil"
-msgstr "Рўйхатдан ўтган манзил"
+msgstr ""
 
 msgid "Oxirgi yashash manzili"
-msgstr "Охирги яшаш манзили"
+msgstr ""
 
 msgid "Telefon raqami"
-msgstr "Телефон рақами"
+msgstr ""
 
 msgid "Oila a'zolari haqidagi ma'lumotlar"
-msgstr "Оила аъзолари ҳақидаги маълумотлар"
+msgstr ""
 
 msgid "Favqulodda aloqada bo'ladigan shaxs"
-msgstr "Фавқулодда алоқага чиқиладиган шахс"
+msgstr ""
 
 msgid "Viloyatlar"
-msgstr "Вилоятлар"
+msgstr ""
 
 msgid "Joylashuv va obyektlar"
-msgstr "Жойлашув ва объектлар"
+msgstr ""
 
 msgid "Mintaqa nomi"
-msgstr "Минтақа номи"
+msgstr ""
 
 msgid "Qo'shimcha ma'lumot"
-msgstr "Қўшимча маълумот"
+msgstr ""
 
 msgid "GUIN turi"
-msgstr "ГУИН тури"
+msgstr ""
 
 msgid "Unikal ID"
-msgstr "Уникал ID"
+msgstr ""
 
 msgid "Mintaqa"
-msgstr "Минтақа"
+msgstr ""
 
 msgid "Mintaqalar"
-msgstr "Минтақалар"
+msgstr ""
 
 msgid "Viloyat nomi"
-msgstr "Вилоят номи"
+msgstr ""
 
 msgid "Viloyat"
-msgstr "Вилоят"
+msgstr ""
 
 msgid "Manzil koloniya nomi"
-msgstr "Манзил колония номи"
+msgstr ""
 
 msgid "Manzil koloniya"
-msgstr "Манзил колония"
+msgstr ""
 
 msgid "Manzil koloniyalar"
-msgstr "Манзил колониялар"
+msgstr ""
 
 msgid "Shartnoma obyekti turi nomi"
-msgstr "Шартнома объекти тури номи"
+msgstr ""
 
 msgid "Shartnoma obyekt turi"
-msgstr "Шартнома объекти тури"
+msgstr ""
 
 msgid "Shartnoma obyekt turlari"
-msgstr "Шартнома объекти турлари"
+msgstr ""
 
 msgid "Obyektlar soni"
-msgstr "Объектлар сони"
+msgstr ""
 
 msgid "Shartnoma obyekti nomi"
-msgstr "Шартнома объекти номи"
+msgstr ""
 
 msgid "Sig'im"
-msgstr "Сиғим"
+msgstr ""
 
 msgid "Obyekt turi"
-msgstr "Объект тури"
+msgstr ""
 
 msgid "Shartnoma obyekt"
-msgstr "Шартнома объекти"
+msgstr ""
 
 msgid "Shartnoma obyektlari"
-msgstr "Шартнома объектлари"
+msgstr ""
 
-#| msgid "Nomi"
 msgid "Nomi [uz]"
-msgstr "Номи [uz]"
+msgstr ""
 
 msgid "Nomi [uz-cyrl]"
-msgstr "Номи [uz-cyrl]"
+msgstr ""
 
-#| msgid "Nomi"
 msgid "Nomi [ru]"
-msgstr "Номи [ru]"
+msgstr ""
 
 msgid "Bu lotin nomli guruh allaqachon mavjud."
-msgstr "Бундай лотинча номли гуруҳ аллақачон мавжуд."
+msgstr ""
 
 msgid "Shaxsiy ma'lumotlar"
-msgstr "Шахсий маълумотлар"
+msgstr ""
 
 msgid "Lavozim"
-msgstr "Лавозим"
+msgstr ""
 
 msgid "Biometrik"
-msgstr "Биометрик"
+msgstr ""
 
 msgid "Ruxsatlar"
-msgstr "Рухсатлар"
+msgstr ""
 
 msgid "Muhim sanalar"
-msgstr "Муҳим саналар"
+msgstr ""
 
 msgid "Xodimlar"
-msgstr "Ходимлар"
+msgstr ""
 
 msgid "Super Admin"
-msgstr "Супер админ"
+msgstr ""
 
 msgid "Guin"
-msgstr "ГУИН"
+msgstr ""
 
 msgid "Mintaqa Admin"
-msgstr "Минтақа админи"
+msgstr ""
 
 msgid "Kaloniya Admin"
-msgstr "Колония админи"
+msgstr ""
 
 msgid "Inspektor"
-msgstr "Инспектор"
+msgstr ""
 
 msgid "Manzil Koloniya"
-msgstr "Манзил колония"
+msgstr ""
 
 msgid "Oddiy Askar"
-msgstr "Оддий аскар"
+msgstr ""
 
 msgid "Kichik Serjant"
-msgstr "Кичик сержант"
+msgstr ""
 
 msgid "Serjant"
-msgstr "Сержант"
+msgstr ""
 
 msgid "Katta Serjant"
-msgstr "Катта сержант"
+msgstr ""
 
 msgid "Leytinant"
-msgstr "Лейтенант"
+msgstr ""
 
 msgid "Katta Leytinant"
-msgstr "Катта лейтенант"
+msgstr ""
 
 msgid "Kapitan"
-msgstr "Капитан"
+msgstr ""
 
 msgid "Mayor"
-msgstr "Майор"
+msgstr ""
 
 msgid "Podpolkovnik"
-msgstr "Подполковник"
+msgstr ""
 
 msgid "Polkovnik"
-msgstr "Полковник"
+msgstr ""
 
 msgid "General Mayor"
-msgstr "Генерал-майор"
+msgstr ""
 
 msgid "General Leytinant"
-msgstr "Генерал-лейтенант"
+msgstr ""
 
 msgid "General Polkovnik"
-msgstr "Генерал-полковник"
+msgstr ""
 
 msgid "Status"
-msgstr "Статус"
+msgstr ""
 
 msgid "Bo'linma"
-msgstr "Бўлинма"
+msgstr ""
 
 msgid "Unvon"
-msgstr "Унвон"
+msgstr ""
 
 msgid "Shartnoma obyekti"
 msgstr ""
 
 msgid "OneId ma'lumotlari"
-msgstr "OneID маълумотлари"
+msgstr ""
 
 msgid "Hodim"
-msgstr "Ходим"
+msgstr ""
 
 msgid "Hodimlar"
-msgstr "Ходимлар"
+msgstr ""
 
 msgid "Invalid role selected."
-msgstr "Нотўғри роль танланди."
+msgstr ""
 
 msgid "Invalid title selected."
-msgstr "Нотўғри унвон танланди."
+msgstr ""
 
 msgid "Guruh"
-msgstr "Гуруҳ"
+msgstr ""
 
 msgid "Guruh tarjimasi"
-msgstr "Гуруҳ таржимаси"
+msgstr ""
 
 msgid "Guruh tarjimalari"
-msgstr "Гуруҳ таржималари"
+msgstr ""
+
+msgid "Joylashuv"
+msgstr ""
 
 msgid "Jazo / xavflilik"
-msgstr "Жазо / хавфлилик"
+msgstr ""
 
 msgid "Tizim"
-msgstr "Тизим"
+msgstr ""
 
 msgid "Asosiy"
-msgstr "Асосий"
+msgstr ""
 
 msgid "Obyekt turlari"
-msgstr "Объект турлари"
+msgstr ""
 
 msgid "Mahkumlar"
-msgstr "Маҳкумлар"
+msgstr ""
 
 msgid "Past"
-msgstr "Паст"
+msgstr ""
 
 msgid "O'rta"
-msgstr "Ўрта"
+msgstr ""
 
 msgid "Yuqori"
-msgstr "Юқори"
+msgstr ""
 
 msgid "Nogironlik turi"
-msgstr "Ногиронлик тури"
+msgstr ""
 
 msgid "Qo'shimcha ma'lumotlar"
-msgstr "Қўшимча маълумотлар"
+msgstr ""
 
 msgid "Nogironlik"
-msgstr "Ногиронлик"
+msgstr ""
 
 msgid "Nogironliklar"
-msgstr "Ногиронликлар"
+msgstr ""
 
 msgid "Jazo boshlanish sanasi"
-msgstr "Жазо бошланиш санаси"
+msgstr ""
 
 msgid "Qochish urinishlari soni"
-msgstr "Қочиш уринишлари сони"
+msgstr ""
 
 msgid "Xavf darajasi"
-msgstr "Хавф даражаси"
+msgstr ""
 
 msgid "Psixologik baholash natijalari"
-msgstr "Психологик баҳолаш натижалари"
+msgstr ""
 
 msgid "Tuman"
-msgstr "Туман"
+msgstr ""
 
 msgid "Koloniya"
-msgstr "Колония"
+msgstr ""
 
 msgid "Obyekt"
-msgstr "Объект"
+msgstr ""
 
 msgid "Mahkum statusi"
-msgstr "Маҳкум статуси"
+msgstr ""
 
 msgid "Holati"
-msgstr "Ҳолати"
+msgstr ""
 
 msgid ""
 "Agar mahkum faol bo'lsa, bu maydon belgilangan bo'lishi kerak. Agar mahkum "
 "ozod qilingan yoki vafot etgan bo'lsa, bu maydon belgilanmagan bo'lishi "
 "kerak."
 msgstr ""
-"Агар маҳкум фаол бўлса, бу майдон белгиланган бўлиши керак. Агар маҳкум озод"
-" қилинган ёки вафот этган бўлса, бу майдон белгиланмаган бўлиши керак."
 
 msgid "Mahkum"
-msgstr "Маҳкум"
+msgstr ""
 
 msgid "Jinoyat modda raqami"
-msgstr "Жиноят модда рақами"
+msgstr ""
 
 msgid "Tavsif"
-msgstr "Тавсиф"
+msgstr ""
 
 msgid "Jinoyat moddasi"
-msgstr "Жиноят моддаси"
+msgstr ""
 
 msgid "Jinoyat moddalari"
-msgstr "Жиноят моддалари"
+msgstr ""
 
 msgid "Qaror qabul qilingan sana"
-msgstr "Қарор қабул қилинган сана"
+msgstr ""
 
 msgid "Mahkum va Jinoyat moddasi"
-msgstr "Маҳкум ва жиноят моддаси"
+msgstr ""
 
 msgid "Mahkumlar va Jinoyat moddalari"
-msgstr "Маҳкумлар ва жиноят моддалари"
+msgstr ""
 
 msgid "Jazo muddati (yil)"
-msgstr "Жазо муддати (йил)"
+msgstr ""
 
 msgid "Masalan: 2"
-msgstr "Масалан: 2"
+msgstr ""
 
 msgid "Jazo muddati (oy)"
-msgstr "Жазо муддати (ой)"
+msgstr ""
 
 msgid "Masalan: 6"
-msgstr "Масалан: 6"
+msgstr ""
 
 msgid "Jazo muddati (kun)"
-msgstr "Жазо муддати (кун)"
+msgstr ""
 
 msgid "Masalan: 15"
-msgstr "Масалан: 15"
+msgstr ""
 
 msgid "Jazo muddati (matn)"
-msgstr "Жазо муддати (матн)"
+msgstr ""
 
 msgid "Jazo muddati"
-msgstr "Жазо муддати"
+msgstr ""
 
 msgid "Jazo muddatlari"
-msgstr "Жазо муддатлари"
+msgstr ""
 
 msgid "Kasallik nomi"
-msgstr "Касаллик номи"
+msgstr ""
 
 msgid "Kasallik"
-msgstr "Касаллик"
+msgstr ""
 
 msgid "Kasalliklar"
-msgstr "Касалликлар"
+msgstr ""
 
 msgid "Diagnoz qilingan sana"
-msgstr "Диагноз қилинган сана"
+msgstr ""
 
 msgid "Mahkum va Kasallik"
-msgstr "Маҳкум ва касаллик"
+msgstr ""
 
 msgid "Mahkumlar va Kasalliklar"
-msgstr "Маҳкумлар ва касалликлар"
+msgstr ""
 
 msgid "Status nomi"
-msgstr "Статус номи"
+msgstr ""
 
 msgid "Masalan: Uzoq muddatli uchrashuvda, qidiruvda..."
-msgstr "Масалан: узоқ муддатли учрашувда, қидирувда..."
+msgstr ""
 
 msgid "Mahkum statuslar"
-msgstr "Маҳкум статуслар"
+msgstr ""
 
 msgid "Mahkum statusi va Shartnoma obyekt turi"
-msgstr "Маҳкум статуси ва шартнома объекти тури"
+msgstr ""
 
 msgid "Mahkum statuslari va Shartnoma obyekt turlari"
-msgstr "Маҳкум статуслари ва шартнома объекти турлари"
+msgstr ""
 
 msgid "Sanoq Mahkum"
-msgstr "Sanoq Mahkum"
+msgstr ""
 
 msgid "Admin panelga xush kelibsiz!"
-msgstr "Админ панелга хуш келибсиз!"
+msgstr ""
 
 msgid "Sanoq Mahkum © 2026"
-msgstr "Sanoq Mahkum © 2026"
+msgstr ""
 
 msgid "O'zbekcha"
-msgstr "Ўзбекча"
+msgstr ""
 
 msgid "Ўзбекча"
-msgstr "Ўзбекча"
+msgstr ""
 
 msgid "Русский"
-msgstr "Русча"
+msgstr ""
 
 msgid "Search"
 msgstr ""
@@ -491,312 +490,3 @@ msgstr ""
 
 msgid "Close"
 msgstr ""
-
-msgid "Yo'qlama"
-msgstr "Йўқлама"
-
-msgid "FaceID Qurilmasi"
-msgstr "FaceID қурилмаси"
-
-msgid "FaceID Qurilmalari"
-msgstr "FaceID қурилмалари"
-
-msgid "Yo'qlama vaqti"
-msgstr "Йўқлама вақти"
-
-msgid "Yo'qlama vaqtlari"
-msgstr "Йўқлама вақтлари"
-
-msgid "Object yo'qlama"
-msgstr "Объект йўқламаси"
-
-msgid "Object yo'qlamalari"
-msgstr "Объект йўқламалари"
-
-msgid "Mahkum yo'qlama"
-msgstr "Маҳкум йўқламаси"
-
-msgid "Mahkum yo'qlamalari"
-msgstr "Маҳкум йўқламалари"
-
-msgid "Yo'qlama vaqti - Ob'ekt"
-msgstr "Йўқлама вақти - объект"
-
-msgid "Yo'qlama vaqti - Ob'ektlar"
-msgstr "Йўқлама вақти - объектлар"
-
-msgid "Yo'qlama vaqti - Mahkum"
-msgstr "Йўқлама вақти - маҳкум"
-
-msgid "Yo'qlama vaqti - Mahkumlar"
-msgstr "Йўқлама вақти - маҳкумлар"
-
-msgid "FaceID event"
-msgstr "FaceID воқеаси"
-
-msgid "FaceID eventlar"
-msgstr "FaceID воқеалари"
-
-msgid "Attendance natijasi"
-msgstr "Йўқлама натижаси"
-
-msgid "Attendance natijalari"
-msgstr "Йўқлама натижалари"
-
-msgid "Oyna holati"
-msgstr "Ойна ҳолати"
-
-msgid "Hozir faol"
-msgstr "Ҳозир фаол"
-
-msgid "Kutilmoqda"
-msgstr "Кутилмоқда"
-
-msgid "Yopilgan"
-msgstr "Ёпилган"
-
-msgid "Bog'lanish holati"
-msgstr "Боғланиш ҳолати"
-
-msgid "Yo'qlama oynasi topilgan"
-msgstr "Йўқлама ойнаси топилган"
-
-msgid "Oynaga tushmagan"
-msgstr "Ойнага тушмаган"
-
-msgid "Mahkum bilan bog'langan"
-msgstr "Маҳкум билан боғланган"
-
-msgid "Mahkum topilmagan"
-msgstr "Маҳкум топилмаган"
-
-msgid "Manbasi"
-msgstr "Манбаси"
-
-msgid "FaceID orqali"
-msgstr "FaceID орқали"
-
-msgid "Kelmagan deb yopilgan"
-msgstr "Келмаган деб ёпилган"
-
-msgid "Izoh bilan yozilgan"
-msgstr "Изоҳ билан ёзилган"
-
-msgid "Qurilma holati"
-msgstr "Қурилма ҳолати"
-
-msgid "Yaqinda signal bergan"
-msgstr "Яқинда сигнал берган"
-
-msgid "Ancha vaqtdan beri jim"
-msgstr "Анча вақтдан бери жим"
-
-msgid "Hali event kelmagan"
-msgstr "Ҳали event келмаган"
-
-msgid "Tanlangan qurilmalarni faollashtirish"
-msgstr "Танланган қурилмаларни фаоллаштириш"
-
-msgid "Faollashtirilgan qurilmalar soni: %(count)s"
-msgstr "Фаоллаштирилган қурилмалар сони: %(count)s"
-
-msgid "Tanlangan qurilmalarni nofaol qilish"
-msgstr "Танланган қурилмаларни нофаол қилиш"
-
-msgid "Nofaol qilingan qurilmalar soni: %(count)s"
-msgstr "Нофаол қилинган қурилмалар сони: %(count)s"
-
-msgid "Tanlangan yo'qlama oynalari statusini sinxronlash"
-msgstr "Танланган йўқлама ойналари статусини синхронлаш"
-
-msgid "Yangilangan attendance oynalari soni: %(count)s"
-msgstr "Янгиланган йўқлама ойналари сони: %(count)s"
-
-msgid "Tanlangan yo'qlama oynalarini yakunlash va kelmaganlarni yozish"
-msgstr "Танланган йўқлама ойналарини якунлаш ва келмаганларни ёзиш"
-
-msgid "Yakunlangan oynalar: %(sessions)s. Yaratilgan kelmagan natijalar: %(records)s"
-msgstr "Якунланган ойналар: %(sessions)s. Яратилган келмаган натижалар: %(records)s"
-
-msgid "Ob'ekti"
-msgstr "Объекти"
-
-msgid "IPv4 manzili"
-msgstr "IPv4 манзили"
-
-msgid "IPv6 manzili"
-msgstr "IPv6 манзили"
-
-msgid "Port raqami"
-msgstr "Порт рақами"
-
-msgid "Kanal ID"
-msgstr "Канал ID"
-
-msgid "Unikal kalit"
-msgstr "Уникал калит"
-
-msgid "IP + kanal bo'yicha device ni aniq topish uchun"
-msgstr "IP + канал бўйича device ни аниқ топиш учун"
-
-msgid "Foydalanuvchi nomi"
-msgstr "Фойдаланувчи номи"
-
-msgid "Parol"
-msgstr "Парол"
-
-msgid "Qurilma ID"
-msgstr "Қурилма ID"
-
-msgid "MAC adresi"
-msgstr "MAC адреси"
-
-msgid "Faolmi?"
-msgstr "Фаолми?"
-
-msgid "Callback URL"
-msgstr "Callback URL"
-
-msgid "Seriya raqami"
-msgstr "Серия рақами"
-
-msgid "Qurilma turi"
-msgstr "Қурилма тури"
-
-msgid "Oxirgi ko'rilgan vaqti"
-msgstr "Охирги кўрилган вақти"
-
-msgid "Oxirgi voqea vaqti"
-msgstr "Охирги воқеа вақти"
-
-msgid "Onlaynmi?"
-msgstr "Онлайнми?"
-
-msgid "Obyekt tanlangan koloniyaga mos emas."
-msgstr "Объект танланган колонияга мос эмас."
-
-msgid "Koloniya tanlangan mintaqaga mos emas."
-msgstr "Колония танланган минтақага мос эмас."
-
-msgid "Boshlanish vaqti"
-msgstr "Бошланиш вақти"
-
-msgid "Yo'qlama shu vaqtda boshlanadi"
-msgstr "Йўқлама шу вақтда бошланади"
-
-msgid "Tugash vaqti"
-msgstr "Тугаш вақти"
-
-msgid "Bo'sh bo'lsa boshlanish vaqtidan 1 soat keyin avtomatik qo'yiladi"
-msgstr "Бўш бўлса бошланиш вақтидан 1 соат кейин автоматик қўйилади"
-
-msgid "Davomiyligi (daqiqada)"
-msgstr "Давомийлиги (дақиқада)"
-
-msgid "Yo'qlama turi"
-msgstr "Йўқлама тури"
-
-msgid "Amalda boshlangan vaqti"
-msgstr "Амалда бошланган вақти"
-
-msgid "Amalda tugagan vaqti"
-msgstr "Амалда тугаган вақти"
-
-msgid "Tugash vaqti boshlanish vaqtidan keyin bo'lishi kerak."
-msgstr "Тугаш вақти бошланиш вақтдан кейин бўлиши керак."
-
-msgid "Davomiylik 0 dan katta bo'lishi kerak."
-msgstr "Давомийлик 0 дан катта бўлиши керак."
-
-msgid "Ob'ekt holati"
-msgstr "Объект ҳолати"
-
-msgid "FaceID identifikatori"
-msgstr "FaceID идентификатори"
-
-msgid "Qurilmadan keladigan employeeNo yoki boshqa identifikator"
-msgstr "Қурилмадан келадиган employeeNo ёки бошқа идентификатор"
-
-msgid "Mahkum holati yo'qlama"
-msgstr "Маҳкум ҳолати йўқлама"
-
-msgid "Event vaqti"
-msgstr "Event вақти"
-
-msgid "Event turi"
-msgstr "Event тури"
-
-msgid "Event holati"
-msgstr "Event ҳолати"
-
-msgid "Major event turi"
-msgstr "Major event тури"
-
-msgid "Sub event turi"
-msgstr "Sub event тури"
-
-msgid "Verify raqami"
-msgstr "Verify рақами"
-
-msgid "Joriy verifikatsiya rejimi"
-msgstr "Жорий верификация режими"
-
-msgid "Attendance status"
-msgstr "Attendance status"
-
-msgid "Face eventmi?"
-msgstr "Face eventми?"
-
-msgid "Muvaffaqiyatlimi?"
-msgstr "Муваффақиятлими?"
-
-msgid "Qayta ishlash holati"
-msgstr "Қайта ишлаш ҳолати"
-
-msgid "Xom payload"
-msgstr "Хом payload"
-
-msgid "Natija"
-msgstr "Натижа"
-
-msgid "Belgilangan vaqt"
-msgstr "Белгиланган вақт"
-
-msgid "Kun"
-msgstr "Кун"
-
-msgid "Tun"
-msgstr "Тун"
-
-msgid "Rejalashtirilgan"
-msgstr "Режалаштирилган"
-
-msgid "Faol"
-msgstr "Фаол"
-
-msgid "Tugatilgan"
-msgstr "Тугатилган"
-
-msgid "Bekor qilingan"
-msgstr "Бекор қилинган"
-
-msgid "Qabul qilindi"
-msgstr "Қабул қилинди"
-
-msgid "Qabul qilinib attendancega yozildi"
-msgstr "Қабул қилиниб attendanceга ёзилди"
-
-msgid "E'tiborga olinmadi"
-msgstr "Эътиборга олинмади"
-
-msgid "Takroriy event"
-msgstr "Такрорий event"
-
-msgid "Mahkum yoki yo'qlama topilmadi"
-msgstr "Маҳкум ёки йўқлама топилмади"
-
-msgid "Qatnashdi"
-msgstr "Қатнашди"
-
-msgid "Kelmagan"
-msgstr "Келмаган"
