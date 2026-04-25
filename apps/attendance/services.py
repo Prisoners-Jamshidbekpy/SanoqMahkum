@@ -207,15 +207,15 @@ def sync_attendance_object_occurrences(attendance_object_id, *, target_date=None
 
 
 def assign_object_prisoners_from_placement(attendance_object):
-    desired_prisoner_ids = list(
+    desired_prisoners = list(
         Prisoner.objects.filter(
             active_prisoner=True,
             region=attendance_object.region,
             colony=attendance_object.colony,
             place_object=attendance_object.object,
-        ).values_list("id", flat=True)
+        ).values_list("id", "face_employee_no")
     )
-    if not desired_prisoner_ids:
+    if not desired_prisoners:
         return 0
 
     existing_prisoner_ids = set(
@@ -224,12 +224,12 @@ def assign_object_prisoners_from_placement(attendance_object):
             flat=True,
         )
     )
-    missing_prisoner_ids = [
-        prisoner_id
-        for prisoner_id in desired_prisoner_ids
+    missing_prisoners = [
+        (prisoner_id, face_employee_no)
+        for prisoner_id, face_employee_no in desired_prisoners
         if prisoner_id not in existing_prisoner_ids
     ]
-    if not missing_prisoner_ids:
+    if not missing_prisoners:
         sync_attendance_object_occurrences(attendance_object.id)
         return 0
 
@@ -238,14 +238,15 @@ def assign_object_prisoners_from_placement(attendance_object):
             AttendancePrisoner(
                 attendance_object=attendance_object,
                 prisoner_id=prisoner_id,
+                faceid_identifier=face_employee_no,
                 status=AttendanceAssignmentStatus.ACTIVE,
             )
-            for prisoner_id in missing_prisoner_ids
+            for prisoner_id, face_employee_no in missing_prisoners
         ],
         ignore_conflicts=True,
     )
     sync_attendance_object_occurrences(attendance_object.id)
-    return len(missing_prisoner_ids)
+    return len(missing_prisoners)
 
 
 def extract_event_fields(payload):
@@ -356,7 +357,7 @@ def has_known_face_identifier(employee_no):
         return False
 
     return AttendancePrisoner.objects.filter(
-        prisoner__face_employee_no=employee_no,
+        faceid_identifier=employee_no,
         status=AttendanceAssignmentStatus.ACTIVE,
         prisoner__active_prisoner=True,
         attendance_object__status=AttendanceStatusObject.ACTIVE,
@@ -370,7 +371,7 @@ def should_enqueue_payload(payload):
         return False, "EmployeeNo yo'q, bazadagi FaceID bilan match qilib bo'lmaydi.", extracted
 
     if not has_known_face_identifier(extracted.employee_no):
-        return False, "Bazadagi mahkumning face_employee_no maydoni bilan mos kelmadi.", extracted
+        return False, "Bazadagi mahkumning faceid_identifier maydoni bilan mos kelmadi.", extracted
 
     device = resolve_device(payload)
     if not device or not device.is_active:
@@ -426,9 +427,7 @@ def find_attendance_prisoner(attendance_link, extracted):
     )
 
     if extracted.employee_no:
-        match = qs.filter(
-            attendance_prisoner__prisoner__face_employee_no=extracted.employee_no
-        ).first()
+        match = qs.filter(attendance_prisoner__faceid_identifier=extracted.employee_no).first()
         if match:
             return match.attendance_prisoner
 

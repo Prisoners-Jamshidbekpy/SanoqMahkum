@@ -178,6 +178,9 @@ class DailyAttendanceSlotTests(TestCase):
         self.assertEqual(created_again, 0)
         self.assertEqual(AttendanceTime.objects.filter(slot=self.slot).count(), 1)
 
+    def test_assignment_faceid_identifier_defaults_from_prisoner_employee_no(self):
+        self.assertEqual(self.assignment.faceid_identifier, self.prisoner.face_employee_no)
+
     def test_new_assignment_is_linked_to_today_occurrence_immediately(self):
         second_prisoner = Prisoner.objects.create(
             first_name="Hasan",
@@ -211,6 +214,7 @@ class DailyAttendanceSlotTests(TestCase):
                 attendance_prisoner=second_assignment,
             ).exists()
         )
+        self.assertEqual(second_assignment.faceid_identifier, second_prisoner.face_employee_no)
 
     def test_assign_object_prisoners_from_placement_adds_all_object_prisoners(self):
         generate_daily_attendance_occurrences(self.today)
@@ -245,6 +249,7 @@ class DailyAttendanceSlotTests(TestCase):
                 attendance_prisoner=second_assignment,
             ).exists()
         )
+        self.assertEqual(second_assignment.faceid_identifier, second_prisoner.face_employee_no)
 
     def test_process_faceid_event_uses_generated_occurrence(self):
         event_time = timezone.make_aware(datetime.combine(self.target_date, time(2, 10)))
@@ -310,6 +315,32 @@ class DailyAttendanceSlotTests(TestCase):
         self.assertEqual(event.processing_status, FaceIDEventStatus.ACCEPTED)
         self.assertTrue(event.is_successful)
         self.assertEqual(record.event, event)
+
+    def test_faceid_identifier_matches_prisoner_face_employee_no_for_event_lookup(self):
+        event_time = timezone.make_aware(datetime.combine(self.target_date, time(2, 12)))
+        payload = self.build_payload(event_time, serial_no=1005)
+        payload["AccessControllerEvent"]["employeeNoString"] = self.assignment.faceid_identifier
+
+        should_enqueue, reason, extracted = should_enqueue_payload(payload)
+        event = process_faceid_event(payload)
+
+        occurrence = AttendanceTime.objects.get(slot=self.slot, occurrence_date=self.target_date)
+        record = AttendanceRecord.objects.get(attendance_time=occurrence, prisoner=self.prisoner)
+
+        self.assertTrue(should_enqueue)
+        self.assertEqual(reason, "")
+        self.assertEqual(extracted.employee_no, self.prisoner.face_employee_no)
+        self.assertEqual(event.attendance_prisoner, self.assignment)
+        self.assertEqual(event.processing_status, FaceIDEventStatus.ACCEPTED)
+        self.assertEqual(record.event, event)
+
+    def test_prisoner_employee_no_update_syncs_assignment_identifier(self):
+        self.prisoner.face_employee_no = "P-101"
+        with self.captureOnCommitCallbacks(execute=True):
+            self.prisoner.save(update_fields=["face_employee_no", "updated_at"])
+
+        self.assignment.refresh_from_db()
+        self.assertEqual(self.assignment.faceid_identifier, "P-101")
 
     def test_attendance_time_str_uses_local_timezone_display(self):
         occurrence = AttendanceTime.objects.create(

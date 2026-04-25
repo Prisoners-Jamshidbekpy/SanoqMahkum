@@ -402,6 +402,11 @@ class AttendancePrisoner(BaseModel):
             ),
         )
 
+    def save(self, *args, **kwargs):
+        if self.prisoner_id and self.prisoner.face_employee_no:
+            self.faceid_identifier = self.prisoner.face_employee_no
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.prisoner.full_name} - {self.get_status_display()}"
 

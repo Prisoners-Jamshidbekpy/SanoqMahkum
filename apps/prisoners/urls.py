@@ -1,6 +1,11 @@
 from django.urls import path
 
-from .api import GUINPrisonerListView
+from .api import (
+    GUINPrisonerListView,
+    ManzilKaloniyaPrisonerListView,
+    MintaqaPrisonerListView,
+    ObjectPrisonerListView,
+)
 from .api.v1.GuinDashboard.views import (
     GUINDashboardbyDisabilityCountView,
     GUINDashboardbyDiseaseCountView,
@@ -32,6 +37,22 @@ from .api.v1.ObjectDashboard.views import (
 
 urlpatterns = [
     path("list/", GUINPrisonerListView.as_view(), name="guin-prisoner-list"),
+    path("guin/list/", GUINPrisonerListView.as_view(), name="guin-prisoner-list-scoped"),
+    path(
+        "mintaqa/list/",
+        MintaqaPrisonerListView.as_view(),
+        name="mintaqa-prisoner-list",
+    ),
+    path(
+        "manzil-koloniya/list/",
+        ManzilKaloniyaPrisonerListView.as_view(),
+        name="manzil-koloniya-prisoner-list",
+    ),
+    path(
+        "object/list/",
+        ObjectPrisonerListView.as_view(),
+        name="object-prisoner-list",
+    ),
     path(
         "guin/dashboard/gender/",
         GUINDashboardGenderView.as_view(),
