@@ -13,7 +13,7 @@ from django.db import transaction
 from apps.attendance.models import AttendanceObject, AttendancePrisoner
 from apps.base.choices import Gender
 from apps.common.models import Colony, Object, Province, Region
-from apps.prisoners.models import Prisoner
+from apps.prisoners.models import Prisoner, PrisonerStatus
 
 
 class Command(BaseCommand):
@@ -109,7 +109,7 @@ class Command(BaseCommand):
             if len(rows) < 2:
                 raise CommandError("Excel ichida kamida 2 ta header qatori bo'lishi kerak.")
 
-            field_names = self._parse_row(rows[1], shared_strings)
+            field_names = [str(value).strip() for value in self._parse_row(rows[1], shared_strings)]
             results = []
             for row in rows[2:]:
                 values = self._parse_row(row, shared_strings)
@@ -199,6 +199,7 @@ class Command(BaseCommand):
         sentencing_date = self._parse_date(row["date_of_sentencing"], "date_of_sentencing")
         gender = self._parse_gender(row["gender"])
         photo_name, photo_missing = self._resolve_media_name(row.get("photo"))
+        status = self._resolve_status(row.get("status"))
 
         defaults = {
             "first_name": row["first_name"].strip(),
@@ -210,8 +211,11 @@ class Command(BaseCommand):
             "colony": colony,
             "place_object": place_object,
             "date_of_sentencing": sentencing_date,
+            "face_employee_no": self._normalize_optional_value(row.get("face_employee_no")),
             "active_prisoner": True,
         }
+        if status:
+            defaults["status"] = status
         if photo_name:
             defaults["photo"] = photo_name
             defaults["faceid_photo"] = photo_name
@@ -296,6 +300,20 @@ class Command(BaseCommand):
         if raw_value in {Gender.FEMALE, "AYOL", "F"}:
             return Gender.FEMALE
         raise CommandError(f"Qo'llab-quvvatlanmagan gender qiymati: {value}")
+
+    def _resolve_status(self, value):
+        normalized_value = self._normalize_optional_value(value)
+        if not normalized_value:
+            return None
+
+        status = PrisonerStatus._default_manager.filter(name__iexact=normalized_value).first()
+        if not status:
+            raise CommandError(f"PrisonerStatus topilmadi: {value}")
+        return status
+
+    def _normalize_optional_value(self, value):
+        normalized_value = str(value or "").strip()
+        return normalized_value or None
 
     def _resolve_media_name(self, value):
         raw_value = (value or "").strip().strip("/").strip()

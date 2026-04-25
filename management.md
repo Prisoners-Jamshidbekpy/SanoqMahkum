@@ -220,14 +220,17 @@ Excel ichida ishlatilayotgan asosiy fieldlar:
 - `province`
 - `colony`
 - `place_object`
+- `status`
+- `face_employee_no`
 
 Muhim qoidalar:
 
 - `region`, `province`, `colony`, `place_object` bazada oldindan mavjud bo'lishi kerak
+- `status` berilgan bo'lsa, shu nomdagi `PrisonerStatus` bazada oldindan mavjud bo'lishi kerak
 - `photo` maydoni `media` ichidagi nisbiy yo'l bo'lishi kerak
 - agar `photo` fayl topilmasa, prisoner baribir import qilinadi, lekin rasm bo'sh qoladi
 - `AttendanceObject` topilsa attendance assignment avtomatik yaratiladi
-- `face_employee_no` bu excel ichida yo'q, shuning uchun `Prisoner` da bo'sh qoladi
+- `face_employee_no` bo'lsa, u `Prisoner.face_employee_no` ga yoziladi
 
 Rasm bo'yicha misol:
 

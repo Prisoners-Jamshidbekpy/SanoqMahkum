@@ -11,7 +11,7 @@ from PIL import Image
 
 from apps.attendance.models import AttendanceObject, AttendancePrisoner
 from apps.common.models import Colony, Object, ObjectType, Province, Region
-from apps.prisoners.models import Prisoner
+from apps.prisoners.models import Prisoner, PrisonerStatus
 
 
 class PrisonersImportCommandTests(TestCase):
@@ -89,6 +89,7 @@ class PrisonersImportCommandTests(TestCase):
         province = Province.objects.create(name="Toshkent viloyati", region=region, unique_id=11)
         colony = Colony._default_manager.create(name="48-son", province=province, unique_id=111)
         object_type = ObjectType._default_manager.create(name="Sex")
+        status = PrisonerStatus.objects.create(name="Ishda")
         place_object = Object._default_manager.create(
             name="TAYHU",
             colony=colony,
@@ -130,6 +131,8 @@ class PrisonersImportCommandTests(TestCase):
                         "Tuman",
                         "Koloniya",
                         "Obyekt",
+                        "status",
+                        "face_employee_no ",
                     ],
                     [
                         "last_name",
@@ -144,6 +147,8 @@ class PrisonersImportCommandTests(TestCase):
                         "province",
                         "colony",
                         "place_object",
+                        "status",
+                        "face_employee_no ",
                     ],
                     [
                         "Karimov",
@@ -158,6 +163,8 @@ class PrisonersImportCommandTests(TestCase):
                         "Toshkent viloyati",
                         "48-son",
                         "TAYHU",
+                        "Ishda",
+                        "101",
                     ],
                 ],
             )
@@ -170,6 +177,8 @@ class PrisonersImportCommandTests(TestCase):
         self.assertEqual(prisoner.province, province)
         self.assertEqual(prisoner.colony, colony)
         self.assertEqual(prisoner.place_object, place_object)
+        self.assertEqual(prisoner.status, status)
+        self.assertEqual(prisoner.face_employee_no, "101")
         self.assertTrue(prisoner.photo.name.endswith(".png"))
         self.assertTrue(prisoner.faceid_photo.name.endswith(".jpg"))
         self.assertTrue(
@@ -184,6 +193,7 @@ class PrisonersImportCommandTests(TestCase):
         province = Province.objects.create(name="Toshkent viloyati", region=region, unique_id=11)
         colony = Colony._default_manager.create(name="48-son", province=province, unique_id=111)
         object_type = ObjectType._default_manager.create(name="Sex")
+        status = PrisonerStatus.objects.create(name="Ishda")
         place_object = Object._default_manager.create(
             name="TAYHU",
             colony=colony,
@@ -213,6 +223,8 @@ class PrisonersImportCommandTests(TestCase):
                         "Tuman",
                         "Koloniya",
                         "Obyekt",
+                        "status",
+                        "face_employee_no ",
                     ],
                     [
                         "last_name",
@@ -227,6 +239,8 @@ class PrisonersImportCommandTests(TestCase):
                         "province",
                         "colony",
                         "place_object",
+                        "status",
+                        "face_employee_no ",
                     ],
                     [
                         "Karimov",
@@ -241,6 +255,8 @@ class PrisonersImportCommandTests(TestCase):
                         "Toshkent viloyati",
                         "48-son",
                         "TAYHU",
+                        "Ishda",
+                        "202",
                     ],
                 ],
             )
@@ -253,5 +269,7 @@ class PrisonersImportCommandTests(TestCase):
         self.assertEqual(prisoner.province, province)
         self.assertEqual(prisoner.colony, colony)
         self.assertEqual(prisoner.place_object, place_object)
+        self.assertEqual(prisoner.status, status)
+        self.assertEqual(prisoner.face_employee_no, "202")
         self.assertEqual(str(prisoner.birth_date), "1996-05-25")
         self.assertEqual(str(prisoner.date_of_sentencing), "2026-03-30")
