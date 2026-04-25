@@ -263,6 +263,50 @@ Current prisoner excel'dagi ma'lumotlarni Hikvision FaceID terminalga yuborish u
 python manage.py prisoners_faceid_import --host 192.168.88.234 --password YOUR_PASSWORD
 ```
 
+Default holatda command har bir prisoner'dan keyin `1` soniya kutadi.
+
+Kerak bo'lsa o'zgartirish mumkin:
+
+```bash
+python manage.py prisoners_faceid_import \
+  --host 192.168.88.234 \
+  --password YOUR_PASSWORD \
+  --sleep-seconds 2
+```
+
+`face_employee_no` oralig'i bo'yicha bo'lib yuborish ham mumkin.
+
+Masalan `10` dan `20` gacha:
+
+```bash
+python manage.py prisoners_faceid_import \
+  --host 192.168.88.234 \
+  --password YOUR_PASSWORD \
+  --image-root /code/media/photos/2026/03/14 \
+  --face-employee-no-from 10 \
+  --face-employee-no-to 20
+```
+
+Keyingi bo'lak:
+
+```bash
+python manage.py prisoners_faceid_import \
+  --host 192.168.88.234 \
+  --password YOUR_PASSWORD \
+  --image-root /code/media/photos/2026/03/14 \
+  --face-employee-no-from 21 \
+  --face-employee-no-to 30
+```
+
+Agar rasmlar boshqa joyda bo'lsa:
+
+```bash
+python manage.py prisoners_faceid_import \
+  --host 192.168.88.234 \
+  --password YOUR_PASSWORD \
+  --image-root /code/apps/prisoners/management
+```
+
 `.env` orqali ham berish mumkin:
 
 ```bash
@@ -305,12 +349,20 @@ Command oqimi:
 5. `photo` yo'lidan rasmni `MEDIA_ROOT` ichidan topadi
 6. avval `UserInfo` yaratadi
 7. keyin `FaceDataRecord` orqali rasmni yuklaydi
+8. keyingi prisoner'ga o'tishdan oldin default `1` soniya kutadi
 
 Muhim qoidalar:
 
 - `face_employee_no` bo'sh bo'lmasligi kerak
+- `--face-employee-no-from` / `--face-employee-no-to` berilsa, faqat shu range ichidagi row'lar yuboriladi
 - `photo` bo'lmasa yoki topilmasa, user info yuboriladi, lekin face upload skip qilinadi
 - `photo` `media` ichidagi nisbiy yo'l bo'lishi kerak
+- command rasmni bir nechta joydan qidiradi:
+  - `MEDIA_ROOT`
+  - excel fayl turgan papka
+  - loyiha rooti
+- agar kerak bo'lsa `--image-root` bilan aniq papkani berish mumkin
+- terminalga ketma-ket katta yuk tushmasligi uchun default `--sleep-seconds 1.0`
 - default excel fayl:
 
 ```bash

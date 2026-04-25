@@ -383,6 +383,9 @@ class PrisonersImportCommandTests(TestCase):
                     "apps.prisoners.management.commands.prisoners_faceid_import.requests.Session",
                     return_value=fake_session,
                 ),
+                patch(
+                    "apps.prisoners.management.commands.prisoners_faceid_import.time.sleep",
+                ) as sleep_mock,
             ):
                 call_command(
                     "prisoners_faceid_import",
@@ -411,3 +414,321 @@ class PrisonersImportCommandTests(TestCase):
         self.assertIn("FaceImage", face_call["files"])
         self.assertIn('"FDID": "7"', face_call["files"]["FaceDataRecord"][1])
         self.assertIn('"FPID": "501"', face_call["files"]["FaceDataRecord"][1])
+        sleep_mock.assert_not_called()
+
+    def test_prisoners_faceid_import_finds_images_next_to_excel(self):
+        fake_session = FakeSession()
+
+        with TemporaryDirectory() as temp_dir:
+            media_root = Path(temp_dir) / "media"
+            media_root.mkdir()
+            excel_dir = Path(temp_dir) / "excel"
+            excel_dir.mkdir()
+            photo_dir = excel_dir / "prisoner"
+            photo_dir.mkdir()
+
+            buffer = BytesIO()
+            image = Image.new("RGB", (2, 2), color="white")
+            image.save(buffer, format="PNG")
+            (photo_dir / "42.jpg").write_bytes(buffer.getvalue())
+
+            xlsx_path = excel_dir / "faceid_import.xlsx"
+            self._write_minimal_xlsx(
+                xlsx_path,
+                [
+                    [
+                        "Familiya",
+                        "Ism",
+                        "Otasining ismi",
+                        "To'liq ism",
+                        "Jins",
+                        "Tug'ilgan sana",
+                        "Jazo boshlanish sanasi",
+                        "Rasm (fayl yo'li)",
+                        "Viloyat",
+                        "Tuman",
+                        "Koloniya",
+                        "Obyekt",
+                        "status",
+                        "face_employee_no ",
+                    ],
+                    [
+                        "last_name",
+                        "first_name",
+                        "father_name",
+                        "full_name",
+                        "gender",
+                        "birth_date",
+                        "date_of_sentencing",
+                        "photo",
+                        "region",
+                        "province",
+                        "colony",
+                        "place_object",
+                        "status",
+                        "face_employee_no ",
+                    ],
+                    [
+                        "Karimov",
+                        "Ali",
+                        "Valiyevich",
+                        "Karimov Ali Valiyevich",
+                        "MALE",
+                        "1995-01-02",
+                        "2026-03-30",
+                        "prisoner/42.jpg",
+                        "Mintaqa 1",
+                        "Toshkent viloyati",
+                        "48-son",
+                        "TAYHU",
+                        "Ishda",
+                        "777",
+                    ],
+                ],
+            )
+
+            with (
+                override_settings(MEDIA_ROOT=str(media_root)),
+                patch(
+                    "apps.prisoners.management.commands.prisoners_faceid_import.requests.Session",
+                    return_value=fake_session,
+                ),
+                patch(
+                    "apps.prisoners.management.commands.prisoners_faceid_import.time.sleep",
+                ) as sleep_mock,
+            ):
+                call_command(
+                    "prisoners_faceid_import",
+                    "--file",
+                    str(xlsx_path),
+                    "--host",
+                    "192.168.88.234",
+                    "--password",
+                    "secret",
+                )
+
+        self.assertEqual(len(fake_session.post_calls), 1)
+        sleep_mock.assert_not_called()
+
+    def test_prisoners_faceid_import_waits_between_rows(self):
+        fake_session = FakeSession()
+
+        with TemporaryDirectory() as temp_dir:
+            media_root = Path(temp_dir) / "media"
+            media_root.mkdir()
+            photo_dir = media_root / "prisoner"
+            photo_dir.mkdir()
+
+            buffer = BytesIO()
+            image = Image.new("RGB", (2, 2), color="white")
+            image.save(buffer, format="PNG")
+            (photo_dir / "test1.png").write_bytes(buffer.getvalue())
+            (photo_dir / "test2.png").write_bytes(buffer.getvalue())
+
+            xlsx_path = Path(temp_dir) / "faceid_import.xlsx"
+            self._write_minimal_xlsx(
+                xlsx_path,
+                [
+                    [
+                        "Familiya",
+                        "Ism",
+                        "Otasining ismi",
+                        "To'liq ism",
+                        "Jins",
+                        "Tug'ilgan sana",
+                        "Jazo boshlanish sanasi",
+                        "Rasm (fayl yo'li)",
+                        "Viloyat",
+                        "Tuman",
+                        "Koloniya",
+                        "Obyekt",
+                        "status",
+                        "face_employee_no ",
+                    ],
+                    [
+                        "last_name",
+                        "first_name",
+                        "father_name",
+                        "full_name",
+                        "gender",
+                        "birth_date",
+                        "date_of_sentencing",
+                        "photo",
+                        "region",
+                        "province",
+                        "colony",
+                        "place_object",
+                        "status",
+                        "face_employee_no ",
+                    ],
+                    [
+                        "Karimov",
+                        "Ali",
+                        "Valiyevich",
+                        "Karimov Ali Valiyevich",
+                        "MALE",
+                        "1995-01-02",
+                        "2026-03-30",
+                        "prisoner/test1.png",
+                        "Mintaqa 1",
+                        "Toshkent viloyati",
+                        "48-son",
+                        "TAYHU",
+                        "Ishda",
+                        "501",
+                    ],
+                    [
+                        "Hasanov",
+                        "Vali",
+                        "Aliyevich",
+                        "Hasanov Vali Aliyevich",
+                        "MALE",
+                        "1995-01-02",
+                        "2026-03-30",
+                        "prisoner/test2.png",
+                        "Mintaqa 1",
+                        "Toshkent viloyati",
+                        "48-son",
+                        "TAYHU",
+                        "Ishda",
+                        "502",
+                    ],
+                ],
+            )
+
+            with (
+                override_settings(MEDIA_ROOT=str(media_root)),
+                patch(
+                    "apps.prisoners.management.commands.prisoners_faceid_import.requests.Session",
+                    return_value=fake_session,
+                ),
+                patch(
+                    "apps.prisoners.management.commands.prisoners_faceid_import.time.sleep",
+                ) as sleep_mock,
+            ):
+                call_command(
+                    "prisoners_faceid_import",
+                    "--file",
+                    str(xlsx_path),
+                    "--host",
+                    "192.168.88.234",
+                    "--password",
+                    "secret",
+                )
+
+        sleep_mock.assert_called_once_with(1.0)
+
+    def test_prisoners_faceid_import_filters_by_face_employee_no_range(self):
+        fake_session = FakeSession()
+
+        with TemporaryDirectory() as temp_dir:
+            media_root = Path(temp_dir) / "media"
+            media_root.mkdir()
+            photo_dir = media_root / "prisoner"
+            photo_dir.mkdir()
+
+            buffer = BytesIO()
+            image = Image.new("RGB", (2, 2), color="white")
+            image.save(buffer, format="PNG")
+            (photo_dir / "test1.png").write_bytes(buffer.getvalue())
+            (photo_dir / "test2.png").write_bytes(buffer.getvalue())
+
+            xlsx_path = Path(temp_dir) / "faceid_import.xlsx"
+            self._write_minimal_xlsx(
+                xlsx_path,
+                [
+                    [
+                        "Familiya",
+                        "Ism",
+                        "Otasining ismi",
+                        "To'liq ism",
+                        "Jins",
+                        "Tug'ilgan sana",
+                        "Jazo boshlanish sanasi",
+                        "Rasm (fayl yo'li)",
+                        "Viloyat",
+                        "Tuman",
+                        "Koloniya",
+                        "Obyekt",
+                        "status",
+                        "face_employee_no ",
+                    ],
+                    [
+                        "last_name",
+                        "first_name",
+                        "father_name",
+                        "full_name",
+                        "gender",
+                        "birth_date",
+                        "date_of_sentencing",
+                        "photo",
+                        "region",
+                        "province",
+                        "colony",
+                        "place_object",
+                        "status",
+                        "face_employee_no ",
+                    ],
+                    [
+                        "Karimov",
+                        "Ali",
+                        "Valiyevich",
+                        "Karimov Ali Valiyevich",
+                        "MALE",
+                        "1995-01-02",
+                        "2026-03-30",
+                        "prisoner/test1.png",
+                        "Mintaqa 1",
+                        "Toshkent viloyati",
+                        "48-son",
+                        "TAYHU",
+                        "Ishda",
+                        "501",
+                    ],
+                    [
+                        "Hasanov",
+                        "Vali",
+                        "Aliyevich",
+                        "Hasanov Vali Aliyevich",
+                        "MALE",
+                        "1995-01-02",
+                        "2026-03-30",
+                        "prisoner/test2.png",
+                        "Mintaqa 1",
+                        "Toshkent viloyati",
+                        "48-son",
+                        "TAYHU",
+                        "Ishda",
+                        "502",
+                    ],
+                ],
+            )
+
+            with (
+                override_settings(MEDIA_ROOT=str(media_root)),
+                patch(
+                    "apps.prisoners.management.commands.prisoners_faceid_import.requests.Session",
+                    return_value=fake_session,
+                ),
+                patch(
+                    "apps.prisoners.management.commands.prisoners_faceid_import.time.sleep",
+                ) as sleep_mock,
+            ):
+                call_command(
+                    "prisoners_faceid_import",
+                    "--file",
+                    str(xlsx_path),
+                    "--host",
+                    "192.168.88.234",
+                    "--password",
+                    "secret",
+                    "--face-employee-no-from",
+                    "502",
+                    "--face-employee-no-to",
+                    "502",
+                )
+
+        self.assertEqual(len(fake_session.request_calls), 1)
+        self.assertEqual(fake_session.request_calls[0]["json"]["UserInfo"]["employeeNo"], "502")
+        self.assertEqual(len(fake_session.post_calls), 1)
+        sleep_mock.assert_not_called()

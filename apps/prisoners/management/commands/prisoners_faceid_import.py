@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import mimetypes
 import os
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import ClassVar
@@ -53,6 +54,23 @@ class Command(BaseCommand):
             help="Optional sheet name. Defaults to the first sheet in the workbook.",
         )
         parser.add_argument(
+            "--face-employee-no-from",
+            type=int,
+            help="Inclusive start of face_employee_no range filter.",
+        )
+        parser.add_argument(
+            "--face-employee-no-to",
+            type=int,
+            help="Inclusive end of face_employee_no range filter.",
+        )
+        parser.add_argument(
+            "--image-root",
+            help=(
+                "Optional image root directory. If omitted, command searches in MEDIA_ROOT, "
+                "xlsx folder, and project root."
+            ),
+        )
+        parser.add_argument(
             "--host",
             default=env("HIK_HOST"),
             help="Device host, e.g. 192.168.88.234",
@@ -77,6 +95,12 @@ class Command(BaseCommand):
             action="store_true",
             help="Prepare payloads and print summary without sending requests.",
         )
+        parser.add_argument(
+            "--sleep-seconds",
+            type=float,
+            default=1.0,
+            help="Wait time between prisoners. Defaults to 1 second.",
+        )
 
     def handle(self, *args, **options):
         workbook_path = Path(options["file"])
@@ -94,6 +118,18 @@ class Command(BaseCommand):
         rows = self._read_rows(workbook_path, options.get("sheet"))
         if not rows:
             raise CommandError("Import uchun birorta data row topilmadi.")
+        rows = self._filter_rows_by_employee_no_range(
+            rows,
+            face_employee_no_from=options.get("face_employee_no_from"),
+            face_employee_no_to=options.get("face_employee_no_to"),
+        )
+        if not rows:
+            raise CommandError("Berilgan range bo'yicha birorta row topilmadi.")
+
+        self._image_search_roots = self._build_image_search_roots(
+            workbook_path=workbook_path,
+            image_root=options.get("image_root"),
+        )
 
         base_url = build_base_url(options["host"], options["https"])
         session = None
@@ -108,7 +144,7 @@ class Command(BaseCommand):
         faces_skipped = 0
 
         self.stdout.write(self.style.SUCCESS(f"Target device: {base_url}"))
-        for row_number, row in rows:
+        for index, (row_number, row) in enumerate(rows, start=1):
             payload = self._build_faceid_payload(row)
             image_path, image_missing = self._resolve_media_path(row.get("photo"))
 
@@ -157,6 +193,9 @@ class Command(BaseCommand):
             self.stdout.write(
                 self.style.SUCCESS(f"{row_number}: {payload['employee_no']} -> {payload['name']}")
             )
+
+            if index < len(rows) and options["sleep_seconds"] > 0:
+                time.sleep(options["sleep_seconds"])
 
         self.stdout.write("")
         self.stdout.write(self.style.SUCCESS(f"Users sent: {users_sent}"))
@@ -267,6 +306,42 @@ class Command(BaseCommand):
             "gender": gender,
         }
 
+    def _filter_rows_by_employee_no_range(
+        self,
+        rows,
+        *,
+        face_employee_no_from: int | None,
+        face_employee_no_to: int | None,
+    ):
+        if face_employee_no_from is None and face_employee_no_to is None:
+            return rows
+        if (
+            face_employee_no_from is not None
+            and face_employee_no_to is not None
+            and face_employee_no_from > face_employee_no_to
+        ):
+            raise CommandError(
+                "`--face-employee-no-from` qiymati "
+                "`--face-employee-no-to` dan katta bo'lishi mumkin emas."
+            )
+
+        filtered_rows = []
+        for row_number, row in rows:
+            employee_no = self._normalize_required(row.get("face_employee_no"), "face_employee_no")
+            try:
+                employee_no_value = int(employee_no)
+            except ValueError as exc:
+                raise CommandError(
+                    f"Row {row_number}: range filter uchun face_employee_no son bo'lishi kerak."
+                ) from exc
+
+            if face_employee_no_from is not None and employee_no_value < face_employee_no_from:
+                continue
+            if face_employee_no_to is not None and employee_no_value > face_employee_no_to:
+                continue
+            filtered_rows.append((row_number, row))
+        return filtered_rows
+
     def _normalize_required(self, value, field_name):
         normalized_value = str(value or "").strip()
         if not normalized_value:
@@ -286,25 +361,55 @@ class Command(BaseCommand):
         if not raw_value:
             return None, False
 
-        media_root = Path(settings.MEDIA_ROOT)
-        candidates = [media_root / raw_value]
         raw_path = Path(raw_value)
-        if not raw_path.suffix:
-            candidates.extend(
-                media_root / f"{raw_value}{suffix}" for suffix in self.COMMON_EXTENSIONS
-            )
+        basename = raw_path.name
+        candidates = []
+        for root in self._image_search_roots:
+            candidates.append(root / raw_value)
+            candidates.append(root / "prisoner" / basename)
+            if not raw_path.suffix:
+                candidates.extend(
+                    root / f"{raw_value}{suffix}" for suffix in self.COMMON_EXTENSIONS
+                )
+                candidates.extend(
+                    root / "prisoner" / f"{basename}{suffix}" for suffix in self.COMMON_EXTENSIONS
+                )
 
         for candidate in candidates:
             if candidate.exists() and candidate.is_file():
                 return candidate, False
         return None, True
 
+    def _build_image_search_roots(self, *, workbook_path: Path, image_root: str | None):
+        roots = []
+        if image_root:
+            explicit_root = Path(image_root)
+            if not explicit_root.is_absolute():
+                explicit_root = Path(settings.BASE_DIR) / explicit_root
+            roots.append(explicit_root)
+
+        media_root = getattr(settings, "MEDIA_ROOT", None)
+        if media_root:
+            roots.append(Path(media_root))
+        roots.append(workbook_path.parent)
+        roots.append(Path(settings.BASE_DIR))
+
+        unique_roots = []
+        seen = set()
+        for root in roots:
+            normalized_root = root.resolve(strict=False)
+            if normalized_root in seen:
+                continue
+            seen.add(normalized_root)
+            unique_roots.append(normalized_root)
+        return unique_roots
+
     def _request_json(self, session, method: str, url: str, payload: dict):
         response = session.request(
             method=method,
             url=url,
             json=payload,
-            timeout=30,
+            timeout=200,
             verify=False,
         )
         self.stdout.write(f"{method} {url}")
@@ -370,7 +475,7 @@ class Command(BaseCommand):
             response = session.post(
                 f"{base_url}{FACE_DATA_ENDPOINT}",
                 files=files,
-                timeout=60,
+                timeout=200,
                 verify=False,
             )
             self.stdout.write(f"POST {base_url}{FACE_DATA_ENDPOINT}")
