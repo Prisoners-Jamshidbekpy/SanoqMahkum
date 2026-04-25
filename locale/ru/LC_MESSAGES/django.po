@@ -617,8 +617,12 @@ msgstr "Количество обновлённых окон перекличк�
 msgid "Tanlangan yo'qlama oynalarini yakunlash va kelmaganlarni yozish"
 msgstr "Завершить выбранные окна переклички и отметить отсутствующих"
 
-msgid "Yakunlangan oynalar: %(sessions)s. Yaratilgan kelmagan natijalar: %(records)s"
-msgstr "Завершённые окна: %(sessions)s. Создано записей об отсутствующих: %(records)s"
+msgid ""
+"Yakunlangan oynalar: %(sessions)s. Yaratilgan kelmagan natijalar: "
+"%(records)s"
+msgstr ""
+"Завершённые окна: %(sessions)s. Создано записей об отсутствующих: "
+"%(records)s"
 
 msgid "Ob'ekti"
 msgstr "Объект"

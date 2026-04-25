@@ -371,12 +371,14 @@ UZ_CYRL = {
     "Bo'linma": "Бўлинма",
     "Lavozim": "Лавозим",
     "Unvon": "Унвон",
+    "Shartnoma obyekti": "Шартнома объекти",
     "OneId ma'lumotlari": "OneID маълумотлари",
     "Hodim": "Ходим",
     "Hodimlar": "Ходимлар",
     "Guruh": "Гуруҳ",
     "Guruh tarjimasi": "Гуруҳ таржимаси",
     "Guruh tarjimalari": "Гуруҳ таржималари",
+    "Joylashuv": "Жойлашув",
     "Nomi [uz]": "Номи [uz]",
     "Nomi [uz-cyrl]": "Номи [uz-cyrl]",
     "Nomi [ru]": "Номи [ru]",
@@ -552,6 +554,20 @@ UZ_CYRL = {
     "Yakunlangan oynalar: %(sessions)s. Yaratilgan kelmagan natijalar: %(records)s": (
         "Якунланган ойналар: %(sessions)s. Яратилган келмаган натижалар: %(records)s"
     ),
+    "Search": "Қидириш",
+    "Account": "Аккаунт",
+    "Change password": "Паролни ўзгартириш",
+    "Log out": "Чиқиш",
+    "See Profile": "Профилни кўриш",
+    "Dashboard": "Бошқарув панели",
+    "Jazzmin version": "Jazzmin версияси",
+    "Copyright": "Муаллифлик ҳуқуқи",
+    "All rights reserved.": "Барча ҳуқуқлар ҳимояланган.",
+    "UI Configuration": "UI конфигурацияси",
+    "Copy this info your settings file to persist these UI changes": (
+        "Ушбу UI ўзгаришларини сақлаш учун бу маълумотни settings файлингизга кўчиринг"
+    ),
+    "Close": "Ёпиш",
 }
 
 MULTI_RU = (
