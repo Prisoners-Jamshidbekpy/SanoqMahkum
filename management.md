@@ -165,7 +165,97 @@ Sentence term bilan birga:
 python manage.py add_fake_prisoners 50 --with-sentence-terms
 ```
 
-### 6. Sentence_Term yaratish
+### 6. Excel orqali prisoner import qilish
+
+Tayyor excel fayl:
+
+```bash
+apps/prisoners/management/prisoners_import_TAYHU.xlsx
+```
+
+Default import:
+
+```bash
+python manage.py prisoners_import
+```
+
+Avval tekshirib ko'rish uchun:
+
+```bash
+python manage.py prisoners_import --dry-run
+```
+
+Boshqa fayl bilan:
+
+```bash
+python manage.py prisoners_import --file path/to/prisoners.xlsx
+```
+
+Agar workbook ichida boshqa sheet ishlatilsa:
+
+```bash
+python manage.py prisoners_import --sheet Prisoners
+```
+
+Bu command:
+
+- `.xlsx` ichidagi `Prisoners` sheet'ni o'qiydi
+- ikkinchi qatordagi field nomlari bo'yicha map qiladi
+- `Region`, `Province`, `Colony`, `Object` ni nomi bo'yicha topadi
+- `Prisoner` ni create yoki update qiladi
+- `photo` yo'lini `MEDIA_ROOT` ichidan topib `photo` va `faceid_photo` ga biriktiradi
+- mos `AttendanceObject` bo'lsa, avtomatik `AttendancePrisoner` ham yaratadi
+
+Excel ichida ishlatilayotgan asosiy fieldlar:
+
+- `last_name`
+- `first_name`
+- `father_name`
+- `full_name`
+- `gender`
+- `birth_date`
+- `date_of_sentencing`
+- `photo`
+- `region`
+- `province`
+- `colony`
+- `place_object`
+- `status`
+- `face_employee_no`
+
+Muhim qoidalar:
+
+- `region`, `province`, `colony`, `place_object` bazada oldindan mavjud bo'lishi kerak
+- `status` berilgan bo'lsa, shu nomdagi `PrisonerStatus` bazada oldindan mavjud bo'lishi kerak
+- `photo` maydoni `media` ichidagi nisbiy yo'l bo'lishi kerak
+- agar `photo` fayl topilmasa, prisoner baribir import qilinadi, lekin rasm bo'sh qoladi
+- `AttendanceObject` topilsa attendance assignment avtomatik yaratiladi
+- `face_employee_no` bo'lsa, u `Prisoner.face_employee_no` ga yoziladi
+
+Rasm bo'yicha misol:
+
+Excel ichida:
+
+```text
+prisoner/1
+```
+
+Tizim `MEDIA_ROOT` ichida quyidagilarni qidiradi:
+
+- `prisoner/1`
+- `prisoner/1.jpg`
+- `prisoner/1.jpeg`
+- `prisoner/1.png`
+- `prisoner/1.webp`
+
+Import tugagach command quyidagilarni chiqaradi:
+
+- nechta prisoner yaratildi
+- nechta prisoner update bo'ldi
+- nechta attendance assignment yaratildi
+- nechta row'da photo topilmadi
+
+### 7. Sentence_Term yaratish
 
 Agar alohida yaratmoqchi bo'lsangiz:
 

@@ -52,6 +52,7 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = (
         "id",
         "full_name",
+        "face_employee_no",
         "phone",
         "region",
         "province",
@@ -83,6 +84,7 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "last_name",
         "father_name",
         "phone",
+        "face_employee_no",
         "pinfl",
         "passport_id",
         "region__name",
@@ -153,7 +155,7 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
                 )
             },
         ),
-        (_("Biometrik"), {"fields": ("faceid", "fingerprint")}),
+        (_("Biometrik"), {"fields": ("face_employee_no", "faceid_photo", "faceid", "fingerprint")}),
         (_("Tizim"), {"fields": ("created_at", "updated_at")}),
     )
 

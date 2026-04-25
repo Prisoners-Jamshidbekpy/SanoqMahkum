@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import dj_database_url
 from django.conf.locale import LANG_INFO
@@ -22,9 +23,38 @@ LANG_INFO["uz-cyrl"] = {
 
 SECRET_KEY = os.getenv("SECRET_KEY") or "django-insecure-change-me"
 
-ALLOWED_HOSTS = [
-    host.strip() for host in os.getenv("ALLOWED_HOSTS", "*").split(",") if host.strip()
-]
+
+# Allowed hosts and CSRF trusted origins
+def _split_csv_env(name: str, default: str = "") -> list[str]:
+    return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
+
+
+def _trusted_origins_from_hosts(hosts: list[str]) -> list[str]:
+    origins: list[str] = []
+    for host in hosts:
+        if host == "*" or not host:
+            continue
+
+        if "://" in host:
+            parsed = urlsplit(host)
+            if parsed.scheme and parsed.netloc:
+                origins.append(f"{parsed.scheme}://{parsed.netloc}")
+            continue
+
+        normalized_host = host.lstrip(".")
+        origins.append(f"https://{normalized_host}")
+        origins.append(f"http://{normalized_host}")
+
+    return list(dict.fromkeys(origins))
+
+
+ALLOWED_HOSTS = _split_csv_env("ALLOWED_HOSTS", "*")
+CSRF_TRUSTED_ORIGINS = _split_csv_env("CSRF_TRUSTED_ORIGINS")
+if not CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS = _trusted_origins_from_hosts(ALLOWED_HOSTS)
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+USE_X_FORWARDED_HOST = True
 
 JAZZMIN_SETTINGS = _JAZZMIN_SETTINGS
 JAZZMIN_UI_TWEAKS = _JAZZMIN_UI_TWEAKS
@@ -62,6 +92,7 @@ PROJECT_APPS = [
     "apps.prisoners",
     "apps.employes",
     "apps.common",
+    "apps.attendance",
 ]
 
 INSTALLED_APPS = DEFAULT_APPS + MODULE_APPS + PROJECT_APPS
