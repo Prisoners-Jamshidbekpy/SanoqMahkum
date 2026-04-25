@@ -194,3 +194,4 @@ cython_debug/
 .cursorindexingignore
 media
 .task/
+hikvision_last_event.bin
