@@ -1,1 +1,172 @@
 """Tests for the prisoners app."""
+
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from PIL import Image
+
+from apps.attendance.models import AttendanceObject, AttendancePrisoner
+from apps.common.models import Colony, Object, ObjectType, Province, Region
+from apps.prisoners.models import Prisoner
+
+
+class PrisonersImportCommandTests(TestCase):
+    def _write_minimal_xlsx(self, path: Path, rows: list[list[str]]):
+        shared_strings = []
+        for row in rows:
+            for value in row:
+                shared_strings.append(value)
+
+        def shared_string_xml():
+            items = "".join(
+                f"<si><t>{self._xml_escape(value)}</t></si>" for value in shared_strings
+            )
+            return (
+                '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+                f'count="{len(shared_strings)}" uniqueCount="{len(shared_strings)}">{items}</sst>'
+            )
+
+        string_index = 0
+        sheet_rows = []
+        for row_number, row in enumerate(rows, start=1):
+            cells = []
+            for _value in row:
+                cells.append(f'<c t="s"><v>{string_index}</v></c>')
+                string_index += 1
+            sheet_rows.append(f'<row r="{row_number}">{"".join(cells)}</row>')
+
+        sheet_xml = (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            f"<sheetData>{''.join(sheet_rows)}</sheetData>"
+            "</worksheet>"
+        )
+        workbook_xml = (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            '<sheets><sheet name="Prisoners" sheetId="1" r:id="rId1"/></sheets>'
+            "</workbook>"
+        )
+        workbook_rels = (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId1" '
+            'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" '
+            'Target="worksheets/sheet1.xml"/>'
+            "</Relationships>"
+        )
+
+        with ZipFile(path, "w") as archive:
+            archive.writestr("xl/workbook.xml", workbook_xml)
+            archive.writestr("xl/_rels/workbook.xml.rels", workbook_rels)
+            archive.writestr("xl/worksheets/sheet1.xml", sheet_xml)
+            archive.writestr("xl/sharedStrings.xml", shared_string_xml())
+
+    def _xml_escape(self, value: str) -> str:
+        return (
+            value.replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace('"', "&quot;")
+        )
+
+    def test_prisoners_import_creates_prisoner_and_attendance_assignment(self):
+        region = Region.objects.create(name="Mintaqa 1", unique_id=1)
+        province = Province.objects.create(name="Toshkent viloyati", region=region, unique_id=11)
+        colony = Colony._default_manager.create(name="48-son", province=province, unique_id=111)
+        object_type = ObjectType._default_manager.create(name="Sex")
+        place_object = Object._default_manager.create(
+            name="TAYHU",
+            colony=colony,
+            object_type=object_type,
+            capacity=100,
+            unique_id=1111,
+        )
+        attendance_object = AttendanceObject.objects.create(
+            region=region,
+            colony=colony,
+            object=place_object,
+        )
+
+        with TemporaryDirectory() as temp_dir:
+            media_root = Path(temp_dir) / "media"
+            media_root.mkdir()
+            photo_dir = media_root / "prisoner"
+            photo_dir.mkdir()
+
+            buffer = BytesIO()
+            image = Image.new("RGB", (2, 2), color="white")
+            image.save(buffer, format="PNG")
+            (photo_dir / "test.png").write_bytes(buffer.getvalue())
+
+            xlsx_path = Path(temp_dir) / "import.xlsx"
+            self._write_minimal_xlsx(
+                xlsx_path,
+                [
+                    [
+                        "tu",
+                        "Ism",
+                        "Otasining ismi",
+                        "To'liq ism",
+                        "Jins",
+                        "Tug'ilgan sana",
+                        "Jazo boshlanish sanasi",
+                        "Rasm (fayl yo'li)",
+                        "Viloyat",
+                        "Tuman",
+                        "Koloniya",
+                        "Obyekt",
+                    ],
+                    [
+                        "last_name",
+                        "first_name",
+                        "father_name",
+                        "full_name",
+                        "gender",
+                        "birth_date",
+                        "date_of_sentencing",
+                        "photo",
+                        "region",
+                        "province",
+                        "colony",
+                        "place_object",
+                    ],
+                    [
+                        "Karimov",
+                        "Ali",
+                        "Valiyevich",
+                        "Karimov Ali Valiyevich",
+                        "MALE",
+                        "1995-01-02",
+                        "2026-03-30",
+                        "prisoner/test.png",
+                        "Mintaqa 1",
+                        "Toshkent viloyati",
+                        "48-son",
+                        "TAYHU",
+                    ],
+                ],
+            )
+
+            with override_settings(MEDIA_ROOT=str(media_root)):
+                call_command("prisoners_import", "--file", str(xlsx_path))
+
+        prisoner = Prisoner.objects.get(full_name="Karimov Ali Valiyevich")
+        self.assertEqual(prisoner.region, region)
+        self.assertEqual(prisoner.province, province)
+        self.assertEqual(prisoner.colony, colony)
+        self.assertEqual(prisoner.place_object, place_object)
+        self.assertTrue(prisoner.photo.name.endswith(".png"))
+        self.assertTrue(prisoner.faceid_photo.name.endswith(".jpg"))
+        self.assertTrue(
+            AttendancePrisoner.objects.filter(
+                attendance_object=attendance_object,
+                prisoner=prisoner,
+            ).exists()
+        )
