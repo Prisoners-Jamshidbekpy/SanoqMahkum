@@ -15,11 +15,18 @@ from apps.prisoners.models import Prisoner
 
 
 class PrisonersImportCommandTests(TestCase):
-    def _write_minimal_xlsx(self, path: Path, rows: list[list[str]]):
+    def _write_minimal_xlsx(self, path: Path, rows: list[list[object]]):
         shared_strings = []
+        shared_string_rows = []
         for row in rows:
+            normalized_row = []
             for value in row:
-                shared_strings.append(value)
+                if isinstance(value, str):
+                    shared_strings.append(value)
+                    normalized_row.append(("s", len(shared_strings) - 1))
+                else:
+                    normalized_row.append(("n", value))
+            shared_string_rows.append(normalized_row)
 
         def shared_string_xml():
             items = "".join(
@@ -31,13 +38,14 @@ class PrisonersImportCommandTests(TestCase):
                 f'count="{len(shared_strings)}" uniqueCount="{len(shared_strings)}">{items}</sst>'
             )
 
-        string_index = 0
         sheet_rows = []
-        for row_number, row in enumerate(rows, start=1):
+        for row_number, row in enumerate(shared_string_rows, start=1):
             cells = []
-            for _value in row:
-                cells.append(f'<c t="s"><v>{string_index}</v></c>')
-                string_index += 1
+            for cell_type, cell_value in row:
+                if cell_type == "s":
+                    cells.append(f'<c t="s"><v>{cell_value}</v></c>')
+                else:
+                    cells.append(f"<c><v>{cell_value}</v></c>")
             sheet_rows.append(f'<row r="{row_number}">{"".join(cells)}</row>')
 
         sheet_xml = (
@@ -170,3 +178,80 @@ class PrisonersImportCommandTests(TestCase):
                 prisoner=prisoner,
             ).exists()
         )
+
+    def test_prisoners_import_accepts_excel_serial_dates(self):
+        region = Region.objects.create(name="Mintaqa 1", unique_id=1)
+        province = Province.objects.create(name="Toshkent viloyati", region=region, unique_id=11)
+        colony = Colony._default_manager.create(name="48-son", province=province, unique_id=111)
+        object_type = ObjectType._default_manager.create(name="Sex")
+        place_object = Object._default_manager.create(
+            name="TAYHU",
+            colony=colony,
+            object_type=object_type,
+            capacity=100,
+            unique_id=1111,
+        )
+
+        with TemporaryDirectory() as temp_dir:
+            media_root = Path(temp_dir) / "media"
+            media_root.mkdir()
+
+            xlsx_path = Path(temp_dir) / "import.xlsx"
+            self._write_minimal_xlsx(
+                xlsx_path,
+                [
+                    [
+                        "tu",
+                        "Ism",
+                        "Otasining ismi",
+                        "To'liq ism",
+                        "Jins",
+                        "Tug'ilgan sana",
+                        "Jazo boshlanish sanasi",
+                        "Rasm (fayl yo'li)",
+                        "Viloyat",
+                        "Tuman",
+                        "Koloniya",
+                        "Obyekt",
+                    ],
+                    [
+                        "last_name",
+                        "first_name",
+                        "father_name",
+                        "full_name",
+                        "gender",
+                        "birth_date",
+                        "date_of_sentencing",
+                        "photo",
+                        "region",
+                        "province",
+                        "colony",
+                        "place_object",
+                    ],
+                    [
+                        "Karimov",
+                        "Ali",
+                        "Valiyevich",
+                        "Karimov Ali Valiyevich",
+                        "MALE",
+                        35210,
+                        46111,
+                        "",
+                        "Mintaqa 1",
+                        "Toshkent viloyati",
+                        "48-son",
+                        "TAYHU",
+                    ],
+                ],
+            )
+
+            with override_settings(MEDIA_ROOT=str(media_root)):
+                call_command("prisoners_import", "--file", str(xlsx_path))
+
+        prisoner = Prisoner.objects.get(full_name="Karimov Ali Valiyevich")
+        self.assertEqual(prisoner.region, region)
+        self.assertEqual(prisoner.province, province)
+        self.assertEqual(prisoner.colony, colony)
+        self.assertEqual(prisoner.place_object, place_object)
+        self.assertEqual(str(prisoner.birth_date), "1996-05-25")
+        self.assertEqual(str(prisoner.date_of_sentencing), "2026-03-30")

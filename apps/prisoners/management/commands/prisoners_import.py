@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import ClassVar
 from xml.etree import ElementTree as ET
@@ -25,6 +25,7 @@ class Command(BaseCommand):
     DEFAULT_FILE: ClassVar = Path("apps/prisoners/management/prisoners_import_TAYHU.xlsx")
     EXCEL_NS: ClassVar = {"a": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
     COMMON_EXTENSIONS: ClassVar = (".jpg", ".jpeg", ".png", ".webp")
+    EXCEL_EPOCH: ClassVar = datetime(1899, 12, 30)
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -278,6 +279,14 @@ class Command(BaseCommand):
                 return datetime.strptime(raw_value, fmt).date()
             except ValueError:
                 continue
+
+        try:
+            serial_value = float(raw_value)
+        except ValueError:
+            serial_value = None
+        if serial_value is not None and serial_value >= 1:
+            return (self.EXCEL_EPOCH + timedelta(days=serial_value)).date()
+
         raise CommandError(f"`{field_name}` sana formati noto'g'ri: {raw_value}")
 
     def _parse_gender(self, value):
