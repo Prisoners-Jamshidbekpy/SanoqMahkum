@@ -61,6 +61,7 @@ class RegionAdmin(admin.ModelAdmin):
     list_display = ("name", "unique_id", "get_provinces_count", "get_provinces_names")
     search_fields = ("name", "unique_id")
     inlines = (ProvinceInline,)
+    ordering = ("id",)
 
     @admin.display(description=_("Viloyatlar soni"))
     def get_provinces_count(self, obj):
@@ -84,6 +85,7 @@ class ProvinceAdmin(admin.ModelAdmin):
     search_fields = ("name", "region__name", "unique_id")
     list_filter = ("region",)
     inlines = (ColonyInline,)
+    ordering = ("id",)
 
     @admin.display(description=_("Koloniyalar soni"))
     def get_colonies_count(self, obj):
@@ -107,6 +109,7 @@ class ColonyAdmin(admin.ModelAdmin):
     search_fields = ("name", "province__name", "unique_id")
     list_filter = ("province__region", "province")
     inlines = (ObjectInline,)
+    ordering = ("id",)
 
     @admin.display(description=_("Obyektlar soni"))
     def get_objects_count(self, obj):
@@ -157,6 +160,7 @@ class ObjectAdmin(admin.ModelAdmin):
     search_fields = ("name", "colony__name", "unique_id")
     list_filter = ("object_type", "colony__province__region")
     autocomplete_fields = ("colony", "object_type")
+    ordering = ("id",)
 
 
 # ═══════════════════════════════════════════════════════

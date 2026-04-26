@@ -126,10 +126,6 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     date_hierarchy = "date_of_sentencing"
     autocomplete_fields = (
         "disability",
-        "region",
-        "province",
-        "colony",
-        "place_object",
         "status",
     )
     inlines = (PrisonerArticleInline, PrisonerDiseaseInline, SentenceTermInline)

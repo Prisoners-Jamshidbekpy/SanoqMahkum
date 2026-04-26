@@ -81,7 +81,6 @@ class FaceIDDeviceAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     )
     list_filter = ("is_active", "is_online", "region", "colony", "object")
     search_fields = ("device_name", "ipv4", "device_id", "mac_address", "serial_number")
-    autocomplete_fields = ("region", "colony", "object")
     readonly_fields = (
         *CreatedUpdatedAdminMixin.readonly_fields,
         "unique_key",
@@ -110,7 +109,6 @@ class AttendanceObjectAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = ("id", "name", "region", "colony", "object", "is_active")
     list_filter = ("is_active", "region", "colony")
     search_fields = ("name", "object__name", "region__name", "colony__name")
-    autocomplete_fields = ("region", "colony", "object")
     inlines = (AttendanceObjectTimeSlotInline,)
     actions = ("assign_selected_object_prisoners",)
 
