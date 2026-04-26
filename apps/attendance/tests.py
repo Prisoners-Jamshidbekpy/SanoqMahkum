@@ -4,7 +4,12 @@ from types import SimpleNamespace
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
-from apps.attendance.choices import AttendanceRecordStatus, AttendanceTimeType, FaceIDEventStatus
+from apps.attendance.choices import (
+    AttendanceRecordStatus,
+    AttendanceSessionStatus,
+    AttendanceTimeType,
+    FaceIDEventStatus,
+)
 from apps.attendance.dashboard_services import (
     get_object_level_dashboard,
     get_prisoner_level_dashboard,
@@ -522,8 +527,14 @@ class AttendanceMonitorFlowTests(TestCase):
         )
         items_by_id = {item["attendance_time_id"]: item for item in data["items"]}
         self.assertEqual(items_by_id[active_session.id]["display_status"], "active")
+        self.assertEqual(items_by_id[active_session.id]["status_label"], "Faol")
+        self.assertEqual(items_by_id[active_session.id]["region_name"], self.region.name)
+        self.assertEqual(items_by_id[active_session.id]["colony_name"], self.colony.name)
+        self.assertEqual(items_by_id[active_session.id]["object_name"], self.object.name)
+        self.assertIn("-", items_by_id[active_session.id]["time_range"])
         self.assertEqual(items_by_id[active_session.id]["progress_text"], "1/1")
         self.assertEqual(items_by_id[finished_session.id]["display_status"], "finished")
+        self.assertEqual(items_by_id[finished_session.id]["status_label"], "Yakunlangan")
         self.assertEqual(items_by_id[finished_session.id]["missed_count"], 1)
 
     def test_prisoner_level_dashboard_filters_pending_and_missed(self):
@@ -556,3 +567,27 @@ class AttendanceMonitorFlowTests(TestCase):
         self.assertEqual(missed_data["count"], 1)
         self.assertEqual(missed_data["items"][0]["attendance_time_id"], finished_session.id)
         self.assertEqual(missed_data["items"][0]["display_status"], "finished")
+
+    def test_prisoner_level_dashboard_opens_finished_session_even_if_raw_status_is_stale(self):
+        finished_session = self.create_linked_session(
+            starts_at=self.now - timedelta(hours=4),
+            ends_at=self.now - timedelta(hours=3, minutes=30),
+        )
+        AttendanceTime.objects.filter(pk=finished_session.pk).update(
+            status=AttendanceSessionStatus.ACTIVE,
+            started_at=finished_session.starts_at,
+            finished_at=None,
+        )
+
+        data = get_prisoner_level_dashboard(
+            self.dashboard_user,
+            {
+                "attendance_time": finished_session.id,
+                "session_status": AttendanceSessionStatus.FINISHED,
+            },
+        )
+
+        self.assertEqual(data["count"], 1)
+        self.assertEqual(data["items"][0]["attendance_time_id"], finished_session.id)
+        self.assertEqual(data["items"][0]["display_status"], "finished")
+        self.assertEqual(data["items"][0]["status_label"], "Yakunlangan")

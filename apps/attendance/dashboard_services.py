@@ -108,6 +108,24 @@ def compute_result_status(session, record_status, *, now=None):
     return None
 
 
+def format_dashboard_date(session) -> str:
+    return timezone.localtime(session.starts_at).date().isoformat()
+
+
+def format_dashboard_time_range(session) -> str:
+    start = timezone.localtime(session.starts_at).strftime("%H:%M")
+    end = timezone.localtime(session.window_end).strftime("%H:%M")
+    return f"{start}-{end}"
+
+
+def get_status_label(display_status: str | None) -> str | None:
+    labels = {
+        AttendanceSessionStatus.ACTIVE: "Faol",
+        AttendanceSessionStatus.FINISHED: "Yakunlangan",
+    }
+    return labels.get(display_status)
+
+
 def get_object_level_dashboard(user, params):
     language_code = normalize_language_code(params.get("lang"))
     now = timezone.now()
@@ -189,6 +207,9 @@ def get_object_level_dashboard(user, params):
                     "time_type": session.time_type,
                 },
                 "display_status": display_status,
+                "status_label": get_status_label(display_status),
+                "date": format_dashboard_date(session),
+                "time_range": format_dashboard_time_range(session),
                 "region": serialize_reference(
                     row.attendance_object.region, language_code=language_code
                 ),
@@ -198,6 +219,9 @@ def get_object_level_dashboard(user, params):
                 "object": serialize_reference(
                     row.attendance_object.object, language_code=language_code
                 ),
+                "region_name": row.attendance_object.region.name,
+                "colony_name": row.attendance_object.colony.name,
+                "object_name": row.attendance_object.object.name,
                 "attendance_object_id": row.attendance_object_id,
                 "total_prisoners": total_prisoners,
                 "present_count": present_count,
@@ -220,6 +244,7 @@ def get_object_level_dashboard(user, params):
 def get_prisoner_level_dashboard(user, params):
     language_code = normalize_language_code(params.get("lang"))
     now = timezone.now()
+    sync_attendance_windows(now=now)
     queryset = AttendanceTimePrisoner.objects.select_related(
         "attendance_time",
         "attendance_prisoner",
@@ -284,6 +309,9 @@ def get_prisoner_level_dashboard(user, params):
                     "time_type": session.time_type,
                 },
                 "display_status": get_session_display_status(session, now=now),
+                "status_label": get_status_label(get_session_display_status(session, now=now)),
+                "date": format_dashboard_date(session),
+                "time_range": format_dashboard_time_range(session),
                 "attendance_object_id": assignment.attendance_object_id,
                 "attendance_prisoner_id": assignment.id,
                 "region": serialize_reference(
@@ -298,6 +326,9 @@ def get_prisoner_level_dashboard(user, params):
                     assignment.attendance_object.object,
                     language_code=language_code,
                 ),
+                "region_name": assignment.attendance_object.region.name,
+                "colony_name": assignment.attendance_object.colony.name,
+                "object_name": assignment.attendance_object.object.name,
                 "prisoner": {
                     "id": prisoner.id,
                     "full_name": prisoner.full_name,
