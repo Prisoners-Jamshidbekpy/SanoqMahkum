@@ -69,9 +69,6 @@ class FaceIDDeviceAdminForm(forms.ModelForm):
         model = FaceIDDevice
         fields = "__all__"
 
-    class Media:
-        js = ("attendance/admin_chained_selects.js",)
-
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         limit_chained_field_queryset(
@@ -102,9 +99,6 @@ class AttendanceObjectAdminForm(forms.ModelForm):
         model = AttendanceObject
         fields = "__all__"
 
-    class Media:
-        js = ("attendance/admin_chained_selects.js",)
-
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         limit_chained_field_queryset(
@@ -132,6 +126,7 @@ class FaceIDDeviceAdmin(
     AttendanceChainedSelectAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin
 ):
     form = FaceIDDeviceAdminForm
+    change_form_template = "admin/attendance/chained_change_form.html"
     list_display = (
         "id",
         "device_name",
@@ -184,6 +179,7 @@ class AttendanceObjectAdmin(
     AttendanceChainedSelectAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin
 ):
     form = AttendanceObjectAdminForm
+    change_form_template = "admin/attendance/chained_change_form.html"
     list_display = ("id", "name", "region", "colony", "object", "is_active")
     list_filter = ("is_active", "region", "colony")
     search_fields = ("name", "object__name", "region__name", "colony__name")
