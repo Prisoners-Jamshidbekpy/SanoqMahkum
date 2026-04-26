@@ -62,6 +62,9 @@ class AttendanceChainedSelectAdminMixin:
 
 
 class FaceIDDeviceAdminForm(forms.ModelForm):
+    _colony_url = ""
+    _object_url = ""
+
     class Meta:
         model = FaceIDDevice
         fields = "__all__"
@@ -69,7 +72,7 @@ class FaceIDDeviceAdminForm(forms.ModelForm):
     class Media:
         js = ("attendance/admin_chained_selects.js",)
 
-    def __init__(self, *args, colony_url=None, object_url=None, **kwargs):
+    def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         limit_chained_field_queryset(
             self,
@@ -84,14 +87,17 @@ class FaceIDDeviceAdminForm(forms.ModelForm):
             related_lookup="colony_id",
         )
         self.fields["colony"].widget = forms.Select(
-            attrs={"data-chained-url": colony_url or "", "data-parent-field": "region"}
+            attrs={"data-chained-url": self._colony_url, "data-parent-field": "region"}
         )
         self.fields["object"].widget = forms.Select(
-            attrs={"data-chained-url": object_url or "", "data-parent-field": "colony"}
+            attrs={"data-chained-url": self._object_url, "data-parent-field": "colony"}
         )
 
 
 class AttendanceObjectAdminForm(forms.ModelForm):
+    _colony_url = ""
+    _object_url = ""
+
     class Meta:
         model = AttendanceObject
         fields = "__all__"
@@ -99,7 +105,7 @@ class AttendanceObjectAdminForm(forms.ModelForm):
     class Media:
         js = ("attendance/admin_chained_selects.js",)
 
-    def __init__(self, *args, colony_url=None, object_url=None, **kwargs):
+    def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         limit_chained_field_queryset(
             self,
@@ -114,10 +120,10 @@ class AttendanceObjectAdminForm(forms.ModelForm):
             related_lookup="colony_id",
         )
         self.fields["colony"].widget = forms.Select(
-            attrs={"data-chained-url": colony_url or "", "data-parent-field": "region"}
+            attrs={"data-chained-url": self._colony_url, "data-parent-field": "region"}
         )
         self.fields["object"].widget = forms.Select(
-            attrs={"data-chained-url": object_url or "", "data-parent-field": "colony"}
+            attrs={"data-chained-url": self._object_url, "data-parent-field": "colony"}
         )
 
 
@@ -125,6 +131,7 @@ class AttendanceObjectAdminForm(forms.ModelForm):
 class FaceIDDeviceAdmin(
     AttendanceChainedSelectAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin
 ):
+    form = FaceIDDeviceAdminForm
     list_display = (
         "id",
         "device_name",
@@ -152,10 +159,8 @@ class FaceIDDeviceAdmin(
         object_url = reverse("admin:attendance_faceiddevice_load_objects")
 
         class BoundFaceIDDeviceAdminForm(base_form):
-            def __init__(self, *args, **inner_kwargs):
-                inner_kwargs.setdefault("colony_url", colony_url)
-                inner_kwargs.setdefault("object_url", object_url)
-                super().__init__(*args, **inner_kwargs)
+            _colony_url = colony_url
+            _object_url = object_url
 
         return BoundFaceIDDeviceAdminForm
 
@@ -178,6 +183,7 @@ class AttendanceObjectTimeSlotInline(admin.TabularInline):
 class AttendanceObjectAdmin(
     AttendanceChainedSelectAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin
 ):
+    form = AttendanceObjectAdminForm
     list_display = ("id", "name", "region", "colony", "object", "is_active")
     list_filter = ("is_active", "region", "colony")
     search_fields = ("name", "object__name", "region__name", "colony__name")
@@ -190,10 +196,8 @@ class AttendanceObjectAdmin(
         object_url = reverse("admin:attendance_attendanceobject_load_objects")
 
         class BoundAttendanceObjectAdminForm(base_form):
-            def __init__(self, *args, **inner_kwargs):
-                inner_kwargs.setdefault("colony_url", colony_url)
-                inner_kwargs.setdefault("object_url", object_url)
-                super().__init__(*args, **inner_kwargs)
+            _colony_url = colony_url
+            _object_url = object_url
 
         return BoundAttendanceObjectAdminForm
 
