@@ -22,7 +22,12 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: sanoqmahkum_web
-    command: python manage.py runserver 0.0.0.0:8000
+    command: >
+      gunicorn core.wsgi:application
+      --bind 0.0.0.0:8000
+      --workers 3
+      --threads 2
+      --timeout 120
     restart: unless-stopped
     volumes:
       - .:/code
