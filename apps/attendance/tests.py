@@ -1,7 +1,9 @@
 from datetime import date, datetime, time, timedelta
 from types import SimpleNamespace
 
+from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.attendance.choices import (
@@ -284,3 +286,67 @@ class AttendanceFlowTests(TestCase):
             inspector_data["items"][0]["result_status"], AttendanceRecordStatus.PRESENT
         )
         self.assertEqual(guin_data, {"count": 0, "items": []})
+
+
+class AttendanceAdminChainTests(TestCase):
+    def setUp(self):
+        self.region = Region.objects.create(name="Mintaqa 1", unique_id=1001)
+        self.province = Province.objects.create(
+            name="Tuman 1",
+            region=self.region,
+            unique_id=1002,
+        )
+        self.colony = Colony._default_manager.create(
+            name="Koloniya 1",
+            province=self.province,
+            unique_id=1003,
+        )
+        self.object_type = ObjectType._default_manager.create(name="Turar joy")
+        self.place_object = Object._default_manager.create(
+            name="Obyekt 1",
+            colony=self.colony,
+            object_type=self.object_type,
+            capacity=10,
+            unique_id=1004,
+        )
+        self.admin_user = get_user_model().objects.create_superuser(
+            phone="+998900000111",
+            password="secret123",
+            full_name="Admin User",
+        )
+        self.client.force_login(self.admin_user)
+
+    def test_faceiddevice_admin_add_view_renders_chained_urls(self):
+        response = self.client.get(reverse("admin:attendance_faceiddevice_add"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            'data-chained-url="/uz/admin/attendance/faceiddevice/load-colonies/"',
+        )
+        self.assertContains(
+            response,
+            'data-chained-url="/uz/admin/attendance/faceiddevice/load-objects/"',
+        )
+        self.assertContains(response, "DOMContentLoaded")
+
+    def test_faceiddevice_admin_chained_endpoints_return_filtered_options(self):
+        colony_response = self.client.get(
+            reverse("admin:attendance_faceiddevice_load_colonies"),
+            {"region": self.region.id},
+        )
+        object_response = self.client.get(
+            reverse("admin:attendance_faceiddevice_load_objects"),
+            {"colony": self.colony.id},
+        )
+
+        self.assertEqual(colony_response.status_code, 200)
+        self.assertEqual(
+            colony_response.json(),
+            {"results": [{"id": self.colony.id, "label": str(self.colony)}]},
+        )
+        self.assertEqual(object_response.status_code, 200)
+        self.assertEqual(
+            object_response.json(),
+            {"results": [{"id": self.place_object.id, "label": str(self.place_object)}]},
+        )

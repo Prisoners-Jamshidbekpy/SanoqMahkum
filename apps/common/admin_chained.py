@@ -36,26 +36,26 @@ class ChainedLocationAdminMixin:
 
     def load_provinces_view(self, request):
         region_id = request.GET.get("region")
-        queryset = Province.objects.none()
+        queryset = Province._default_manager.none()
         if region_id:
-            queryset = Province.objects.filter(region_id=region_id).order_by("id")
+            queryset = Province._default_manager.filter(region_id=region_id).order_by("id")
         return JsonResponse({"results": self._build_option_items(queryset)})
 
     def load_colonies_view(self, request):
         province_id = request.GET.get("province")
         region_id = request.GET.get("region")
-        queryset = Colony.objects.none()
+        queryset = Colony._default_manager.none()
         if province_id:
-            queryset = Colony.objects.filter(province_id=province_id).order_by("id")
+            queryset = Colony._default_manager.filter(province_id=province_id).order_by("id")
         elif region_id:
-            queryset = Colony.objects.filter(province__region_id=region_id).order_by("id")
+            queryset = Colony._default_manager.filter(province__region_id=region_id).order_by("id")
         return JsonResponse({"results": self._build_option_items(queryset)})
 
     def load_objects_view(self, request):
         colony_id = request.GET.get("colony")
-        queryset = Object.objects.none()
+        queryset = Object._default_manager.none()
         if colony_id:
-            queryset = Object.objects.filter(colony_id=colony_id).order_by("id")
+            queryset = Object._default_manager.filter(colony_id=colony_id).order_by("id")
         return JsonResponse({"results": self._build_option_items(queryset)})
 
     def get_chained_url_map(self, base_form):
