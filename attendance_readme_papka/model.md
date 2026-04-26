@@ -2,21 +2,21 @@
 
 ## Umumiy arxitektura
 
-Attendance moduli 6 qatlamga ajralgan:
+Hozirgi `attendance` moduli 6 qatlamga ajralgan:
 
 1. `FaceIDDevice` - qurilma konfiguratsiyasi
-2. `AttendanceObject` - qaysi object attendance scope ekanini belgilaydi
-3. `AttendanceDailySlot` - har kuni takrorlanadigan vaqt template'i
-4. `AttendanceTime` - slotdan hosil bo'ladigan real kunlik occurrence
-5. `AttendancePrisoner` va link jadvallari - assignment qatlami
-6. `FaceIDEvent` va `AttendanceRecord` - event audit va yakuniy natija
+2. `AttendenceTimeSlot` - vaqt template'i
+3. `AttendanceObject` - attendance scope
+4. `AttendanceObjectTimeSlot` - object va slot ko'prigi
+5. `AttendanceObjectRecord` va `AttendancePrisoner` - kunlik session va assignment qatlami
+6. `FaceIDEvent` va `AttendanceRecord` - raw audit va yakuniy natija
 
 Bu ajratish sabab:
 
 - recurring vaqt alohida boshqariladi
-- real history alohida saqlanadi
-- dashboard occurrence ustida ishlaydi
-- event audit va result bir-biriga aralashmaydi
+- kunlik sessiya alohida saqlanadi
+- raw event audit business natijadan ajraladi
+- dashboard summary `AttendanceObjectRecord` ustida ishlaydi
 
 ## Asosiy modellar
 
@@ -36,6 +36,7 @@ Muhim fieldlar:
 - `is_active`
 - `last_seen`
 - `last_event_time`
+- `is_online`
 
 Resolve tartibi:
 
@@ -45,6 +46,25 @@ Resolve tartibi:
 
 `unique_key = ipv4_channel` saqlanadi.
 
+### `AttendenceTimeSlot`
+
+Bu qayta ishlatiladigan vaqt template'i.
+
+Fieldlar:
+
+- `time_type`
+- `start_time`
+- `during_time`
+- `is_active`
+
+Foydasi:
+
+- sana saqlamaydi
+- bir nechta objectga biriktirilishi mumkin
+- admin orqali markaziy boshqariladi
+
+`finish_time` property orqali tugash vaqti hisoblanadi.
+
 ### `AttendanceObject`
 
 Bu attendance scope markazi.
@@ -52,221 +72,177 @@ Bu attendance scope markazi.
 U:
 
 - qaysi `region/colony/object` uchun yo'qlama yurishini belgilaydi
-- prisoner assignment shu objectga bog'lanadi
-- daily slotlar ham shu objectga bog'lanadi
+- qaysi slotlar ishlashini belgilaydi
+- qaysi prisoner'lar shu object attendance'iga tushishini belgilaydi
 
-Bir object scope bir marta yaratiladi:
+Muhim fieldlar:
+
+- `name`
+- `region`
+- `colony`
+- `object`
+- `is_active`
+- `attendance_times_slots`
+
+Muhim constraint:
 
 ```text
 Unique(region, colony, object)
 ```
 
-### `AttendanceDailySlot`
+### `AttendanceObjectTimeSlot`
 
-Bu eng muhim yangi model.
+Bu `AttendanceObject` va `AttendenceTimeSlot` o'rtasidagi ko'prik model.
 
-Vazifasi:
-
-- sana saqlamaydi
-- faqat har kuni takrorlanadigan vaqtni saqlaydi
-- bir `AttendanceObject` uchun recurring attendance boshlanish nuqtasi bo'ladi
-
-Muhim fieldlar:
-
-- `attendance_object`
-- `start_time`
-- `duration_minutes`
-- `time_type`
-- `is_active`
-
-Qoidalar:
-
-- `time_type` avtomatik infer qilinadi
-- `6 <= hour < 18` bo'lsa `day`
-- aks holda `night`
-- bitta object ichida bir xil `start_time` takrorlanmaydi
-
-### `AttendanceTime`
-
-Oldin session sifatida ishlatilgan bo'lsa, hozir occurrence sifatida ishlaydi.
-
-Bu:
-
-- slotning aniq bir kunga materialized ko'rinishi
-- event matching uchun real window
-- dashboard va history uchun asosiy jadval
-
-Muhim fieldlar:
-
-- `slot`
-- `occurrence_date`
-- `starts_at`
-- `ends_at`
-- `duration_minutes`
-- `time_type`
-- `status`
-- `started_at`
-- `finished_at`
-
-Muhim constraint:
+Constraint:
 
 ```text
-Unique(slot, occurrence_date)
+Unique(attendance_object, time_slot)
 ```
 
-Demak bitta slot uchun bir kunda faqat bitta occurrence bo'ladi.
+### `AttendanceObjectRecord`
 
-### `AttendanceTimeObject`
-
-Generated occurrence qaysi `AttendanceObject` ga tegishli ekanini bog'laydi.
-
-Daily slotdan occurrence yaratilganda shu link ham avtomatik yaratiladi.
-
-### `AttendancePrisoner`
-
-Mahkumning qaysi attendance objectga tegishli ekanini bildiradi.
-
-Muhim fieldlar:
-
-- `attendance_object`
-- `prisoner`
-- `face_employee_no`
-- `status`
-
-`face_employee_no` qurilmadan keladigan `employeeNo` bilan bog'lash uchun ishlatiladi.
-
-Muhim constraint:
-
-```text
-Unique(attendance_object, prisoner)
-```
-
-### `AttendanceTimePrisoner`
-
-Mahkumning aynan qaysi generated occurrence ichida tekshirilishini bog'laydi.
-
-Bu row'lar slotdan occurrence yaratilganda avtomatik sync qilinadi.
-
-### `FaceIDEvent`
-
-Qurilmadan kelgan raw event audit izi.
-
-Har doim ham attendance natijaga aylanmaydi, lekin event shu jadvalda saqlanadi.
-
-Muhim fieldlar:
-
-- `device`
-- `attendance_time`
-- `prisoner`
-- `attendance_prisoner`
-- `event_time`
-- `employee_no`
-- `serial_no`
-- `current_verify_mode`
-- `processing_status`
-- `processing_note`
-- `raw_payload`
-
-Processing statuslar:
-
-- `received`
-- `accepted`
-- `ignored`
-- `duplicate`
-- `unmatched`
-
-Dedup:
-
-```text
-Unique(device, serial_no)
-```
-
-### `AttendanceRecord`
-
-Bu yakuniy attendance natijasi.
+Bu real kunlik sessiya summary modeli.
 
 Fieldlar:
 
-- `attendance_time`
 - `attendance_object`
-- `attendance_prisoner`
-- `prisoner`
-- `device`
-- `event`
+- `time_slot`
+- `date`
+- `started_at`
+- `finished_at`
 - `status`
-- `recorded_at`
-- `note`
+- `total_prisoners`
+- `present_count`
+- `missed_count`
 
-Status:
+Derived property:
 
-- `present`
-- `missed`
+- `pending_count`
+- `progress_text`
 
 Muhim constraint:
 
 ```text
-Unique(attendance_time, prisoner)
+Unique(attendance_object, time_slot, date)
 ```
 
-Demak bitta prisoner bitta occurrence ichida faqat bir marta belgilanadi.
+Demak bitta object va bitta slot uchun bir kunda faqat bitta session row bo'ladi.
 
-## Daily-slot modelning foydasi
+### `AttendancePrisoner`
 
-Oldingi fikrda vaqtga sana bevosita bog'langan bo'lsa, hozirgi modelda:
+Bu mahkumning ma'lum object va ma'lum sana attendance'iga tushgan assignment row'i.
 
-- operator faqat recurring vaqt kiritadi
-- tizim har kuni real occurrence yaratadi
-- eventlar shu occurrence'ga tushadi
-- kechagi va bugungi natijalar aralashmaydi
+Fieldlar:
+
+- `prisoner`
+- `attendance_object`
+- `date`
+- `status`
+
+Status odatda:
+
+- `scheduled`
+- `present`
+- `missed`
+
+Constraint:
+
+```text
+Unique(prisoner, attendance_object, date)
+```
+
+Bu yerda assignment kunlik ishlaydi. Shu sabab bir mahkum ertaga yana yangi row bilan tushishi mumkin.
+
+### `AttendanceRecord`
+
+Bu yakuniy yoki live result row'i.
+
+Fieldlar:
+
+- `attendance_object_record`
+- `attendance_prisoner`
+- `prisoner`
+- `timestamp`
+- `status`
+- `note`
+
+Muhim constraint:
+
+```text
+Unique(attendance_object_record, attendance_prisoner)
+```
+
+Demak bitta mahkum bitta session ichida bitta final row'ga ega bo'ladi.
+
+`missed` keyinchalik `present` ga aylanishi mumkin.
+
+### `FaceIDEvent`
+
+Bu faqat raw event log.
+
+Muhim jihat:
+
+- attendance business status bu modelda yurmaydi
+- `processing_status`, `processing_note`, `attendance_time`, `prisoner` kabi eski bog'lanishlar yo'q
+- event faqat audit/history uchun saqlanadi
+
+Fieldlar:
+
+- `device`
+- `received_at`
+- `event_time`
+- `event_type`
+- `event_state`
+- `major_event_type`
+- `sub_event_type`
+- `serial_no`
+- `verify_no`
+- `employee_no`
+- `person_name`
+- `current_verify_mode`
+- `attendance_status`
+- `status_value`
+- `ip_address`
+- `mac_address`
+- `channel_id`
+- `event_device_id`
+- `raw_payload`
+
+## Hozirgi lifecycle
 
 Qisqa oqim:
 
 ```text
-AttendanceObject -> AttendanceDailySlot -> AttendanceTime -> AttendanceRecord
+AttendanceObject + AttendenceTimeSlot
+-> AttendanceObjectRecord
+-> AttendancePrisoner
+-> AttendanceRecord
 ```
 
-## Status va lifecycle
+FaceID event oqimi esa alohida:
 
-`AttendanceTime.status` real vaqtga qarab avtomatik o'zgaradi:
+```text
+FaceID payload -> FaceIDEvent(raw log) -> AttendanceRecord(present/missed)
+```
 
-- `scheduled`
-- `active`
-- `finished`
-- `canceled`
+## Status va vaqt mantig'i
 
-Hisoblash:
+`AttendanceObjectRecord.status` vaqtga qarab hisoblanadi:
 
-- `now < starts_at` -> `scheduled`
-- `starts_at <= now < ends_at` -> `active`
-- `now >= ends_at` -> `finished`
+- `now < started_at` -> `scheduled`
+- `started_at <= now < finished_at` -> `active`
+- `now >= finished_at` -> `finished`
 
-## Index va scalable jihatlar
-
-Kodda performance uchun bir nechta indeks bor:
-
-- `AttendanceTime(status, starts_at, ends_at)`
-- `AttendanceTime(slot, occurrence_date)`
-- `FaceIDEvent(processing_status, event_time)`
-- `FaceIDEvent(employee_no, event_time)`
-- `AttendanceRecord(attendance_time, status)`
-
-Bu:
-
-- active occurrence topishni
-- dashboard statistik query'larni
-- event audit qidiruvini
-
-tezlashtiradi.
+Frontend uchun `Faol/Yakunlangan` ko'rinishi shu statusdan olinadi.
 
 ## Ko'p tillilik
 
-Attendance uchun `apps/attendance/translation.py` qo'shilgan.
-
-Tarjima qilingan asosiy maydonlar:
+`apps/attendance/translation.py` ichida hozir quyidagilar tarjima qilinadi:
 
 - `FaceIDDevice.device_name`
 - `FaceIDDevice.device_type`
-- `FaceIDEvent.processing_note`
+- `AttendanceObject.name`
 - `AttendanceRecord.note`
 
 Qolgan label va admin sarlavhalar `gettext_lazy` orqali ishlaydi.

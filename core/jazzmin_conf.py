@@ -55,13 +55,13 @@ JAZZMIN_SETTINGS = {
         "prisoners.ObjectTypePrisonerStatus": "fas fa-project-diagram",
         # attendance
         "attendance.FaceIDDevice": "fas fa-camera",
-        "attendance.AttendanceTime": "fas fa-clock",
+        "attendance.AttendenceTimeSlot": "fas fa-clock",
         "attendance.AttendanceObject": "fas fa-building",
+        "attendance.AttendanceObjectRecord": "fas fa-calendar-check",
         "attendance.AttendancePrisoner": "fas fa-user-check",
         "attendance.FaceIDEvent": "fas fa-bell",
         "attendance.AttendanceRecord": "fas fa-clipboard-list",
-        "attendance.AttendanceTimeObject": "fas fa-link",
-        "attendance.AttendanceTimePrisoner": "fas fa-link",
+        "attendance.AttendanceObjectTimeSlot": "fas fa-link",
         # employes
         "employes.Employe": "fas fa-user",
     },
@@ -92,13 +92,13 @@ JAZZMIN_SETTINGS = {
         "prisoners.ObjectTypePrisonerStatus",
         # attendance
         "attendance.FaceIDDevice",
-        "attendance.AttendanceTime",
+        "attendance.AttendenceTimeSlot",
         "attendance.AttendanceObject",
+        "attendance.AttendanceObjectRecord",
         "attendance.AttendancePrisoner",
         "attendance.FaceIDEvent",
         "attendance.AttendanceRecord",
-        "attendance.AttendanceTimeObject",
-        "attendance.AttendanceTimePrisoner",
+        "attendance.AttendanceObjectTimeSlot",
     ],
 }
 

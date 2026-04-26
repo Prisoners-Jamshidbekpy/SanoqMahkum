@@ -1,6 +1,6 @@
 from modeltranslation.translator import TranslationOptions, register
 
-from .models import AttendanceRecord, FaceIDDevice, FaceIDEvent
+from .models import AttendanceObject, AttendanceRecord, FaceIDDevice
 
 
 @register(FaceIDDevice)
@@ -8,9 +8,9 @@ class FaceIDDeviceTranslationOptions(TranslationOptions):
     fields = ("device_name", "device_type")
 
 
-@register(FaceIDEvent)
-class FaceIDEventTranslationOptions(TranslationOptions):
-    fields = ("processing_note",)
+@register(AttendanceObject)
+class AttendanceObjectTranslationOptions(TranslationOptions):
+    fields = ("name",)
 
 
 @register(AttendanceRecord)

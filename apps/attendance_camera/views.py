@@ -1,6 +1,5 @@
 from typing import ClassVar
 
-import requests
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -8,6 +7,7 @@ from rest_framework.views import APIView
 
 from apps.prisoners.models import Prisoner
 
+from .compare_engine import CompareEngineError
 from .services import build_compare_payload, mark_prisoner_present_via_mobile, send_compare_request
 
 
@@ -53,7 +53,7 @@ class AttendanceCameraCompareAPIView(APIView):
 
         try:
             compare_response = send_compare_request(compare_payload)
-        except (requests.RequestException, ValueError):
+        except (CompareEngineError, ValueError):
             return matched_response
         if bool(compare_response.get("matched")):
             mark_prisoner_present_via_mobile(prisoner)

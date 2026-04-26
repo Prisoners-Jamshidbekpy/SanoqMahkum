@@ -30,6 +30,7 @@ urlpatterns = [
 urlpatterns += i18n_patterns(
     path("admin/", admin.site.urls),
     path("rosetta/", include("rosetta.urls")),
+    path("chaining/", include("smart_selects.urls")),
     # API endpoints v1
     path("api/v1/attendance/", include("apps.attendance.urls")),
     path("api/v1/attendance-camera/", include("apps.attendance_camera.urls")),

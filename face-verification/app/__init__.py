@@ -1,1 +1,0 @@
-"""Face Match microservice package."""

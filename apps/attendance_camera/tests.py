@@ -9,28 +9,23 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 from PIL import Image
 
-from apps.attendance.choices import AttendanceRecordStatus, AttendanceTimeType
+from apps.attendance.choices import (
+    AttendanceRecordStatus,
+    AttendanceSessionStatus,
+    AttendanceTimeType,
+)
 from apps.attendance.models import (
     AttendanceObject,
+    AttendanceObjectRecord,
+    AttendanceObjectTimeSlot,
     AttendancePrisoner,
     AttendanceRecord,
-    AttendanceTime,
-    AttendanceTimePrisoner,
+    AttendenceTimeSlot,
 )
+from apps.attendance.services import assign_object_prisoners_from_placement
 from apps.base.choices import Gender
 from apps.common.models import Colony, Object, ObjectType, Province, Region
 from apps.prisoners.models import Prisoner
-
-
-class FakeCompareResponse:
-    def __init__(self, payload):
-        self.payload = payload
-
-    def raise_for_status(self):
-        return None
-
-    def json(self):
-        return self.payload
 
 
 class AttendanceCameraCompareTests(TestCase):
@@ -40,27 +35,51 @@ class AttendanceCameraCompareTests(TestCase):
         image.save(buffer, format="JPEG")
         return SimpleUploadedFile(filename, buffer.getvalue(), content_type="image/jpeg")
 
+    def _build_scope(self):
+        region = Region.objects.create(name="Toshkent", unique_id=1)
+        province = Province.objects.create(name="Yunusobod", region=region, unique_id=11)
+        colony = Colony._default_manager.create(
+            name="Koloniya-1",
+            province=province,
+            unique_id=111,
+        )
+        object_type = ObjectType._default_manager.create(name="Ish sexi")
+        place_object = Object._default_manager.create(
+            name="Sex-1",
+            colony=colony,
+            object_type=object_type,
+            capacity=100,
+            unique_id=1111,
+        )
+        attendance_object = AttendanceObject.objects.create(
+            region=region,
+            colony=colony,
+            object=place_object,
+            name="Sex-1 yo'qlamasi",
+        )
+        return region, province, colony, place_object, attendance_object
+
+    def _create_slot(self, attendance_object, *, start_time):
+        slot = AttendenceTimeSlot.objects.create(
+            time_type=AttendanceTimeType.DAY,
+            start_time=start_time,
+            during_time=timedelta(minutes=30),
+        )
+        AttendanceObjectTimeSlot.objects.create(attendance_object=attendance_object, time_slot=slot)
+        return slot
+
     def test_compare_match_marks_missed_prisoner_present(self):
         with TemporaryDirectory() as temp_dir, override_settings(MEDIA_ROOT=temp_dir):
-            region = Region.objects.create(name="Toshkent", unique_id=1)
-            province = Province.objects.create(name="Yunusobod", region=region, unique_id=11)
-            colony = Colony._default_manager.create(
-                name="Koloniya-1",
-                province=province,
-                unique_id=111,
-            )
-            object_type = ObjectType._default_manager.create(name="Ish sexi")
-            place_object = Object._default_manager.create(
-                name="Sex-1",
-                colony=colony,
-                object_type=object_type,
-                capacity=100,
-                unique_id=1111,
-            )
-            attendance_object = AttendanceObject.objects.create(
-                region=region,
-                colony=colony,
-                object=place_object,
+            region, province, colony, place_object, attendance_object = self._build_scope()
+            now = timezone.now()
+            slot = self._create_slot(
+                attendance_object,
+                start_time=timezone.localtime(now - timedelta(minutes=10))
+                .time()
+                .replace(
+                    second=0,
+                    microsecond=0,
+                ),
             )
             prisoner = Prisoner.objects.create(
                 first_name="Ali",
@@ -78,35 +97,34 @@ class AttendanceCameraCompareTests(TestCase):
                 face_employee_no="P-100",
                 faceid_photo=self._build_test_image(),
             )
-            assignment = AttendancePrisoner.objects.create(
+            assign_object_prisoners_from_placement(attendance_object)
+            assignment = AttendancePrisoner.objects.get(
                 attendance_object=attendance_object,
                 prisoner=prisoner,
+                date=timezone.localdate(),
             )
-            now = timezone.now()
-            attendance_time = AttendanceTime.objects.create(
-                starts_at=now - timedelta(minutes=10),
-                ends_at=now + timedelta(minutes=20),
-                duration_minutes=30,
-                time_type=AttendanceTimeType.DAY,
-            )
-            AttendanceTimePrisoner.objects.create(
-                attendance_time=attendance_time,
-                attendance_prisoner=assignment,
+            object_record = AttendanceObjectRecord.objects.create(
+                attendance_object=attendance_object,
+                time_slot=slot,
+                date=timezone.localdate(),
+                started_at=now - timedelta(minutes=10),
+                finished_at=now + timedelta(minutes=20),
+                status=AttendanceSessionStatus.ACTIVE,
+                total_prisoners=1,
             )
             missed_record = AttendanceRecord.objects.create(
-                attendance_time=attendance_time,
-                attendance_object=attendance_object,
+                attendance_object_record=object_record,
                 attendance_prisoner=assignment,
                 prisoner=prisoner,
                 status=AttendanceRecordStatus.MISSED,
-                recorded_at=now - timedelta(minutes=1),
+                timestamp=now - timedelta(minutes=1),
                 note="Kelmagan deb yopilgan.",
             )
 
             with patch(
-                "apps.attendance_camera.services.requests.post",
-                return_value=FakeCompareResponse({"user_id": str(prisoner.id), "matched": True}),
-            ) as mocked_post:
+                "apps.attendance_camera.views.send_compare_request",
+                return_value={"user_id": str(prisoner.id), "matched": True},
+            ):
                 response = self.client.post(
                     "/uz/api/v1/attendance-camera/compare/",
                     data=json.dumps(
@@ -122,31 +140,12 @@ class AttendanceCameraCompareTests(TestCase):
                 )
 
             self.assertEqual(response.status_code, 200)
-            self.assertEqual(response.json(), {"user_id": str(prisoner.id), "matched": True})
             missed_record.refresh_from_db()
             self.assertEqual(missed_record.status, AttendanceRecordStatus.PRESENT)
             self.assertIn("Mobil kamera compare-faces", missed_record.note)
-            compare_payload = mocked_post.call_args.kwargs["json"]
-            self.assertEqual(compare_payload["user_id"], str(prisoner.id))
-            self.assertEqual(compare_payload["front_image1"], "https://mobile/front1.jpg")
-            self.assertTrue(compare_payload["back_image"].endswith(".jpg"))
 
     def test_compare_false_does_not_update_attendance(self):
-        region = Region.objects.create(name="Toshkent", unique_id=1)
-        province = Province.objects.create(name="Yunusobod", region=region, unique_id=11)
-        colony = Colony._default_manager.create(
-            name="Koloniya-1",
-            province=province,
-            unique_id=111,
-        )
-        object_type = ObjectType._default_manager.create(name="Ish sexi")
-        place_object = Object._default_manager.create(
-            name="Sex-1",
-            colony=colony,
-            object_type=object_type,
-            capacity=100,
-            unique_id=1111,
-        )
+        region, province, colony, place_object, _attendance_object = self._build_scope()
         prisoner = Prisoner.objects.create(
             first_name="Ali",
             last_name="Valiyev",
@@ -164,8 +163,8 @@ class AttendanceCameraCompareTests(TestCase):
         )
 
         with patch(
-            "apps.attendance_camera.services.requests.post",
-            return_value=FakeCompareResponse({"user_id": str(prisoner.id), "matched": False}),
+            "apps.attendance_camera.views.send_compare_request",
+            return_value={"user_id": str(prisoner.id), "matched": False},
         ):
             response = self.client.post(
                 "/uz/api/v1/attendance-camera/compare/",
@@ -179,25 +178,25 @@ class AttendanceCameraCompareTests(TestCase):
 
     def test_compare_marks_only_current_open_session_not_old_closed_one(self):
         with TemporaryDirectory() as temp_dir, override_settings(MEDIA_ROOT=temp_dir):
-            region = Region.objects.create(name="Toshkent", unique_id=2)
-            province = Province.objects.create(name="Chilonzor", region=region, unique_id=22)
-            colony = Colony._default_manager.create(
-                name="Koloniya-2",
-                province=province,
-                unique_id=222,
+            region, province, colony, place_object, attendance_object = self._build_scope()
+            now = timezone.now()
+            old_slot = self._create_slot(
+                attendance_object,
+                start_time=timezone.localtime(now - timedelta(hours=2))
+                .time()
+                .replace(
+                    second=0,
+                    microsecond=0,
+                ),
             )
-            object_type = ObjectType._default_manager.create(name="Yashash joyi")
-            place_object = Object._default_manager.create(
-                name="Sex-2",
-                colony=colony,
-                object_type=object_type,
-                capacity=120,
-                unique_id=2222,
-            )
-            attendance_object = AttendanceObject.objects.create(
-                region=region,
-                colony=colony,
-                object=place_object,
+            current_slot = self._create_slot(
+                attendance_object,
+                start_time=timezone.localtime(now - timedelta(minutes=10))
+                .time()
+                .replace(
+                    second=0,
+                    microsecond=0,
+                ),
             )
             prisoner = Prisoner.objects.create(
                 first_name="Hasan",
@@ -215,43 +214,42 @@ class AttendanceCameraCompareTests(TestCase):
                 face_employee_no="P-202",
                 faceid_photo=self._build_test_image("face2.jpg"),
             )
-            assignment = AttendancePrisoner.objects.create(
+            assign_object_prisoners_from_placement(attendance_object)
+            assignment = AttendancePrisoner.objects.get(
                 attendance_object=attendance_object,
                 prisoner=prisoner,
+                date=timezone.localdate(),
             )
-            closed_time = AttendanceTime.objects.create(
-                starts_at=timezone.now() - timedelta(hours=2),
-                ends_at=timezone.now() - timedelta(hours=1, minutes=30),
-                duration_minutes=30,
-                time_type=AttendanceTimeType.DAY,
-            )
-            current_time = AttendanceTime.objects.create(
-                starts_at=timezone.now() - timedelta(minutes=10),
-                ends_at=timezone.now() + timedelta(minutes=20),
-                duration_minutes=30,
-                time_type=AttendanceTimeType.DAY,
-            )
-            AttendanceTimePrisoner.objects.create(
-                attendance_time=closed_time,
-                attendance_prisoner=assignment,
-            )
-            AttendanceTimePrisoner.objects.create(
-                attendance_time=current_time,
-                attendance_prisoner=assignment,
-            )
-            old_record = AttendanceRecord.objects.create(
-                attendance_time=closed_time,
+            old_record = AttendanceObjectRecord.objects.create(
                 attendance_object=attendance_object,
+                time_slot=old_slot,
+                date=timezone.localdate(),
+                started_at=now - timedelta(hours=2),
+                finished_at=now - timedelta(hours=1, minutes=30),
+                status=AttendanceSessionStatus.FINISHED,
+                total_prisoners=1,
+            )
+            current_record = AttendanceObjectRecord.objects.create(
+                attendance_object=attendance_object,
+                time_slot=current_slot,
+                date=timezone.localdate(),
+                started_at=now - timedelta(minutes=10),
+                finished_at=now + timedelta(minutes=20),
+                status=AttendanceSessionStatus.ACTIVE,
+                total_prisoners=1,
+            )
+            old_prisoner_record = AttendanceRecord.objects.create(
+                attendance_object_record=old_record,
                 attendance_prisoner=assignment,
                 prisoner=prisoner,
                 status=AttendanceRecordStatus.MISSED,
-                recorded_at=timezone.now() - timedelta(hours=1, minutes=30),
+                timestamp=now - timedelta(hours=1, minutes=30),
                 note="Eski yopilgan session.",
             )
 
             with patch(
-                "apps.attendance_camera.services.requests.post",
-                return_value=FakeCompareResponse({"user_id": str(prisoner.id), "matched": True}),
+                "apps.attendance_camera.views.send_compare_request",
+                return_value={"user_id": str(prisoner.id), "matched": True},
             ):
                 response = self.client.post(
                     "/uz/api/v1/attendance-camera/compare/",
@@ -268,11 +266,12 @@ class AttendanceCameraCompareTests(TestCase):
                 )
 
             self.assertEqual(response.status_code, 200)
-            self.assertEqual(response.json(), {"user_id": str(prisoner.id), "matched": True})
-            old_record.refresh_from_db()
-            self.assertEqual(old_record.status, AttendanceRecordStatus.MISSED)
-            current_record = AttendanceRecord.objects.get(
-                attendance_time=current_time,
-                prisoner=prisoner,
+            old_prisoner_record.refresh_from_db()
+            self.assertEqual(old_prisoner_record.status, AttendanceRecordStatus.MISSED)
+            self.assertTrue(
+                AttendanceRecord.objects.filter(
+                    attendance_object_record=current_record,
+                    attendance_prisoner=assignment,
+                    status=AttendanceRecordStatus.PRESENT,
+                ).exists()
             )
-            self.assertEqual(current_record.status, AttendanceRecordStatus.PRESENT)

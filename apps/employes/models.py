@@ -3,6 +3,7 @@ from django.contrib.auth.models import AbstractUser, Group
 from django.db import models
 from django.forms import ValidationError
 from django.utils.translation import gettext_lazy as _
+from smart_selects.db_fields import ChainedForeignKey
 
 # external imports
 from apps.base.models import BaseUser
@@ -32,18 +33,37 @@ class Employe(AbstractUser, BaseUser):
     region = models.ForeignKey(
         Region, on_delete=models.RESTRICT, null=True, blank=True, verbose_name=_("Mintaqa")
     )
-    province = models.ForeignKey(
-        Province, on_delete=models.RESTRICT, null=True, blank=True, verbose_name=_("Viloyat")
+    province = ChainedForeignKey(
+        Province,
+        chained_field="region",
+        chained_model_field="region",
+        show_all=False,
+        auto_choose=True,
+        sort=True,
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        verbose_name=_("Viloyat"),
     )
-    colony = models.ForeignKey(
+    colony = ChainedForeignKey(
         Colony,
+        chained_field="province",
+        chained_model_field="province",
+        show_all=False,
+        auto_choose=True,
+        sort=True,
         on_delete=models.RESTRICT,
         null=True,
         blank=True,
         verbose_name=_("Manzil koloniya"),
     )
-    object = models.ForeignKey(
+    object = ChainedForeignKey(
         Object,
+        chained_field="colony",
+        chained_model_field="colony",
+        show_all=False,
+        auto_choose=True,
+        sort=True,
         on_delete=models.RESTRICT,
         null=True,
         blank=True,

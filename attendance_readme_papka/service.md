@@ -4,13 +4,13 @@
 
 ### `apps/attendance/services.py`
 
-Bu fayl attendance modulining yuragi hisoblanadi. Daily-slot arxitekturadagi asosiy biznes logika shu yerda.
+Bu fayl attendance modulining yuragi hisoblanadi. Hozirgi arxitekturadagi barcha asosiy biznes logika shu yerda.
 
-## Request va event parse qilish funksiyalari
+## Request va event parse qilish
 
 ### `normalize_payload()`
 
-String JSON kelsa dict'ga aylantiradi.
+String JSON kelsa `dict` ga aylantiradi.
 
 ### `extract_request_payload()`
 
@@ -26,64 +26,86 @@ Webhook request'dan payloadni quyidagi tartibda oladi:
 
 ### `extract_event_fields()`
 
-Payload ichidan kerakli attendance fieldlarni bitta obyektga yig'adi:
+Payload ichidan kerakli fieldlarni bitta obyektga yig'adi:
 
 - `event_time`
 - `employee_no`
 - `serial_no`
 - `sub_event_type`
 - `current_verify_mode`
-- va boshqalar
+- `status_value`
+- `ip_address`
+- `mac_address`
+- `event_device_id`
 
-## Daily-slot va occurrence servislar
+## Sana va window hisoblash
 
 ### `to_local_date()`
 
 Datetime'dan lokal sana ajratadi.
 
-Bu ayniqsa `event_time` bo'yicha qaysi kun occurrence yaratishni topishda kerak.
-
 ### `build_occurrence_start(slot, target_date)`
 
-Slot va sanadan occurrence boshlanish vaqtini yasaydi.
+Slot va sanadan `started_at` yasaydi.
 
-### `generate_attendance_occurrence(slot, target_date)`
+### `build_occurrence_finish(slot, target_date)`
 
-Bitta slot uchun bitta kunlik `AttendanceTime` yaratadi yoki yangilaydi.
+`started_at + during_time` orqali `finished_at` yasaydi.
 
-Nima qiladi:
+### `get_session_display_status(session, now=None)`
 
-1. `starts_at = target_date + slot.start_time`
-2. `ends_at = starts_at + duration_minutes`
-3. `AttendanceTime.get_or_create(slot, occurrence_date)`
-4. kerak bo'lsa fieldlarni update qiladi
-5. `sync_occurrence_links()` ni chaqiradi
+`AttendanceObjectRecord` uchun frontendga kerak bo'ladigan holatni beradi:
+
+- `scheduled`
+- `active`
+- `finished`
+
+## Assignment va session sync
+
+### `sync_attendance_prisoners(attendance_object, target_date=None)`
+
+Object scope'iga mos prisoner'larni shu sana uchun `AttendancePrisoner` jadvaliga sync qiladi.
+
+Qidirish qoidasi:
+
+- `active_prisoner=True`
+- `region`, `colony`, `place_object` object scope bilan mos
+
+### `assign_object_prisoners_from_placement()`
+
+Admin action va servislar uchun qulay wrapper. Aslida `sync_attendance_prisoners()` ni ishlatadi.
+
+### `ensure_object_record(attendance_object, time_slot, target_date=None, now=None)`
+
+Bitta object + bitta slot + bitta sana uchun `AttendanceObjectRecord` yaratadi yoki yangilaydi.
+
+Shu yerda:
+
+1. `started_at/finished_at` qayta hisoblanadi
+2. status sync qilinadi
+3. `total_prisoners` yangilanadi
+4. countlar qayta hisoblanadi
 
 ### `generate_daily_attendance_occurrences(target_date=None)`
 
-Aktiv slotlarning hammasi uchun occurrence generatsiya qiladi.
+Aktiv object va aktiv slotlarning hammasi uchun `AttendanceObjectRecord` yaratadi.
 
 Ishlatiladigan joylar:
 
 - Celery task
 - dashboard service
 - event processing
-- sync service
+- mobile compare flow
 
-Bu attendance modulini self-healing qiladi. Ya'ni beat bir marta ishlamay qolsa ham, event kelganda occurrence yaratilib ketadi.
+Bu attendance modulini self-healing qiladi. Ya'ni beat bir marta ishlamay qolsa ham, event yoki dashboard kelganda row yaratilib ketadi.
 
-### `sync_occurrence_links(attendance_time)`
+### `sync_attendance_object_occurrences(attendance_object_id, target_date=None)`
 
-Generated occurrence uchun link jadvallarni sync qiladi:
+Bitta object scope'i uchun session va assignmentlarni sync qiladi.
 
-- `AttendanceTimeObject`
-- `AttendanceTimePrisoner`
+### `sync_attendance_windows(now=None)`
 
-Qoidasi:
-
-- occurrence'ga object linki bo'lishi kerak
-- shu objectdagi aktiv prisoner assignment'lar occurrence'ga ulanadi
-- ortiqcha eski linklar o'chiriladi
+Kecha, bugun, ertaga uchun kerakli `AttendanceObjectRecord` larni yaratadi va statusini yangilaydi.
 
 ## Eventni saralash va queue gate
 
@@ -102,7 +124,7 @@ Tekshiradi:
 
 ### `has_known_face_identifier(employee_no)`
 
-`employee_no` bazada aktiv `Prisoner.face_employee_no` bilan mos tushadimi, shuni tekshiradi.
+`employee_no` bazada `Prisoner.face_employee_no` bilan mos tushadimi, shuni tekshiradi.
 
 ### `resolve_device(payload)`
 
@@ -112,63 +134,85 @@ Device'ni topadi:
 2. `deviceID`
 3. `ipAddress + channelID`
 
+### `update_device_health(device, event_time)`
+
+Qurilmaning `last_seen`, `last_event_time`, `is_online` maydonlarini yangilaydi.
+
 ### `should_enqueue_payload()`
 
 Webhook shu funksiya orqali tezkor qaror qiladi.
 
 Queue'ga yuborishdan oldin tekshiradi:
 
-- event success face eventmi
 - `employee_no` bormi
-- bazada identifier bormi
+- bazada mos prisoner bormi
 - device aktivmi
 
-## Attendance oynasini topish va status boshqarish
+## Session va prisoner lookup
 
-### `sync_attendance_windows(now=None)`
+### `find_attendance_object_record(device, event_time)`
 
-Bu funksiya ikki ish qiladi:
+Device scope va event vaqtiga mos `AttendanceObjectRecord` ni topadi.
 
-1. kerakli sana uchun occurrence yaratadi
-2. `AttendanceTime.status` ni yangilaydi
+Qoidasi:
 
-Generated occurrence bo'lsa, ichidagi linklar ham qayta sync qilinadi.
+```text
+attendance_object matches device scope
+AND date == event day
+AND started_at <= event_time <= finished_at
+```
 
-### `find_active_attendance_link(device, event_time)`
+### `find_attendance_prisoner(object_record, extracted)`
 
-Daily-slot modeldagi eng muhim lookup shu.
-
-Jarayon:
-
-1. `event_time` kuni uchun occurrence yaratadi
-2. device region/colony/object'iga mos `AttendanceTimeObject` ni qidiradi
-3. `starts_at <= event_time < ends_at` bo'lgan occurrence'ni oladi
-
-Muhim nuqta:
-
-- `FINISHED` status ham filter ichida bor
-- agar event vaqt oralig'iga tushsa, occurrence topilishi mumkin
-- topilgach kerak bo'lsa status `ACTIVE` ga qaytariladi
-
-Bu edge case'larni yopadi, ayniqsa status delay bilan yangilangan holatlarda.
-
-### `find_attendance_prisoner(attendance_link, extracted)`
-
-Occurrence ichidan mos prisoner assignment topadi.
+Session ichidan mos `AttendancePrisoner` ni topadi.
 
 Avval:
 
-- `face_employee_no`
+- `prisoner__face_employee_no`
 
-bo'yicha tekshiradi.
+bo'yicha qidiradi.
 
 Topilmasa:
 
-- `person_name`
+- `prisoner__full_name`
 
 bo'yicha fallback qiladi.
 
 ## Result yozish servislar
+
+### `sync_object_record_counts(object_record)`
+
+`total_prisoners`, `present_count`, `missed_count` ni qayta hisoblaydi.
+
+### `_set_assignment_status()`
+
+`AttendancePrisoner.status` ni yangilaydi.
+
+### `upsert_present_attendance_record()`
+
+Markaziy helper. FaceID event ham, mobile compare ham shu servis orqali `present` yozadi.
+
+Agar row bo'lmasa:
+
+- yangi `AttendanceRecord(present)` yaratiladi
+
+Agar row allaqachon `missed` bo'lsa:
+
+- `present` ga o'tkaziladi
+
+### `create_missed_records_for_finished_session(object_record)`
+
+Tugagan session uchun `AttendanceRecord` yozilmagan mahkumlarga `missed` yaratadi.
+
+### `close_finished_sessions(now=None)`
+
+Tugagan `AttendanceObjectRecord` larni topib `missed` row'larni generatsiya qiladi.
+
+### `finalize_attendance_session(object_record, force=False)`
+
+Admin action yoki servis ichidan session'ni majburan yakunlash uchun ishlatiladi.
+
+## FaceID event processing
 
 ### `process_faceid_event(payload)`
 
@@ -176,55 +220,37 @@ Worker'dagi asosiy funksiya.
 
 Ketma-ketlik:
 
-1. payloadni normalize qiladi
-2. event fieldlarni ajratadi
-3. `sync_attendance_windows(now=event_time)` chaqiradi
-4. duplicate eventni tekshiradi
-5. `FaceIDEvent` row yaratadi
-6. device health'ni update qiladi
-7. active occurrence topadi
-8. prisoner assignment topadi
-9. `AttendanceRecord.get_or_create()` bilan `present` yozadi
-10. `FaceIDEvent.processing_status` ni yakunlaydi
+1. payload normalize qilinadi
+2. event fieldlar ajratiladi
+3. `FaceIDEvent` raw log yoziladi
+4. device health update qilinadi
+5. mos `AttendanceObjectRecord` topiladi
+6. mos `AttendancePrisoner` topiladi
+7. `upsert_present_attendance_record()` orqali `present` yoziladi
 
-Natija statuslari:
+Muhim jihat:
 
-- `accepted`
-- `ignored`
-- `duplicate`
-- `unmatched`
-
-### `create_missed_records_for_finished_session(attendance_time)`
-
-Tugagan occurrence uchun `present` yozilmagan mahkumlarga `missed` yaratadi.
-
-Note ichida duration ham yoziladi.
-
-### `close_finished_sessions(now=None)`
-
-Tugagan occurrence'larni topib, `missed` recordlarni generatsiya qiladi.
-
-### `finalize_attendance_session(attendance_time, force=False)`
-
-Admin action yoki servis ichidan occurrence'ni majburan yakunlash uchun ishlatiladi.
-
-Yakunlangach `missed` yozish ham shu yerda ishlaydi.
+- `FaceIDEvent` attendance business statusini saqlamaydi
+- business natija `AttendanceRecord` da yuradi
 
 ## `apps/attendance/dashboard_services.py`
 
 Bu fayl aggregation va dashboard querylar uchun.
-
-Muhim nuqta:
-
-- dashboard query qilishdan oldin kerakli sana uchun occurrence yaratadi
-- shu sabab `date` bo'yicha ochilgan sahifada data bo'sh qolib ketmaydi
 
 Asosiy servislar:
 
 - `get_object_level_dashboard()`
 - `get_prisoner_level_dashboard()`
 
-Natija generated `AttendanceTime` occurrence'lar ustida hisoblanadi.
+Object-level natija `AttendanceObjectRecord` ustida hisoblanadi.
+Prisoner-level natija `AttendancePrisoner + AttendanceRecord` ustida hisoblanadi.
+
+`get_prisoner_level_dashboard()` hozir faqat:
+
+- `INSPEKTOR`
+- `SUPERADMIN`
+
+uchun data qaytaradi.
 
 ## `apps/attendance/tasks.py`
 
@@ -235,19 +261,17 @@ Celery tasklar:
 - `close_finished_attendance_windows_task`
 - `process_faceid_event_task`
 
-## API qatlamining joylashuvi
+## `apps/attendance_camera/services.py`
 
-Dashboard view'lar role bo'yicha ajratilgan:
+Mobile compare oqimi ham attendance result qatlamiga shu yer orqali ulanadi.
 
-- `apps/attendance/api/v1/GuinSanoq/`
-- `apps/attendance/api/v1/MintaqaSanoq/`
-- `apps/attendance/api/v1/ManzilKaloniyaSanoq/`
-- `apps/attendance/api/v1/ObjectSanoq/`
+Muhim servislar:
 
-Umumiy view bazalari:
+- `build_compare_payload()`
+- `find_prisoner_attendance_target()`
+- `mark_prisoner_present_via_mobile()`
 
-- `apps/attendance/api/v1/dashboard_base.py`
-- `apps/attendance/api/v1/webhook.py`
+Bu flow ham yakunda `upsert_present_attendance_record()` ni chaqiradi.
 
 ## Muhim prinsip
 
@@ -257,5 +281,5 @@ Shu yondashuv:
 
 - request vaqtini qisqartiradi
 - queue orqali scale qilishni osonlashtiradi
-- recurring slot logikasini markazlashtiradi
-- dashboard va ingestion qatlamlarini ajratadi
+- object/session/result qatlamlarini ajratadi
+- FaceID va mobile compare oqimini yagona result servisiga birlashtiradi

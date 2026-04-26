@@ -52,6 +52,10 @@ propcache==0.4.1
 psycopg2-binary==2.9.10
 pydantic==2.11.10
 pydantic_core==2.33.2
+numpy==2.4.4
+onnxruntime==1.25.0
+opencv-python==4.13.0.92
+insightface==0.7.3
 Pygments==2.19.2
 PyJWT==2.10.1
 pytest==8.4.1
@@ -79,3 +83,4 @@ yarl==1.22.0
 pre-commit==4.5.1
 pillow>=12.1.1
 faker>=40.12.0
+django-smart-selects>=1.7.2

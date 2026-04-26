@@ -85,6 +85,7 @@ MODULE_APPS = [
     "corsheaders",
     "django_celery_beat",
     "django_filters",
+    "smart_selects",
 ]
 
 PROJECT_APPS = [
@@ -217,12 +218,6 @@ SWAGGER_SETTINGS = {
 
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL")
 CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND")
-
-# Face compare microservice (attendance_camera). Override in Docker: http://face-verification:8333/compare-faces
-ATTENDANCE_CAMERA_COMPARE_URL = os.getenv(
-    "ATTENDANCE_CAMERA_COMPARE_URL",
-    "http://127.0.0.1:8333/compare-faces",
-)
 
 AUTH_USER_MODEL = "employes.Employe"
 

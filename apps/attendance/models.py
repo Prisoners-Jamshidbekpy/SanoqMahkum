@@ -1,23 +1,18 @@
-from datetime import timedelta
+from __future__ import annotations
+
+from datetime import date, datetime
 
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from smart_selects.db_fields import ChainedForeignKey
 
 from apps.base.models import BaseModel
 from apps.common.models import Colony, Object, Region
 from apps.prisoners.models import Prisoner
 
-from .choices import (
-    AttendanceAssignmentStatus,
-    AttendanceRecordStatus,
-    AttendanceSessionStatus,
-    AttendanceStatusObject,
-    AttendanceTimeType,
-    FaceIDEventStatus,
-)
+from .choices import AttendanceRecordStatus, AttendanceSessionStatus, AttendanceTimeType
 
 
 def format_local_datetime(value):
@@ -27,11 +22,42 @@ def format_local_datetime(value):
 
 
 class FaceIDDevice(BaseModel):
-    """Hikvision/FaceID qurilmasi konfiguratsiyasi va holati."""
+    """FaceID qurilmasi konfiguratsiyasi va holati."""
 
-    region = models.ForeignKey(Region, on_delete=models.RESTRICT, verbose_name=_("Mintaqa"))
-    colony = models.ForeignKey(Colony, on_delete=models.RESTRICT, verbose_name=_("Koloniya"))
-    object = models.ForeignKey(Object, on_delete=models.RESTRICT, verbose_name=_("Ob'ekti"))
+    region = models.ForeignKey(
+        Region,
+        on_delete=models.RESTRICT,
+        related_name="faceid_devices",
+        verbose_name=_("Mintaqa"),
+        null=True,
+        blank=True,
+    )
+    colony = ChainedForeignKey(
+        Colony,
+        chained_field="region",
+        chained_model_field="province__region",
+        show_all=False,
+        auto_choose=True,
+        sort=True,
+        on_delete=models.RESTRICT,
+        related_name="faceid_devices",
+        verbose_name=_("Koloniya"),
+        null=True,
+        blank=True,
+    )
+    object = ChainedForeignKey(
+        Object,
+        chained_field="colony",
+        chained_model_field="colony",
+        show_all=False,
+        auto_choose=True,
+        sort=True,
+        on_delete=models.RESTRICT,
+        related_name="faceid_devices",
+        verbose_name=_("Obyekt"),
+        null=True,
+        blank=True,
+    )
     device_name = models.CharField(max_length=255, null=True, blank=True, verbose_name=_("Nomi"))
     ipv4 = models.GenericIPAddressField(protocol="IPv4", verbose_name=_("IPv4 manzili"))
     ipv6 = models.GenericIPAddressField(
@@ -47,7 +73,6 @@ class FaceIDDevice(BaseModel):
         unique=True,
         editable=False,
         verbose_name=_("Unikal kalit"),
-        help_text=_("IP + kanal bo'yicha device ni aniq topish uchun"),
     )
     username = models.CharField(max_length=255, verbose_name=_("Foydalanuvchi nomi"))
     password = models.CharField(max_length=255, verbose_name=_("Parol"))
@@ -100,12 +125,17 @@ class FaceIDDevice(BaseModel):
         )
 
     def clean(self):
-        if self.object.colony_id != self.colony_id:
+        if not self.object_id:
+            return
+        if self.colony_id and self.object.colony_id != self.colony_id:
             raise ValidationError({"object": _("Obyekt tanlangan koloniyaga mos emas.")})
-        if self.colony.province.region_id != self.region_id:
+        if self.region_id and self.object.colony.province.region_id != self.region_id:
             raise ValidationError({"colony": _("Koloniya tanlangan mintaqaga mos emas.")})
 
     def save(self, *args, **kwargs):
+        if self.object_id:
+            self.colony = self.object.colony
+            self.region = self.object.colony.province.region
         self.unique_key = f"{self.ipv4}_{self.channel_id}"
         super().save(*args, **kwargs)
 
@@ -114,197 +144,90 @@ class FaceIDDevice(BaseModel):
         return f"{display_name} ({self.ipv4}:{self.port} - Kanal {self.channel_id})"
 
 
-class AttendanceDailySlot(BaseModel):
-    """Har kuni takrorlanadigan yo'qlama vaqt sloti."""
+class AttendenceTimeSlot(BaseModel):
+    """Attendance uchun vaqt sloti."""
 
-    attendance_object = models.ForeignKey(
-        "AttendanceObject",
-        on_delete=models.CASCADE,
-        related_name="daily_slots",
-        verbose_name=_("Object yo'qlama"),
-    )
-    start_time = models.TimeField(
-        verbose_name=_("Boshlanish soati"),
-        help_text=_("Har kuni yo'qlama shu vaqtda boshlanadi"),
-    )
-    duration_minutes = models.PositiveSmallIntegerField(
-        default=30,
-        verbose_name=_("Davomiyligi (daqiqada)"),
-    )
     time_type = models.CharField(
-        max_length=32,
+        max_length=20,
         choices=AttendanceTimeType.choices,
-        verbose_name=_("Yo'qlama turi"),
-        editable=False,
+        verbose_name=_("Vaqt turi"),
     )
+    start_time = models.TimeField(verbose_name=_("Boshlanish vaqti"))
+    during_time = models.DurationField(verbose_name=_("Davomiylik"))
     is_active = models.BooleanField(default=True, verbose_name=_("Faolmi?"))
 
     class Meta:
-        verbose_name = _("Yo'qlama sloti")
-        verbose_name_plural = _("Yo'qlama slotlari")
-        ordering = ("attendance_object", "start_time")
-        constraints = (
-            models.UniqueConstraint(
-                fields=["attendance_object", "start_time"],
-                name="attendance_unique_daily_slot_per_object",
-            ),
-        )
-
-    @staticmethod
-    def infer_time_type(start_time):
-        hour = start_time.hour
-        if 6 <= hour < 18:
-            return AttendanceTimeType.DAY
-        return AttendanceTimeType.NIGHT
-
-    def clean(self):
-        if self.duration_minutes <= 0:
-            raise ValidationError({"duration_minutes": _("Davomiylik 0 dan katta bo'lishi kerak.")})
-        self.time_type = self.infer_time_type(self.start_time)
-
-    def save(self, *args, **kwargs):
-        self.time_type = self.infer_time_type(self.start_time)
-        super().save(*args, **kwargs)
-
-    def __str__(self):
-        return f"{self.attendance_object.object.name} - {self.start_time.strftime('%H:%M')}"
-
-
-class AttendanceTime(BaseModel):
-    """Yo'qlama boshlanish va tugash oynasi."""
-
-    slot = models.ForeignKey(
-        AttendanceDailySlot,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="attendance_times",
-        verbose_name=_("Yo'qlama sloti"),
-    )
-    occurrence_date = models.DateField(
-        null=True,
-        blank=True,
-        db_index=True,
-        verbose_name=_("Occurrence sanasi"),
-    )
-    starts_at = models.DateTimeField(
-        verbose_name=_("Boshlanish vaqti"),
-        help_text=_("Yo'qlama shu vaqtda boshlanadi"),
-    )
-    ends_at = models.DateTimeField(
-        blank=True,
-        null=True,
-        verbose_name=_("Tugash vaqti"),
-        help_text=_("Bo'sh bo'lsa boshlanish vaqtidan 1 soat keyin avtomatik qo'yiladi"),
-    )
-    duration_minutes = models.PositiveSmallIntegerField(
-        default=60,
-        verbose_name=_("Davomiyligi (daqiqada)"),
-    )
-    time_type = models.CharField(
-        max_length=32,
-        choices=AttendanceTimeType.choices,
-        verbose_name=_("Yo'qlama turi"),
-    )
-    status = models.CharField(
-        max_length=32,
-        choices=AttendanceSessionStatus.choices,
-        default=AttendanceSessionStatus.SCHEDULED,
-        verbose_name=_("Holati"),
-    )
-    started_at = models.DateTimeField(
-        blank=True, null=True, verbose_name=_("Amalda boshlangan vaqti")
-    )
-    finished_at = models.DateTimeField(
-        blank=True, null=True, verbose_name=_("Amalda tugagan vaqti")
-    )
-
-    class Meta:
-        verbose_name = _("Yo'qlama vaqti")
-        verbose_name_plural = _("Yo'qlama vaqtlari")
-        ordering = ("-starts_at",)
-        indexes = (
-            models.Index(fields=["status", "starts_at", "ends_at"]),
-            models.Index(fields=["starts_at", "ends_at"]),
-            models.Index(fields=["slot", "occurrence_date"]),
-        )
-        constraints = (
-            models.UniqueConstraint(
-                fields=["slot", "occurrence_date"],
-                condition=Q(slot__isnull=False, occurrence_date__isnull=False),
-                name="attendance_unique_slot_occurrence_date",
-            ),
-        )
+        verbose_name = _("Attendance Vaqt Sloti")
+        verbose_name_plural = _("Attendance Vaqt Slotlari")
+        ordering = ("time_type", "start_time")
 
     @property
-    def window_end(self):
-        return self.ends_at or (self.starts_at + timedelta(minutes=self.duration_minutes))
-
-    def is_open_for(self, when=None):
-        when = when or timezone.now()
-        return (
-            self.status != AttendanceSessionStatus.CANCELED
-            and self.starts_at <= when < self.window_end
-        )
-
-    def sync_status(self, now=None):
-        now = now or timezone.now()
-        if self.status == AttendanceSessionStatus.CANCELED:
-            return self.status
-        if now < self.starts_at:
-            self.status = AttendanceSessionStatus.SCHEDULED
-        elif self.starts_at <= now < self.window_end:
-            self.status = AttendanceSessionStatus.ACTIVE
-            self.started_at = self.started_at or self.starts_at
-        else:
-            self.status = AttendanceSessionStatus.FINISHED
-            self.started_at = self.started_at or self.starts_at
-            self.finished_at = self.finished_at or self.window_end
-        return self.status
-
-    def clean(self):
-        if self.ends_at and self.ends_at <= self.starts_at:
-            raise ValidationError(
-                {"ends_at": _("Tugash vaqti boshlanish vaqtidan keyin bo'lishi kerak.")}
-            )
-        if self.duration_minutes <= 0:
-            raise ValidationError({"duration_minutes": _("Davomiylik 0 dan katta bo'lishi kerak.")})
-
-    def save(self, *args, **kwargs):
-        if self.slot_id and self.occurrence_date is None:
-            self.occurrence_date = timezone.localtime(self.starts_at).date()
-        if not self.ends_at:
-            self.ends_at = self.starts_at + timedelta(minutes=self.duration_minutes)
-        self.sync_status()
-        super().save(*args, **kwargs)
+    def finish_time(self):
+        anchor = datetime.combine(date.today(), self.start_time)
+        return (anchor + self.during_time).time()
 
     def __str__(self):
-        return f"{format_local_datetime(self.starts_at)} - {self.get_time_type_display()}"
+        return (
+            f"{self.get_time_type_display()}: "
+            f"{self.start_time.strftime('%H:%M')} - "
+            f"{self.finish_time.strftime('%H:%M')}"
+        )
 
 
 class AttendanceObject(BaseModel):
-    """Qaysi obyekt uchun yo'qlama o'tishi belgilanishi."""
+    """Yo'qlama o‘tadigan obyekt va uning doimiy scope’i."""
 
-    attendance_time = models.ManyToManyField(
-        AttendanceTime,
-        through="AttendanceTimeObject",
-        verbose_name=_("Yo'qlama vaqtlari"),
-    )
-    status = models.CharField(
-        max_length=32,
+    name = models.CharField(
+        max_length=255,
         blank=True,
-        null=True,
-        choices=AttendanceStatusObject.choices,
-        default=AttendanceStatusObject.ACTIVE,
-        verbose_name=_("Ob'ekt holati"),
+        verbose_name=_("Yo'qlama nomi"),
     )
-    region = models.ForeignKey(Region, on_delete=models.RESTRICT, verbose_name=_("Mintaqa"))
-    colony = models.ForeignKey(Colony, on_delete=models.RESTRICT, verbose_name=_("Koloniya"))
-    object = models.ForeignKey(Object, on_delete=models.RESTRICT, verbose_name=_("Ob'ekti"))
+    region = models.ForeignKey(
+        Region,
+        on_delete=models.RESTRICT,
+        related_name="attendance_objects",
+        verbose_name=_("Mintaqa"),
+        null=True,
+        blank=True,
+    )
+    colony = ChainedForeignKey(
+        Colony,
+        chained_field="region",
+        chained_model_field="province__region",
+        show_all=False,
+        auto_choose=True,
+        sort=True,
+        on_delete=models.RESTRICT,
+        related_name="attendance_objects",
+        verbose_name=_("Koloniya"),
+        null=True,
+        blank=True,
+    )
+    object = ChainedForeignKey(
+        Object,
+        chained_field="colony",
+        chained_model_field="colony",
+        show_all=False,
+        auto_choose=True,
+        sort=True,
+        on_delete=models.RESTRICT,
+        related_name="attendance_objects",
+        verbose_name=_("Obyekt"),
+        null=True,
+        blank=True,
+    )
+    is_active = models.BooleanField(default=True, verbose_name=_("Faolmi?"))
+    attendance_times_slots = models.ManyToManyField(
+        AttendenceTimeSlot,
+        through="AttendanceObjectTimeSlot",
+        related_name="attendance_objects",
+        verbose_name=_("Attendance Vaqt Slotlari"),
+        blank=True,
+    )
 
     class Meta:
-        verbose_name = _("Object yo'qlama")
-        verbose_name_plural = _("Object yo'qlamalari")
+        verbose_name = _("Yo'qlama Obyekti")
+        verbose_name_plural = _("Yo'qlama Obyektlari")
         constraints = (
             models.UniqueConstraint(
                 fields=["region", "colony", "object"],
@@ -313,136 +236,222 @@ class AttendanceObject(BaseModel):
         )
 
     def clean(self):
-        if self.object.colony_id != self.colony_id:
+        if not self.object_id:
+            return
+        if self.colony_id and self.object.colony_id != self.colony_id:
             raise ValidationError({"object": _("Obyekt tanlangan koloniyaga mos emas.")})
-        if self.colony.province.region_id != self.region_id:
+        if self.region_id and self.object.colony.province.region_id != self.region_id:
             raise ValidationError({"colony": _("Koloniya tanlangan mintaqaga mos emas.")})
 
+    def save(self, *args, **kwargs):
+        if self.object_id:
+            self.colony = self.object.colony
+            self.region = self.object.colony.province.region
+            if not self.name:
+                self.name = self.object.name
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"{self.object.name} - {self.get_status_display()}"
+        return self.name or (self.object.name if self.object_id else str(self.pk))
 
 
-class AttendanceTimeObject(BaseModel):
-    """Qaysi obyektga qaysi yo'qlama oynasi tegishli ekanini bog'laydi."""
+class AttendanceObjectTimeSlot(BaseModel):
+    """Obyekt va vaqt slot o‘rtasidagi bog‘lanish."""
 
-    attendance_time = models.ForeignKey(
-        AttendanceTime,
-        on_delete=models.CASCADE,
-        related_name="attendance_objects",
-        verbose_name=_("Yo'qlama vaqti"),
-    )
     attendance_object = models.ForeignKey(
         AttendanceObject,
         on_delete=models.CASCADE,
-        related_name="attendance_times",
-        verbose_name=_("Object yo'qlama"),
+        related_name="object_time_slots",
+        verbose_name=_("Attendance Obyekti"),
+    )
+    time_slot = models.ForeignKey(
+        AttendenceTimeSlot,
+        on_delete=models.CASCADE,
+        related_name="time_slot_objects",
+        verbose_name=_("Vaqt Sloti"),
     )
 
     class Meta:
-        verbose_name = _("Yo'qlama vaqti - Ob'ekt")
-        verbose_name_plural = _("Yo'qlama vaqti - Ob'ektlar")
+        verbose_name = _("Attendance Obyekt-Vaqt Sloti")
+        verbose_name_plural = _("Attendance Obyekt-Vaqt Slotlari")
         constraints = (
             models.UniqueConstraint(
-                fields=["attendance_time", "attendance_object"],
-                name="attendance_unique_time_object",
+                fields=["attendance_object", "time_slot"],
+                name="attendance_unique_object_time_slot",
             ),
         )
 
     def __str__(self):
-        return (
-            f"{self.attendance_object.object.name} - "
-            f"{format_local_datetime(self.attendance_time.starts_at)}"
-        )
+        return f"{self.attendance_object} - {self.time_slot}"
 
 
-class AttendancePrisoner(BaseModel):
-    """Mahkumning qaysi attendance obyektiga tegishliligini bildiradi."""
+class AttendanceObjectRecord(BaseModel):
+    """Har bir sana va slot bo‘yicha obyekt yo‘qlama sessiyasi."""
 
     attendance_object = models.ForeignKey(
         AttendanceObject,
         on_delete=models.CASCADE,
-        related_name="attendance_prisoners",
-        verbose_name=_("Object yo'qlama"),
+        related_name="records",
+        verbose_name=_("Attendance Obyekti"),
     )
+    time_slot = models.ForeignKey(
+        AttendenceTimeSlot,
+        on_delete=models.CASCADE,
+        related_name="object_records",
+        verbose_name=_("Vaqt Sloti"),
+    )
+    date = models.DateField(default=timezone.localdate, verbose_name=_("Sana"))
+    started_at = models.DateTimeField(verbose_name=_("Boshlangan vaqt"))
+    finished_at = models.DateTimeField(verbose_name=_("Tugash vaqti"))
+    status = models.CharField(
+        max_length=25,
+        choices=AttendanceSessionStatus.choices,
+        default=AttendanceSessionStatus.SCHEDULED,
+        verbose_name=_("Yo'qlama holati"),
+    )
+    total_prisoners = models.PositiveIntegerField(default=0, verbose_name=_("Jami mahkumlar"))
+    present_count = models.PositiveIntegerField(default=0, verbose_name=_("Qatnashganlar"))
+    missed_count = models.PositiveIntegerField(default=0, verbose_name=_("Qatnashmaganlar"))
+
+    class Meta:
+        verbose_name = _("Attendance Obyekt Yozuvi")
+        verbose_name_plural = _("Attendance Obyekt Yozuvlari")
+        ordering = ("-date", "-started_at")
+        constraints = (
+            models.UniqueConstraint(
+                fields=["attendance_object", "time_slot", "date"],
+                name="attendance_unique_object_record",
+            ),
+        )
+
+    @property
+    def pending_count(self):
+        return max(self.total_prisoners - self.present_count - self.missed_count, 0)
+
+    @property
+    def progress_text(self):
+        return f"{self.present_count}/{self.total_prisoners}"
+
+    def sync_status(self, *, now=None):
+        now = now or timezone.now()
+        if now < self.started_at:
+            self.status = AttendanceSessionStatus.SCHEDULED
+        elif now < self.finished_at:
+            self.status = AttendanceSessionStatus.ACTIVE
+        else:
+            self.status = AttendanceSessionStatus.FINISHED
+        return self.status
+
+    def __str__(self):
+        return (
+            f"{self.attendance_object} - "
+            f"{self.date} - "
+            f"{self.time_slot.start_time.strftime('%H:%M')}"
+        )
+
+
+class AttendancePrisoner(BaseModel):
+    """Obyekt bo‘yicha kundalik yo‘qlamaga tushgan mahkum."""
+
     prisoner = models.ForeignKey(
         Prisoner,
         on_delete=models.CASCADE,
         related_name="attendance_assignments",
         verbose_name=_("Mahkum"),
     )
-    faceid_identifier = models.CharField(
-        max_length=255,
-        blank=True,
-        null=True,
-        db_index=True,
-        verbose_name=_("FaceID identifikatori"),
-        help_text=_("Qurilmadan keladigan employeeNo yoki boshqa identifikator"),
+    attendance_object = models.ForeignKey(
+        AttendanceObject,
+        on_delete=models.CASCADE,
+        related_name="attendance_prisoners",
+        verbose_name=_("Attendance Obyekti"),
     )
+    date = models.DateField(default=timezone.localdate, verbose_name=_("Sana"))
     status = models.CharField(
-        max_length=32,
-        blank=True,
-        null=True,
-        choices=AttendanceAssignmentStatus.choices,
-        default=AttendanceAssignmentStatus.ACTIVE,
-        verbose_name=_("Mahkum holati yo'qlama"),
-    )
-    attendance_time = models.ManyToManyField(
-        AttendanceTime,
-        through="AttendanceTimePrisoner",
-        verbose_name=_("Yo'qlama vaqtlari"),
+        max_length=25,
+        choices=AttendanceRecordStatus.choices,
+        default=AttendanceRecordStatus.SCHEDULED,
+        verbose_name=_("Yo'qlama holati"),
     )
 
     class Meta:
-        verbose_name = _("Mahkum yo'qlama")
-        verbose_name_plural = _("Mahkum yo'qlamalari")
+        verbose_name = _("Attendance Mahkum")
+        verbose_name_plural = _("Attendance Mahkumlar")
+        ordering = ("-date", "prisoner__full_name")
         constraints = (
             models.UniqueConstraint(
-                fields=["attendance_object", "prisoner"],
-                name="attendance_unique_object_prisoner",
+                fields=["prisoner", "attendance_object", "date"],
+                name="attendance_unique_prisoner_assignment",
             ),
         )
 
-    def save(self, *args, **kwargs):
-        if self.prisoner_id and self.prisoner.face_employee_no:
-            self.faceid_identifier = self.prisoner.face_employee_no
-        super().save(*args, **kwargs)
-
     def __str__(self):
-        return f"{self.prisoner.full_name} - {self.get_status_display()}"
+        return f"{self.prisoner.full_name} - {self.attendance_object} - {self.date}"
 
 
-class AttendanceTimePrisoner(BaseModel):
-    """Mahkum aynan qaysi attendance oynasida tekshirilishini bog'laydi."""
+class AttendanceRecord(BaseModel):
+    """Mahkumning ma’lum yo‘qlama sessiyasi bo‘yicha yakuniy/live holati."""
 
-    attendance_time = models.ForeignKey(
-        AttendanceTime,
+    attendance_object_record = models.ForeignKey(
+        AttendanceObjectRecord,
         on_delete=models.CASCADE,
-        related_name="attendance_prisoners",
-        verbose_name=_("Yo'qlama vaqti"),
+        related_name="prisoner_records",
+        verbose_name=_("Attendance Obyekt Yozuvi"),
+        null=True,
+        blank=True,
     )
     attendance_prisoner = models.ForeignKey(
         AttendancePrisoner,
         on_delete=models.CASCADE,
-        related_name="attendance_times",
-        verbose_name=_("Mahkum yo'qlama"),
+        related_name="records",
+        verbose_name=_("Attendance Mahkum"),
     )
+    prisoner = models.ForeignKey(
+        Prisoner,
+        on_delete=models.CASCADE,
+        related_name="attendance_records",
+        verbose_name=_("Mahkum"),
+    )
+    timestamp = models.DateTimeField(default=timezone.now, verbose_name=_("Vaqt"))
+    status = models.CharField(
+        max_length=25,
+        choices=AttendanceRecordStatus.choices,
+        default=AttendanceRecordStatus.SCHEDULED,
+        verbose_name=_("Yo'qlama holati"),
+    )
+    note = models.TextField(blank=True, null=True, verbose_name=_("Izoh"))
 
     class Meta:
-        verbose_name = _("Yo'qlama vaqti - Mahkum")
-        verbose_name_plural = _("Yo'qlama vaqti - Mahkumlar")
+        verbose_name = _("Attendance Mahkum Yozuvi")
+        verbose_name_plural = _("Attendance Mahkum Yozuvlari")
+        ordering = ("-timestamp", "-created_at")
         constraints = (
             models.UniqueConstraint(
-                fields=["attendance_time", "attendance_prisoner"],
-                name="attendance_unique_time_prisoner",
+                fields=["attendance_object_record", "attendance_prisoner"],
+                name="attendance_unique_prisoner_record",
             ),
         )
 
+    @property
+    def attendance_object(self):
+        if not self.attendance_object_record_id:
+            return None
+        return self.attendance_object_record.attendance_object
+
     def __str__(self):
-        return f"{self.attendance_prisoner} - {self.attendance_time}"
+        attendance_object = self.attendance_object or _("Obyekt yo'q")
+        return (
+            f"{self.prisoner.full_name} - "
+            f"{attendance_object} - "
+            f"{format_local_datetime(self.timestamp)} - "
+            f"{self.get_status_display()}"
+        )
+
+
+AttendencePrisonerRecord = AttendanceRecord
 
 
 class FaceIDEvent(BaseModel):
-    """Qurilmadan kelgan xom event va uni qayta ishlash natijasi."""
+    """Qurilmadan kelgan JSON event logi."""
 
     device = models.ForeignKey(
         FaceIDDevice,
@@ -452,31 +461,8 @@ class FaceIDEvent(BaseModel):
         related_name="events",
         verbose_name=_("Qurilma"),
     )
-    attendance_time = models.ForeignKey(
-        AttendanceTime,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="events",
-        verbose_name=_("Yo'qlama vaqti"),
-    )
-    prisoner = models.ForeignKey(
-        Prisoner,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="faceid_events",
-        verbose_name=_("Mahkum"),
-    )
-    attendance_prisoner = models.ForeignKey(
-        AttendancePrisoner,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="faceid_events",
-        verbose_name=_("Mahkum yo'qlama"),
-    )
-    event_time = models.DateTimeField(verbose_name=_("Event vaqti"))
+    received_at = models.DateTimeField(default=timezone.now, verbose_name=_("Qabul qilingan vaqt"))
+    event_time = models.DateTimeField(default=timezone.now, verbose_name=_("Event vaqti"))
     event_type = models.CharField(
         max_length=100, blank=True, null=True, verbose_name=_("Event turi")
     )
@@ -490,14 +476,17 @@ class FaceIDEvent(BaseModel):
     serial_no = models.BigIntegerField(blank=True, null=True, verbose_name=_("Serial raqami"))
     verify_no = models.BigIntegerField(blank=True, null=True, verbose_name=_("Verify raqami"))
     employee_no = models.CharField(
-        max_length=255, blank=True, null=True, verbose_name=_("Employee No")
+        max_length=255,
+        blank=True,
+        null=True,
+        verbose_name=_("Employee No"),
     )
     person_name = models.CharField(max_length=255, blank=True, null=True, verbose_name=_("Ism"))
     current_verify_mode = models.CharField(
         max_length=255,
         blank=True,
         null=True,
-        verbose_name=_("Joriy verifikatsiya rejimi"),
+        verbose_name=_("Verify rejimi"),
     )
     attendance_status = models.CharField(
         max_length=255,
@@ -505,107 +494,36 @@ class FaceIDEvent(BaseModel):
         null=True,
         verbose_name=_("Attendance status"),
     )
-    is_face_event = models.BooleanField(default=False, verbose_name=_("Face eventmi?"))
-    is_successful = models.BooleanField(default=False, verbose_name=_("Muvaffaqiyatlimi?"))
-    processing_status = models.CharField(
-        max_length=32,
-        choices=FaceIDEventStatus.choices,
-        default=FaceIDEventStatus.RECEIVED,
-        verbose_name=_("Qayta ishlash holati"),
+    status_value = models.IntegerField(blank=True, null=True, verbose_name=_("Status value"))
+    ip_address = models.GenericIPAddressField(
+        protocol="both",
+        unpack_ipv4=True,
+        blank=True,
+        null=True,
+        verbose_name=_("IP manzil"),
     )
-    processing_note = models.TextField(blank=True, null=True, verbose_name=_("Izoh"))
-    raw_payload = models.JSONField(verbose_name=_("Xom payload"))
+    mac_address = models.CharField(
+        max_length=100, blank=True, null=True, verbose_name=_("MAC adresi")
+    )
+    channel_id = models.PositiveIntegerField(blank=True, null=True, verbose_name=_("Kanal ID"))
+    event_device_id = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name=_("Event qurilma ID"),
+    )
+    raw_payload = models.JSONField(verbose_name=_("Xom JSON payload"))
 
     class Meta:
-        verbose_name = _("FaceID event")
-        verbose_name_plural = _("FaceID eventlar")
+        verbose_name = _("FaceID event log")
+        verbose_name_plural = _("FaceID event loglari")
         ordering = ("-event_time", "-created_at")
         indexes = (
-            models.Index(fields=["processing_status", "event_time"]),
+            models.Index(fields=["event_time"]),
             models.Index(fields=["employee_no", "event_time"]),
-            models.Index(fields=["attendance_time", "processing_status"]),
-        )
-        constraints = (
-            models.UniqueConstraint(
-                fields=["device", "serial_no"],
-                condition=Q(device__isnull=False, serial_no__isnull=False),
-                name="attendance_unique_event_device_serial",
-            ),
+            models.Index(fields=["device", "event_time"]),
         )
 
     def __str__(self):
-        return f"{self.event_type} / {format_local_datetime(self.event_time)}"
-
-
-class AttendanceRecord(BaseModel):
-    """Qabul qilingan event asosida yozilgan yakuniy attendance natija."""
-
-    attendance_time = models.ForeignKey(
-        AttendanceTime,
-        on_delete=models.CASCADE,
-        related_name="records",
-        verbose_name=_("Yo'qlama vaqti"),
-    )
-    attendance_object = models.ForeignKey(
-        AttendanceObject,
-        on_delete=models.CASCADE,
-        related_name="records",
-        verbose_name=_("Object yo'qlama"),
-    )
-    attendance_prisoner = models.ForeignKey(
-        AttendancePrisoner,
-        on_delete=models.CASCADE,
-        related_name="records",
-        verbose_name=_("Mahkum yo'qlama"),
-    )
-    prisoner = models.ForeignKey(
-        Prisoner,
-        on_delete=models.CASCADE,
-        related_name="attendance_records",
-        verbose_name=_("Mahkum"),
-    )
-    device = models.ForeignKey(
-        FaceIDDevice,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="attendance_records",
-        verbose_name=_("Qurilma"),
-    )
-    event = models.OneToOneField(
-        FaceIDEvent,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="attendance_record",
-        verbose_name=_("FaceID event"),
-    )
-    status = models.CharField(
-        max_length=32,
-        choices=AttendanceRecordStatus.choices,
-        default=AttendanceRecordStatus.PRESENT,
-        verbose_name=_("Natija"),
-    )
-    recorded_at = models.DateTimeField(verbose_name=_("Belgilangan vaqt"))
-    note = models.TextField(blank=True, null=True, verbose_name=_("Izoh"))
-
-    class Meta:
-        verbose_name = _("Attendance natijasi")
-        verbose_name_plural = _("Attendance natijalari")
-        ordering = ("-recorded_at", "-created_at")
-        indexes = (
-            models.Index(fields=["attendance_time", "status"]),
-            models.Index(fields=["attendance_object", "status"]),
-            models.Index(fields=["recorded_at", "status"]),
-        )
-        constraints = (
-            models.UniqueConstraint(
-                fields=["attendance_time", "prisoner"],
-                name="attendance_unique_record_time_prisoner",
-            ),
-        )
-
-    def __str__(self):
-        return (
-            f"{self.prisoner.full_name} - {format_local_datetime(self.attendance_time.starts_at)}"
-        )
+        source = self.employee_no or self.person_name or self.event_type or "event"
+        return f"{source} - {format_local_datetime(self.event_time)}"

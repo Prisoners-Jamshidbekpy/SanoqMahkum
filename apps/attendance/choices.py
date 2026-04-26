@@ -35,3 +35,5 @@ class FaceIDEventStatus(models.TextChoices):
 class AttendanceRecordStatus(models.TextChoices):
     PRESENT = "present", _("Qatnashdi")
     MISSED = "missed", _("Kelmagan")
+    SCHEDULED = "scheduled", _("Rejalashtirilgan")
+    ACTIVE = "active", _("Faol")

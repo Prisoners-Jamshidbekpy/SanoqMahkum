@@ -7,6 +7,7 @@ from django.core.files.base import ContentFile
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from PIL import Image
+from smart_selects.db_fields import ChainedForeignKey
 
 from apps.base.models import BaseModel, BaseUser, media_upload_to
 from apps.common.models import Colony, Object, ObjectType, Province, Region
@@ -74,14 +75,41 @@ class Prisoner(BaseUser):
     region = models.ForeignKey(
         Region, on_delete=models.RESTRICT, null=True, blank=True, verbose_name=_("Viloyat")
     )
-    province = models.ForeignKey(
-        Province, on_delete=models.RESTRICT, null=True, blank=True, verbose_name=_("Tuman")
+    province = ChainedForeignKey(
+        Province,
+        chained_field="region",
+        chained_model_field="region",
+        show_all=False,
+        auto_choose=True,
+        sort=True,
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        verbose_name=_("Tuman"),
     )
-    colony = models.ForeignKey(
-        Colony, on_delete=models.RESTRICT, null=True, blank=True, verbose_name=_("Koloniya")
+    colony = ChainedForeignKey(
+        Colony,
+        chained_field="province",
+        chained_model_field="province",
+        show_all=False,
+        auto_choose=True,
+        sort=True,
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        verbose_name=_("Koloniya"),
     )
-    place_object = models.ForeignKey(
-        Object, on_delete=models.RESTRICT, null=True, blank=True, verbose_name=_("Obyekt")
+    place_object = ChainedForeignKey(
+        Object,
+        chained_field="colony",
+        chained_model_field="colony",
+        show_all=False,
+        auto_choose=True,
+        sort=True,
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        verbose_name=_("Obyekt"),
     )
 
     # Mahkum statusi: active bo‘lmasligi yoki maxsus holat (qidiruvda, uchrashuvda, ...)

@@ -1,40 +1,57 @@
 # Attendance taktika va ishlash modeli
 
-Bu fayl attendance modulining amaliy ishlash taktikasini tushuntiradi. Maqsad shuki, kodni o'qimasdan ham tizim qachon nima yaratishi, qachon event qabul qilishi va qachon `present/missed` yozishini aniq tushunish mumkin bo'lsin.
+Bu hujjat hozirgi `attendance` modulining amaliy ishlashini tushuntiradi. Maqsad: kodni o'qimasdan ham qaysi row qachon yaratilishi, FaceID event qayerga tushishi va dashboard nimadan o'qishini aniq ko'rish.
 
 ## 1. Asosiy g'oya
 
-Attendance endi calendar-based qo'lda ochiladigan session emas.
+Attendance endi eski `AttendanceDailySlot -> AttendanceTime` sxemasida emas.
 
-Tizim 2 qatlamga bo'lingan:
+Hozir modul 4 asosiy qatlam bilan ishlaydi:
 
-1. `AttendanceDailySlot`
-   Bu template. Unda faqat har kuni ishlaydigan vaqt saqlanadi:
-   - qaysi `AttendanceObject` uchun
+1. `AttendenceTimeSlot`
+   Bu vaqt template'i. Unda faqat:
+   - qaysi tur (`day` yoki `night`)
    - qaysi soatda boshlanishi
-   - necha daqiqa davom etishi
-   - aktiv yoki noaktivligi
+   - qancha davom etishi
+   - aktivligi
+   saqlanadi.
 
-2. `AttendanceTime`
-   Bu real occurrence. Har bir slot uchun har kuni alohida row yaratiladi.
+2. `AttendanceObject`
+   Bu yo'qlama scope'i:
+   - qaysi `region`
+   - qaysi `colony`
+   - qaysi `object`
+   uchun attendance yurishini belgilaydi.
 
-Masalan objectga quyidagi slotlar biriktirilgan bo'lsa:
+3. `AttendanceObjectRecord`
+   Bu real kunlik yo'qlama sessiyasi:
+   - qaysi object
+   - qaysi slot
+   - qaysi sana
+   - qachon boshlandi
+   - qachon tugaydi
+   - nechta mahkum bor
+   - nechta `present/missed`
 
-- `02:00`
-- `06:00`
-- `18:00`
+4. `AttendanceRecord`
+   Bu mahkumning aniq bir sessiyadagi holati:
+   - `present`
+   - `missed`
+   - vaqt va izoh bilan
 
-unda tizim har kuni shu object uchun 3 ta alohida `AttendanceTime` occurrence yaratadi.
+Qisqa oqim:
 
-## 2. Ishlash ketma-ketligi
+```text
+AttendanceObject + AttendenceTimeSlot -> AttendanceObjectRecord -> AttendanceRecord
+```
 
-### 2.1. Oldindan sozlanadigan narsalar
+## 2. Oldindan bo'lishi kerak bo'lgan narsalar
 
 Attendance ishlashi uchun bazada quyidagilar bo'lishi kerak:
 
 1. `AttendanceObject`
-2. shu objectga tegishli `AttendanceDailySlot`
-3. shu objectga biriktirilgan `AttendancePrisoner`
+2. shu objectga biriktirilgan kamida bitta `AttendenceTimeSlot`
+3. shu object joylashuviga mos `Prisoner` lar
 4. shu object hududidagi `FaceIDDevice`
 
 Muhim mapping:
@@ -43,205 +60,217 @@ Muhim mapping:
 Prisoner.face_employee_no == event.employeeNoString
 ```
 
-### 2.2. Kunlik occurrence yaratish
+## 3. Kunlik row'lar qanday yaratiladi
 
-Tizim `generate_daily_attendance_occurrences()` orqali bugungi kun uchun slotlardan `AttendanceTime` yaratadi.
+`generate_daily_attendance_occurrences()` har bir aktiv `AttendanceObject` va uning aktiv `AttendenceTimeSlot` lari uchun `AttendanceObjectRecord` yaratadi.
 
-Occurrence yaratilganda:
+Yaratishda:
 
-1. `starts_at` = bugungi sana + slot vaqti
-2. `ends_at` = `starts_at + duration_minutes`
-3. `AttendanceTimeObject` avtomatik yaratiladi
-4. shu objectdagi aktiv mahkumlar uchun `AttendanceTimePrisoner` avtomatik yaratiladi
+1. `started_at = sana + slot.start_time`
+2. `finished_at = started_at + slot.during_time`
+3. shu sana uchun `AttendancePrisoner` lar sync qilinadi
+4. `total_prisoners`, `present_count`, `missed_count` qayta hisoblanadi
 
-Shuning uchun operator har kuni yangi attendance session qo'lda ochmaydi.
+Demak operator har kuni qo'lda session ochmaydi.
 
-### 2.3. Event kelganda nima bo'ladi
+## 4. Mahkum assignment qanday ishlaydi
 
-Webhook eventni qabul qiladi va faqat yengil tekshiruv qiladi:
+`assign_object_prisoners_from_placement()` yoki `sync_attendance_prisoners()` quyidagi prisoner'larni shu objectning bugungi attendance'iga biriktiradi:
 
-1. bu successful face eventmi
-2. `employeeNo` bormi
-3. bazada shu `face_employee_no` bormi
-4. device topildimi va aktivmi
+- `active_prisoner=True`
+- `region == attendance_object.region`
+- `colony == attendance_object.colony`
+- `place_object == attendance_object.object`
 
-Mos kelsa event worker'ga yuboriladi.
+Natija `AttendancePrisoner` jadvaliga yoziladi.
 
-Worker ichida:
+Muhim farq:
 
-1. event vaqti bo'yicha kerakli kunning occurrence'lari yaratiladi
-2. device qaysi objectga tegishli ekaniga qaraladi
-3. aynan shu object uchun:
-   - `starts_at <= event_time < ends_at`
-   - bo'lgan `AttendanceTime` topiladi
-4. shu occurrence ichida mos `AttendancePrisoner` topiladi
-5. `AttendanceRecord(status="present")` yoziladi
+- assignment endi kunlik (`date` bilan)
+- yani bir mahkum bugun va ertaga alohida row bo'lishi mumkin
 
-### 2.4. 30 daqiqalik qoida
+## 5. Event kelganda nima bo'ladi
 
-Hozirgi konfiguratsiyada har bir slot default `30` daqiqa.
+Webhook faqat yengil tekshiruv qiladi:
 
-Masalan slot `02:00` bo'lsa:
+1. payload parse bo'ladi
+2. `employee_no` borligi tekshiriladi
+3. bazada shunday `Prisoner.face_employee_no` borligi tekshiriladi
+4. device topiladi va aktivligi tekshiriladi
 
-- `02:00:00` dan boshlab ochiladi
-- `02:29:59` gacha event qabul qilinadi
-- `02:30:00` dan keyin bu slot yopilgan deb hisoblanadi
+Mos kelsa event Celery task orqali worker'ga yuboriladi.
 
-`02:31` da kelgan event shu slotga tushmaydi.
+Worker ichida `process_faceid_event()` quyidagini qiladi:
 
-## 3. Nima uchun ikki qatlam ishlatilgan
+1. `FaceIDEvent` ga raw payload yozadi
+2. device health'ni update qiladi
+3. event vaqti uchun mos `AttendanceObjectRecord` ni topadi
+4. shu sessiya ichida mos `AttendancePrisoner` ni topadi
+5. `AttendanceRecord(status="present")` yozadi yoki mavjud `missed` row'ni `present` ga aylantiradi
 
-### Faqat slot saqlab qo'yilsa nima muammo bo'lardi
+## 6. 30 daqiqalik yoki custom duration qoidasi
 
-Agar faqat bitta recurring row bo'lsa:
+Har bir slotning o'z `during_time` maydoni bor.
 
-- `FaceIDEvent` ni qaysi kun bilan bog'lash qiyin bo'ladi
-- `AttendanceRecord` uniqueness chalkashadi
-- dashboardda bugungi va kechagi natijani ajratish qiyinlashadi
-- audit/history yomonlashadi
+Masalan slot:
 
-### Nega `AttendanceTime` qoldirilgan
+- `start_time = 02:00`
+- `during_time = 00:30:00`
 
-`AttendanceTime` hozir occurrence sifatida ishlatiladi va quyidagilarni soddalashtiradi:
+bo'lsa window:
 
-- event tarixini saqlash
-- dashboard aggregation
-- `present/missed` resultlarni alohida kun va alohida slotga bog'lash
-- admin'da history ko'rish
+- `02:00:00` dan ochiladi
+- `02:30:00` gacha davom etadi
 
-## 4. Statuslar qanday ishlaydi
+Event faqat:
 
-`AttendanceTime.status` hali ham mavjud:
+```text
+started_at <= event_time <= finished_at
+```
+
+oralig'ida shu sessiyaga tushadi.
+
+## 7. Statuslar qanday ishlaydi
+
+`AttendanceObjectRecord.status` quyidagi qiymatlardan birini oladi:
 
 - `scheduled`
 - `active`
 - `finished`
 - `canceled`
 
-Lekin endi bu status recurring template uchun emas, har kunlik occurrence uchun ishlaydi.
+`sync_status()` qoidasi:
 
-Status `sync_status()` bilan hisoblanadi:
+- `now < started_at` bo'lsa `scheduled`
+- `started_at <= now < finished_at` bo'lsa `active`
+- `now >= finished_at` bo'lsa `finished`
 
-- hozir `starts_at` dan oldin bo'lsa `scheduled`
-- window ichida bo'lsa `active`
-- `ends_at` dan o'tib ketgan bo'lsa `finished`
+Frontend monitor uchun ham aynan shu statusdan foydalaniladi.
 
-## 5. Missed yozish taktikasi
+## 8. Missed yozish taktikasi
 
-Occurrence tugagandan keyin `close_finished_sessions()` ishlaydi.
+`close_finished_sessions()` yoki `finalize_attendance_session()` tugagan `AttendanceObjectRecord` larni yopadi.
 
-U:
+Keyin `create_missed_records_for_finished_session()`:
 
-1. shu occurrencega biriktirilgan prisoner'larni oladi
-2. qaysilarida `AttendanceRecord` yo'qligini tekshiradi
-3. yozilmaganlar uchun `status="missed"` record yaratadi
+1. shu sana va object uchun barcha `AttendancePrisoner` larni oladi
+2. qaysilarida hali `AttendanceRecord` yo'qligini tekshiradi
+3. yo'q bo'lsa `status="missed"` yozadi
 
-Shu bilan session yopilgach `pending` lar avtomatik `missed` ga aylanadi.
+Shu bilan:
 
-## 6. Device va object bog'lanishi
+- active paytda record yo'q bo'lsa `pending`
+- session tugagach record yo'q bo'lsa `missed`
 
-Tizim eventni bevosita prisoner orqali emas, avval device orqali toraytiradi.
+bo'ladi.
+
+## 9. Mobile compare qanday ulanadi
+
+`attendance_camera` app ham shu attendance oqimidan foydalanadi.
+
+`mark_prisoner_present_via_mobile()`:
+
+1. prisoner uchun joriy `AttendanceObjectRecord` ni topadi
+2. mos `AttendancePrisoner` ni topadi
+3. `upsert_present_attendance_record()` ni chaqiradi
+
+Demak FaceID qurilmasi ham, mobil compare ham bir xil natija jadvaliga yozadi.
+
+## 10. Device va object bog'lanishi
+
+Tizim eventni to'g'ridan-to'g'ri prisoner orqali emas, avval device orqali toraytiradi.
 
 Tartib:
 
 1. `FaceIDDevice` topiladi
-2. device qaysi `region/colony/object` ga tegishli ekani olinadi
-3. aynan shu object uchun active occurrence topiladi
+2. device'ning `region/colony/object` maydonlari olinadi
+3. aynan shu scope uchun mos `AttendanceObjectRecord` topiladi
 4. keyin prisoner assignment topiladi
 
-Demak noto'g'ri objectdagi device event yuborsa, u boshqa object attendance'iga tushmaydi.
+Shu sabab boshqa objectdagi qurilma boshqa object attendance'iga yozib yubormaydi.
 
-## 7. Admin nuqtai nazaridan
+## 11. Admin nuqtai nazaridan
 
-Admin'da endi ikki xil narsani alohida ko'rish kerak:
+Admin'da endi alohida ko'rinadigan asosiy narsalar:
 
-1. `AttendanceDailySlot`
-   Bu konfiguratsiya:
-   - qaysi object
-   - qaysi vaqt
-   - duration
+1. `AttendenceTimeSlot`
+   Bu vaqt template'i
 
-2. `AttendanceTime`
-   Bu generated history:
-   - qaysi slotdan tug'ilgan
-   - qaysi sana uchun
-   - qachon boshlangan
-   - qachon tugagan
+2. `AttendanceObject`
+   Bu attendance scope'i
 
-Operator odatda slotlarni boshqaradi. `AttendanceTime` esa history va monitoring uchun.
+3. `AttendanceObjectRecord`
+   Bu real kunlik sessiya tarixi
 
-`AttendanceObject` admin sahifasida mahkumlarni 2 xil usulda qo'shish mumkin:
+4. `AttendanceRecord`
+   Bu mahkumning sessiyadagi natijasi
 
-1. inline orqali bittalab tanlab qo'shish
-2. "Shu obyektga biriktirilgan barcha mahkumlarni qo'shish" tugmasi orqali shu objectga joylashtirilgan aktiv mahkumlarni birdaniga attendance'ga qo'shish
+`AttendanceObject` admin sahifasida "shu obyektga biriktirilgan mahkumlarni bugungi sanoqqa sinxronlash" action'i bor.
 
-## 8. Dashboard mantig'i
+## 12. Dashboard mantig'i
 
-Dashboard `AttendanceTime` occurrence'lar ustida ishlaydi.
+Dashboard endi `AttendanceObjectRecord` ustida ishlaydi.
 
-Shuning uchun:
+Object-level:
 
-- `date=YYYY-MM-DD` berilsa shu kun occurrence'lari ko'rsatiladi
-- `attendance_time=id` berilsa aniq occurrence ochiladi
-- object-level statistikani ham
-- prisoner-level statuslarni ham
+- har bir row bitta sessiya
+- `Faol/Yakunlangan`
+- sana
+- vaqt oralig'i
+- `present/pending/missed`
+- `0/88` kabi progress
 
-shu generated occurrence'lar beradi.
+Prisoner-level:
 
-## 9. Celery taktika
+- faqat `INSPEKTOR` va `SUPERADMIN` uchun ochiq
+- kim `present`
+- kim `pending`
+- kim `missed`
 
-Celery attendance modulida 3 xil ishni bajaradi:
+## 13. Celery taktika
+
+Celery attendance modulida 4 ta asosiy ish bor:
 
 1. `generate_daily_attendance_occurrences_task`
-   - slotlardan occurrence yaratish
-
 2. `sync_attendance_windows_task`
-   - statuslarni vaqtga qarab yangilash
-
 3. `close_finished_attendance_windows_task`
-   - tugagan occurrence'lar uchun `missed` yozish
+4. `process_faceid_event_task`
 
-Webhook esa faqat `process_faceid_event_task` ni queue'ga tashlaydi.
+Webhook esa faqat task'ni queue'ga tashlaydi.
 
-## 10. Muhim amaliy qoidalar
+## 14. Muhim amaliy qoidalar
 
-- slot bo'lmasa, occurrence yaratilmaydi
-- occurrence bo'lmasa, event attendance'ga tushmaydi
-- prisoner objectga biriktirilmagan bo'lsa, `UNMATCHED`
-- event window'dan tashqarida bo'lsa, `IGNORED`
-- bir prisoner bitta occurrence ichida bir marta `present` bo'ladi
-- keyingi duplicate success event `DUPLICATE` sifatida qoladi
+- slot bo'lmasa sessiya yaratilmaydi
+- sessiya bo'lmasa event attendance'ga tushmaydi
+- prisoner object scope'ga tushmasa record yozilmaydi
+- bitta prisoner bitta sessiya ichida bitta yakuniy row'ga ega bo'ladi
+- `missed` row keyinroq `present` ga aylanishi mumkin
+- `FaceIDEvent` faqat raw audit log, attendance business holati unda saqlanmaydi
 
-## 11. Real misol
+## 15. Real misol
 
 Faraz qilamiz:
 
 - `Object A`
 - slotlar: `02:00`, `06:00`
-- duration: `30`
+- duration: `30 daqiqa`
 - prisoner `P-100`
 - device shu objectga tegishli
 
 2026-04-25 kuni:
 
-1. tizim `02:00-02:30` va `06:00-06:30` uchun 2 ta `AttendanceTime` yaratadi
+1. tizim `02:00-02:30` va `06:00-06:30` uchun 2 ta `AttendanceObjectRecord` yaratadi
 2. `02:10` da `P-100` event yuboradi
-3. worker `02:00` slot occurrence'ini topadi
+3. worker `02:00` sessiyasini topadi
 4. `AttendanceRecord(present)` yozadi
-5. agar `06:00` slotda event kelmasa, `06:30` dan keyin `missed` yoziladi
+5. agar `06:00` slotda event kelmasa, session yopilganda `missed` yoziladi
 
-## 12. Xulosa
+## 16. Xulosa
 
-Bu attendance moduli quyidagi prinsipda ishlaydi:
+Hozirgi attendance moduli quyidagi prinsipda ishlaydi:
 
-- operator vaqt template biriktiradi
-- tizim har kuni real occurrence yaratadi
-- FaceID eventlar shu occurrence'lar ichida ishlanadi
-- natija `present/missed` ko'rinishida saqlanadi
-- dashboard va audit esa occurrence/history ustida ishlaydi
-
-Qisqa qilib:
-
-```text
-DailySlot -> Daily AttendanceTime occurrence -> FaceID event matching -> AttendanceRecord
-```
+- operator scope va vaqt template'ni sozlaydi
+- tizim kunlik sessiyani o'zi yaratadi
+- FaceID va mobil compare bir xil result qatlamiga yozadi
+- dashboard sessiya summary ustida ishlaydi
+- raw event audit `FaceIDEvent` da alohida saqlanadi
