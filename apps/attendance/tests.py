@@ -1,4 +1,4 @@
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 from types import SimpleNamespace
 
 from django.test import SimpleTestCase, TestCase
@@ -119,8 +119,14 @@ class AttendanceFlowTests(TestCase):
             password="secret",
         )
 
+    def _stable_now(self):
+        return timezone.make_aware(
+            datetime.combine(self.today, time(12, 0)),
+            timezone.get_current_timezone(),
+        )
+
     def _create_active_record(self):
-        now = timezone.now()
+        now = self._stable_now()
         self.slot.start_time = (
             timezone.localtime(now - timedelta(minutes=10)).time().replace(second=0, microsecond=0)
         )
@@ -176,7 +182,7 @@ class AttendanceFlowTests(TestCase):
             date=self.today,
         )
 
-        process_faceid_event(self._build_payload(timezone.now()))
+        process_faceid_event(self._build_payload(self._stable_now()))
 
         record = AttendanceRecord.objects.get(
             attendance_object_record=object_record,
@@ -194,8 +200,8 @@ class AttendanceFlowTests(TestCase):
             attendance_object=self.attendance_object,
             time_slot=self.slot,
             date=self.today,
-            started_at=timezone.now() - timedelta(hours=1),
-            finished_at=timezone.now() - timedelta(minutes=10),
+            started_at=self._stable_now() - timedelta(hours=1),
+            finished_at=self._stable_now() - timedelta(minutes=10),
             status=AttendanceSessionStatus.FINISHED,
             total_prisoners=1,
         )
@@ -221,7 +227,7 @@ class AttendanceFlowTests(TestCase):
         self._create_active_record()
         finished_slot = AttendenceTimeSlot.objects.create(
             time_type=AttendanceTimeType.NIGHT,
-            start_time=timezone.localtime(timezone.now() - timedelta(hours=2))
+            start_time=timezone.localtime(self._stable_now() - timedelta(hours=2))
             .time()
             .replace(
                 second=0,
@@ -237,20 +243,20 @@ class AttendanceFlowTests(TestCase):
             attendance_object=self.attendance_object,
             time_slot=finished_slot,
             date=self.today,
-            started_at=timezone.now() - timedelta(hours=2),
-            finished_at=timezone.now() - timedelta(hours=1),
+            started_at=self._stable_now() - timedelta(hours=2),
+            finished_at=self._stable_now() - timedelta(hours=1),
             status=AttendanceSessionStatus.FINISHED,
             total_prisoners=1,
             missed_count=1,
         )
         user = SimpleNamespace(role="INSPEKTOR", object_id=self.place_object.id)
 
-        data = get_object_level_dashboard(user, {})
+        data = get_object_level_dashboard(user, {}, now=self._stable_now())
 
         self.assertEqual(data["count"], 2)
         self.assertEqual(data["summary"]["active_sessions_count"], 1)
         self.assertEqual(data["summary"]["finished_sessions_count"], 1)
-        self.assertEqual({item["status_label"] for item in data["items"]}, {"Faol", "Yakunlangan"})
+        self.assertEqual({item["status_label"] for item in data["items"]}, {"Faol", "Tugallangan"})
 
     def test_prisoner_level_dashboard_only_returns_for_inspector(self):
         object_record = self._create_active_record()
@@ -263,15 +269,15 @@ class AttendanceFlowTests(TestCase):
             attendance_object_record=object_record,
             attendance_prisoner=assignment,
             prisoner=self.prisoner,
-            timestamp=timezone.now(),
+            timestamp=self._stable_now(),
             status=AttendanceRecordStatus.PRESENT,
         )
 
         inspector = SimpleNamespace(role="INSPEKTOR", object_id=self.place_object.id)
         guin = SimpleNamespace(role="GUIN")
 
-        inspector_data = get_prisoner_level_dashboard(inspector, {})
-        guin_data = get_prisoner_level_dashboard(guin, {})
+        inspector_data = get_prisoner_level_dashboard(inspector, {}, now=self._stable_now())
+        guin_data = get_prisoner_level_dashboard(guin, {}, now=self._stable_now())
 
         self.assertEqual(inspector_data["count"], 1)
         self.assertEqual(

@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
+from django.utils.translation import gettext as _
 
 from apps.prisoners.models import Prisoner
 
@@ -127,20 +128,20 @@ def is_successful_face_event(payload):
     details = extract_event_fields(payload)
 
     if details.event_type != "AccessControllerEvent":
-        return False, "AccessControllerEvent emas"
+        return False, _("AccessControllerEvent emas")
     if details.event_state and details.event_state != "active":
-        return False, "Event active emas"
+        return False, _("Event active emas")
     if details.major_event_type is not None and details.major_event_type != 5:
-        return False, "Access control success major event emas"
+        return False, _("Access control success major event emas")
 
     verify_mode = (details.current_verify_mode or "").lower()
     is_face_mode = "face" in verify_mode or details.sub_event_type in SUCCESS_FACE_SUB_EVENT_TYPES
     if not is_face_mode:
-        return False, "Face orqali muvaffaqiyatli o'tish emas"
+        return False, _("Face orqali muvaffaqiyatli o'tish emas")
     if "invalid" in verify_mode:
-        return False, "Invalid verify mode"
+        return False, _("Tasdiqlash rejimi noto'g'ri")
     if details.status_value not in (None, 0, 1):
-        return False, "Status value qo'llab-quvvatlanmadi"
+        return False, _("Status qiymati qo'llab-quvvatlanmadi")
     return True, ""
 
 
@@ -185,14 +186,18 @@ def should_enqueue_payload(payload):
     payload = normalize_payload(payload)
     extracted = extract_event_fields(payload)
     if not extracted.employee_no:
-        return False, "EmployeeNo yo'q.", extracted
+        return False, _("EmployeeNo yo'q."), extracted
 
     if not has_known_face_identifier(extracted.employee_no):
-        return False, "Bazadagi mahkumning face_employee_no maydoni bilan mos kelmadi.", extracted
+        return (
+            False,
+            _("Bazadagi mahkumning face_employee_no maydoni bilan mos kelmadi."),
+            extracted,
+        )
 
     device = resolve_device(payload)
     if not device or not device.is_active:
-        return False, "Device topilmadi yoki nofaol.", extracted
+        return False, _("Qurilma topilmadi yoki nofaol."), extracted
 
     return True, "", extracted
 
@@ -444,7 +449,7 @@ def create_missed_records_for_finished_session(object_record):
                 "prisoner": assignment.prisoner,
                 "timestamp": object_record.finished_at,
                 "status": AttendanceRecordStatus.MISSED,
-                "note": "Yo'qlama tugaguncha attendance belgilanmadi.",
+                "note": _("Yo'qlama tugaguncha attendance belgilanmadi."),
             },
         )
         if created:
@@ -454,7 +459,7 @@ def create_missed_records_for_finished_session(object_record):
         if record.status != AttendanceRecordStatus.PRESENT:
             record.status = AttendanceRecordStatus.MISSED
             record.timestamp = object_record.finished_at
-            record.note = "Yo'qlama tugaguncha attendance belgilanmadi."
+            record.note = _("Yo'qlama tugaguncha attendance belgilanmadi.")
             record.save(update_fields=["status", "timestamp", "note", "updated_at"])
             _set_assignment_status(assignment, AttendanceRecordStatus.MISSED)
             updated_count += 1
@@ -567,6 +572,6 @@ def process_faceid_event(payload):
         attendance_prisoner=attendance_prisoner,
         prisoner=attendance_prisoner.prisoner,
         recorded_at=extracted.event_time,
-        note="Muvaffaqiyatli FaceID event orqali attendance belgilandi.",
+        note=_("Muvaffaqiyatli FaceID event orqali attendance belgilandi."),
     )
     return event

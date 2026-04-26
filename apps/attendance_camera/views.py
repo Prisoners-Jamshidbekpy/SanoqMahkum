@@ -21,18 +21,25 @@ class AttendanceCameraCompareAPIView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        results = []
-        for prisoner_id, images in request.data.items():
-            result = self._process_prisoner_compare(
-                prisoner_id=str(prisoner_id),
-                images=images,
-                build_absolute_uri=request.build_absolute_uri,
+        if len(request.data) != 1:
+            return Response(
+                {"detail": "Payload ichida faqat bitta prisoner_id bo'lishi kerak."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
-            results.append(result)
 
-        if len(results) == 1:
-            return Response(results[0], status=status.HTTP_200_OK)
-        return Response({"results": results}, status=status.HTTP_200_OK)
+        prisoner_id, images = next(iter(request.data.items()))
+        if not isinstance(images, list) or len(images) < 3:
+            return Response(
+                {"detail": "Siz kamida 3 ta rasm yuboring."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        result = self._process_prisoner_compare(
+            prisoner_id=str(prisoner_id),
+            images=images[:3],
+            build_absolute_uri=request.build_absolute_uri,
+        )
+        return Response(result, status=status.HTTP_200_OK)
 
     def _process_prisoner_compare(self, *, prisoner_id: str, images, build_absolute_uri):
         matched_response = {"user_id": prisoner_id, "matched": False}

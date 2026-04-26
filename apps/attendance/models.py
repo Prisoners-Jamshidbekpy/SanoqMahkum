@@ -91,7 +91,7 @@ class FaceIDDevice(BaseModel):
         verbose_name=_("MAC adresi"),
     )
     is_active = models.BooleanField(default=True, verbose_name=_("Faolmi?"))
-    callback_url = models.URLField(blank=True, null=True, verbose_name=_("Callback URL"))
+    callback_url = models.URLField(blank=True, null=True, verbose_name=_("Callback URL manzili"))
     serial_number = models.CharField(
         max_length=255,
         blank=True,
@@ -115,8 +115,8 @@ class FaceIDDevice(BaseModel):
     is_online = models.BooleanField(default=True, verbose_name=_("Onlaynmi?"))
 
     class Meta:
-        verbose_name = _("FaceID Qurilmasi")
-        verbose_name_plural = _("FaceID Qurilmalari")
+        verbose_name = _("FaceID qurilmasi")
+        verbose_name_plural = _("FaceID qurilmalari")
         constraints = (
             models.UniqueConstraint(
                 fields=["ipv4", "channel_id"],
@@ -157,8 +157,8 @@ class AttendenceTimeSlot(BaseModel):
     is_active = models.BooleanField(default=True, verbose_name=_("Faolmi?"))
 
     class Meta:
-        verbose_name = _("Attendance Vaqt Sloti")
-        verbose_name_plural = _("Attendance Vaqt Slotlari")
+        verbose_name = _("Yo'qlama vaqt sloti")
+        verbose_name_plural = _("Yo'qlama vaqt slotlari")
         ordering = ("time_type", "start_time")
 
     @property
@@ -221,13 +221,13 @@ class AttendanceObject(BaseModel):
         AttendenceTimeSlot,
         through="AttendanceObjectTimeSlot",
         related_name="attendance_objects",
-        verbose_name=_("Attendance Vaqt Slotlari"),
+        verbose_name=_("Yo'qlama vaqt slotlari"),
         blank=True,
     )
 
     class Meta:
-        verbose_name = _("Yo'qlama Obyekti")
-        verbose_name_plural = _("Yo'qlama Obyektlari")
+        verbose_name = _("Yo'qlama obyekti")
+        verbose_name_plural = _("Yo'qlama obyektlari")
         constraints = (
             models.UniqueConstraint(
                 fields=["region", "colony", "object"],
@@ -262,18 +262,18 @@ class AttendanceObjectTimeSlot(BaseModel):
         AttendanceObject,
         on_delete=models.CASCADE,
         related_name="object_time_slots",
-        verbose_name=_("Attendance Obyekti"),
+        verbose_name=_("Yo'qlama obyekti"),
     )
     time_slot = models.ForeignKey(
         AttendenceTimeSlot,
         on_delete=models.CASCADE,
         related_name="time_slot_objects",
-        verbose_name=_("Vaqt Sloti"),
+        verbose_name=_("Vaqt sloti"),
     )
 
     class Meta:
-        verbose_name = _("Attendance Obyekt-Vaqt Sloti")
-        verbose_name_plural = _("Attendance Obyekt-Vaqt Slotlari")
+        verbose_name = _("Yo'qlama obyekti-vaqt sloti")
+        verbose_name_plural = _("Yo'qlama obyekti-vaqt slotlari")
         constraints = (
             models.UniqueConstraint(
                 fields=["attendance_object", "time_slot"],
@@ -292,13 +292,13 @@ class AttendanceObjectRecord(BaseModel):
         AttendanceObject,
         on_delete=models.CASCADE,
         related_name="records",
-        verbose_name=_("Attendance Obyekti"),
+        verbose_name=_("Yo'qlama obyekti"),
     )
     time_slot = models.ForeignKey(
         AttendenceTimeSlot,
         on_delete=models.CASCADE,
         related_name="object_records",
-        verbose_name=_("Vaqt Sloti"),
+        verbose_name=_("Vaqt sloti"),
     )
     date = models.DateField(default=timezone.localdate, verbose_name=_("Sana"))
     started_at = models.DateTimeField(verbose_name=_("Boshlangan vaqt"))
@@ -314,8 +314,8 @@ class AttendanceObjectRecord(BaseModel):
     missed_count = models.PositiveIntegerField(default=0, verbose_name=_("Qatnashmaganlar"))
 
     class Meta:
-        verbose_name = _("Attendance Obyekt Yozuvi")
-        verbose_name_plural = _("Attendance Obyekt Yozuvlari")
+        verbose_name = _("Yo'qlama obyekt yozuvi")
+        verbose_name_plural = _("Yo'qlama obyekt yozuvlari")
         ordering = ("-date", "-started_at")
         constraints = (
             models.UniqueConstraint(
@@ -363,7 +363,7 @@ class AttendancePrisoner(BaseModel):
         AttendanceObject,
         on_delete=models.CASCADE,
         related_name="attendance_prisoners",
-        verbose_name=_("Attendance Obyekti"),
+        verbose_name=_("Yo'qlama obyekti"),
     )
     date = models.DateField(default=timezone.localdate, verbose_name=_("Sana"))
     status = models.CharField(
@@ -374,8 +374,8 @@ class AttendancePrisoner(BaseModel):
     )
 
     class Meta:
-        verbose_name = _("Attendance Mahkum")
-        verbose_name_plural = _("Attendance Mahkumlar")
+        verbose_name = _("Yo'qlama mahkumi")
+        verbose_name_plural = _("Yo'qlama mahkumlari")
         ordering = ("-date", "prisoner__full_name")
         constraints = (
             models.UniqueConstraint(
@@ -395,7 +395,7 @@ class AttendanceRecord(BaseModel):
         AttendanceObjectRecord,
         on_delete=models.CASCADE,
         related_name="prisoner_records",
-        verbose_name=_("Attendance Obyekt Yozuvi"),
+        verbose_name=_("Yo'qlama obyekt yozuvi"),
         null=True,
         blank=True,
     )
@@ -403,7 +403,7 @@ class AttendanceRecord(BaseModel):
         AttendancePrisoner,
         on_delete=models.CASCADE,
         related_name="records",
-        verbose_name=_("Attendance Mahkum"),
+        verbose_name=_("Yo'qlama mahkumi"),
     )
     prisoner = models.ForeignKey(
         Prisoner,
@@ -421,8 +421,8 @@ class AttendanceRecord(BaseModel):
     note = models.TextField(blank=True, null=True, verbose_name=_("Izoh"))
 
     class Meta:
-        verbose_name = _("Attendance Mahkum Yozuvi")
-        verbose_name_plural = _("Attendance Mahkum Yozuvlari")
+        verbose_name = _("Yo'qlama mahkum yozuvi")
+        verbose_name_plural = _("Yo'qlama mahkum yozuvlari")
         ordering = ("-timestamp", "-created_at")
         constraints = (
             models.UniqueConstraint(
@@ -479,7 +479,7 @@ class FaceIDEvent(BaseModel):
         max_length=255,
         blank=True,
         null=True,
-        verbose_name=_("Employee No"),
+        verbose_name=_("Employee raqami"),
     )
     person_name = models.CharField(max_length=255, blank=True, null=True, verbose_name=_("Ism"))
     current_verify_mode = models.CharField(
@@ -492,9 +492,9 @@ class FaceIDEvent(BaseModel):
         max_length=255,
         blank=True,
         null=True,
-        verbose_name=_("Attendance status"),
+        verbose_name=_("Davomat holati"),
     )
-    status_value = models.IntegerField(blank=True, null=True, verbose_name=_("Status value"))
+    status_value = models.IntegerField(blank=True, null=True, verbose_name=_("Status qiymati"))
     ip_address = models.GenericIPAddressField(
         protocol="both",
         unpack_ipv4=True,
@@ -515,8 +515,8 @@ class FaceIDEvent(BaseModel):
     raw_payload = models.JSONField(verbose_name=_("Xom JSON payload"))
 
     class Meta:
-        verbose_name = _("FaceID event log")
-        verbose_name_plural = _("FaceID event loglari")
+        verbose_name = _("FaceID event jurnali")
+        verbose_name_plural = _("FaceID event jurnallari")
         ordering = ("-event_time", "-created_at")
         indexes = (
             models.Index(fields=["event_time"]),

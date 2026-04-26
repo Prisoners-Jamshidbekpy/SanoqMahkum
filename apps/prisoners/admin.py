@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+from django import forms
 from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
+
+from apps.common.admin_forms import limit_chained_field_queryset
 
 from .models import (
     CriminalArticle,
@@ -17,6 +20,33 @@ from .models import (
 
 class CreatedUpdatedAdminMixin:
     readonly_fields = ("created_at", "updated_at")
+
+
+class PrisonerAdminForm(forms.ModelForm):
+    class Meta:
+        model = Prisoner
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        limit_chained_field_queryset(
+            self,
+            field_name="province",
+            parent_field_name="region",
+            related_lookup="region_id",
+        )
+        limit_chained_field_queryset(
+            self,
+            field_name="colony",
+            parent_field_name="province",
+            related_lookup="province_id",
+        )
+        limit_chained_field_queryset(
+            self,
+            field_name="place_object",
+            parent_field_name="colony",
+            related_lookup="colony_id",
+        )
 
 
 class PrisonerArticleInline(admin.TabularInline):
@@ -48,6 +78,7 @@ class DisabilityAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
 
 @admin.register(Prisoner)
 class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+    form = PrisonerAdminForm
     list_display = (
         "id",
         "full_name",

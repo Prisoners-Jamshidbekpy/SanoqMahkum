@@ -14,6 +14,14 @@ from core.jwt_conf import SIMPLE_JWT as _SIMPLE_JWT
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
+
+def _env_flag(name: str, default: bool = False) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
 LANG_INFO["uz-cyrl"] = {
     **LANG_INFO["uz"],
     "code": "uz-cyrl",
@@ -80,13 +88,15 @@ MODULE_APPS = [
     "rest_framework_simplejwt",
     "rest_framework_simplejwt.token_blacklist",
     "rosetta",
-    "query_counter",
     "drf_yasg",
     "corsheaders",
     "django_celery_beat",
     "django_filters",
     "smart_selects",
 ]
+
+if _env_flag("ENABLE_QUERY_COUNTER", default=False):
+    MODULE_APPS.append("query_counter")
 
 PROJECT_APPS = [
     "apps.base",
@@ -109,17 +119,19 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "query_counter.middleware.DjangoQueryCounterMiddleware",
 ]
+
+if _env_flag("ENABLE_QUERY_COUNTER", default=False):
+    MIDDLEWARE.append("query_counter.middleware.DjangoQueryCounterMiddleware")
 
 QUERY_COUNTER = {
     "DQC_SLOWEST_COUNT": 5,
     "DQC_TABULATE_FMT": "pretty",
-    "DQC_SLOW_THRESHOLD": 1,
+    "DQC_SLOW_THRESHOLD": int(os.getenv("DQC_SLOW_THRESHOLD", "1")),
     "DQC_INDENT_SQL": True,
     "DQC_PYGMENTS_STYLE": "tango",
-    "DQC_PRINT_ALL_QUERIES": True,
-    "DQC_DETECT_DUPLICATES": True,
+    "DQC_PRINT_ALL_QUERIES": _env_flag("DQC_PRINT_ALL_QUERIES", default=False),
+    "DQC_DETECT_DUPLICATES": _env_flag("DQC_DETECT_DUPLICATES", default=False),
     "DQC_DUPLICATE_COLOR": "red",
     "DQC_COUNT_QTY_MAP": {
         5: "green",

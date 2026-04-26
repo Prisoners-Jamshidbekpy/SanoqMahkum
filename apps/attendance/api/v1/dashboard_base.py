@@ -1,5 +1,6 @@
 from typing import ClassVar
 
+from django.utils.translation import gettext_lazy as _
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.permissions import IsAuthenticated
@@ -13,7 +14,7 @@ from apps.attendance.dashboard_services import (
 
 _REFERENCE_SCHEMA = openapi.Schema(
     type=openapi.TYPE_OBJECT,
-    description="Viloyat / koloniya / obyekt bo‘yicha qisqa ma’lumot (serialize_reference).",
+    description=_("Viloyat / koloniya / obyekt bo‘yicha qisqa ma’lumot (serialize_reference)."),
     properties={
         "id": openapi.Schema(type=openapi.TYPE_INTEGER),
         "name": openapi.Schema(type=openapi.TYPE_STRING),
@@ -25,7 +26,7 @@ _REFERENCE_SCHEMA = openapi.Schema(
         "capacity": openapi.Schema(type=openapi.TYPE_INTEGER),
         "object_type": openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            description="Faqat obyekt (Object) uchun — bog‘langan ObjectType.",
+            description=_("Faqat obyekt (Object) uchun — bog‘langan ObjectType."),
             properties={
                 "id": openapi.Schema(type=openapi.TYPE_INTEGER),
                 "name": openapi.Schema(type=openapi.TYPE_STRING),
@@ -44,11 +45,11 @@ _ATTENDANCE_TIME_SCHEMA = openapi.Schema(
         "ends_at": openapi.Schema(type=openapi.TYPE_STRING, format=openapi.FORMAT_DATETIME),
         "status": openapi.Schema(
             type=openapi.TYPE_STRING,
-            description="scheduled | active | finished | canceled",
+            description=_("scheduled | active | finished | canceled"),
         ),
         "time_type": openapi.Schema(
             type=openapi.TYPE_STRING,
-            description="day | night",
+            description=_("day | night"),
         ),
     },
 )
@@ -60,7 +61,7 @@ _OBJECT_LEVEL_ITEM_SCHEMA = openapi.Schema(
         "attendance_time": _ATTENDANCE_TIME_SCHEMA,
         "display_status": openapi.Schema(
             type=openapi.TYPE_STRING,
-            description="Frontend monitor holati: active | finished",
+            description=_("Frontend monitor holati: active | finished"),
         ),
         "status_label": openapi.Schema(type=openapi.TYPE_STRING),
         "date": openapi.Schema(type=openapi.TYPE_STRING, format="date"),
@@ -163,7 +164,7 @@ _PRISONER_LEVEL_ITEM_SCHEMA = openapi.Schema(
         "attendance_time": _ATTENDANCE_TIME_SCHEMA,
         "display_status": openapi.Schema(
             type=openapi.TYPE_STRING,
-            description="Frontend monitor holati: active | finished",
+            description=_("Frontend monitor holati: active | finished"),
         ),
         "status_label": openapi.Schema(type=openapi.TYPE_STRING),
         "date": openapi.Schema(type=openapi.TYPE_STRING, format="date"),
@@ -189,7 +190,7 @@ _PRISONER_LEVEL_ITEM_SCHEMA = openapi.Schema(
         ),
         "result_status": openapi.Schema(
             type=openapi.TYPE_STRING,
-            description="present | missed | pending",
+            description=_("present | missed | pending"),
         ),
         "recorded_at": openapi.Schema(
             type=openapi.TYPE_STRING,
@@ -274,7 +275,7 @@ OBJECT_LEVEL_PARAMETERS = [
         "session_status",
         openapi.IN_QUERY,
         type=openapi.TYPE_STRING,
-        description="scheduled | active | finished | canceled. Default: scheduled yashiriladi.",
+        description=_("scheduled | active | finished | canceled. Default: scheduled yashiriladi."),
     ),
     openapi.Parameter("time_type", openapi.IN_QUERY, type=openapi.TYPE_STRING),
 ]
@@ -289,21 +290,21 @@ class AttendanceObjectLevelDashboardBaseAPIView(APIView):
     permission_classes: ClassVar = [IsAuthenticated]
 
     @swagger_auto_schema(
-        operation_summary="Attendance object-level dashboard",
+        operation_summary=_("Yo'qlama object-level dashboard"),
         operation_description=(
-            "Har bir yo‘qlama vaqti + obyekt bo‘yicha jami mahkumlar, "
-            "qatnashgan, kutilayotgan va kelmaganlar "
-            "soni hamda foizdagi progress."
+            _("Har bir yo‘qlama vaqti + obyekt bo‘yicha jami mahkumlar, ")
+            + _("qatnashgan, kutilayotgan va kelmaganlar ")
+            + _("soni hamda foizdagi progress.")
         ),
         manual_parameters=OBJECT_LEVEL_PARAMETERS,
         responses={
             200: openapi.Response(
-                description="Hisobot ro‘yxati",
+                description=_("Hisobot ro‘yxati"),
                 schema=_OBJECT_LEVEL_RESPONSE_SCHEMA,
                 examples={"application/json": _OBJECT_LEVEL_EXAMPLE},
             ),
         },
-        tags=["Attendance Dashboard"],
+        tags=[_("Yo'qlama dashboardi")],
     )
     def get(self, request, *args, **kwargs):
         return Response(get_object_level_dashboard(request.user, request.query_params), status=200)
@@ -313,21 +314,21 @@ class AttendancePrisonerLevelDashboardBaseAPIView(APIView):
     permission_classes: ClassVar = [IsAuthenticated]
 
     @swagger_auto_schema(
-        operation_summary="Attendance prisoner-level dashboard",
+        operation_summary=_("Yo'qlama prisoner-level dashboard"),
         operation_description=(
-            "Har bir faol tayinlangan mahkum uchun yo‘qlama natijasi "
-            "(present / missed / pending) va "
-            "`result_status` query parametri bilan filtrlash mumkin."
+            _("Har bir faol tayinlangan mahkum uchun yo‘qlama natijasi ")
+            + _("(present / missed / pending) va ")
+            + _("`result_status` query parametri bilan filtrlash mumkin.")
         ),
         manual_parameters=PRISONER_LEVEL_PARAMETERS,
         responses={
             200: openapi.Response(
-                description="Mahkumlar bo‘yicha qatorlar",
+                description=_("Mahkumlar bo‘yicha qatorlar"),
                 schema=_PRISONER_LEVEL_RESPONSE_SCHEMA,
                 examples={"application/json": _PRISONER_LEVEL_EXAMPLE},
             ),
         },
-        tags=["Attendance Dashboard"],
+        tags=[_("Yo'qlama dashboardi")],
     )
     def get(self, request, *args, **kwargs):
         return Response(

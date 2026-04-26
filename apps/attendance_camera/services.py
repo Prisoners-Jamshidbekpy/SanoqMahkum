@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.attendance.models import AttendanceObjectRecord, AttendancePrisoner, AttendanceRecord
 from apps.attendance.services import (
@@ -80,11 +81,11 @@ def mark_prisoner_present_via_mobile(prisoner: Prisoner, *, compared_at=None):
     if object_record is None or assignment is None:
         return None
 
-    updated_record, _ = upsert_present_attendance_record(
+    updated_record, _operation = upsert_present_attendance_record(
         attendance_object_record=object_record,
         attendance_prisoner=assignment,
         prisoner=prisoner,
         recorded_at=compared_at,
-        note="Mobil kamera compare-faces orqali attendance belgilandi.",
+        note=_("Mobil kamera compare-faces orqali attendance belgilandi."),
     )
     return updated_record

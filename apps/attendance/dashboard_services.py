@@ -1,7 +1,11 @@
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.dateparse import parse_date
 
-from apps.common.api.v1.GuinDashboard.services import normalize_language_code, serialize_reference
+from apps.common.api.v1.GuinDashboard.services import (
+    get_translated_attr,
+    normalize_language_code,
+    serialize_reference,
+)
 
 from .choices import AttendanceRecordStatus, AttendanceSessionStatus
 from .models import AttendanceObjectRecord, AttendancePrisoner, AttendanceRecord
@@ -88,20 +92,27 @@ def format_dashboard_time_range(session):
     return f"{start}-{end}"
 
 
-def get_status_label(display_status):
-    labels = {
-        AttendanceSessionStatus.SCHEDULED: "Rejalashtirilgan",
-        AttendanceSessionStatus.ACTIVE: "Faol",
-        AttendanceSessionStatus.FINISHED: "Yakunlangan",
-    }
+def get_status_label(display_status, *, language_code=None):
+    if display_status is None:
+        return None
+
+    normalized_language = normalize_language_code(language_code)
+    with translation.override(normalized_language):
+        labels = {
+            AttendanceSessionStatus.SCHEDULED: str(AttendanceSessionStatus.SCHEDULED.label),
+            AttendanceSessionStatus.ACTIVE: str(AttendanceSessionStatus.ACTIVE.label),
+            AttendanceSessionStatus.FINISHED: str(AttendanceSessionStatus.FINISHED.label),
+            AttendanceSessionStatus.CANCELED: str(AttendanceSessionStatus.CANCELED.label),
+        }
     return labels.get(display_status)
 
 
-def build_object_record_queryset(user, params):
+def build_object_record_queryset(user, params, *, now=None):
+    now = now or timezone.now()
     requested_date = get_requested_dashboard_date(params)
     if requested_date is not None:
         generate_daily_attendance_occurrences(requested_date)
-    sync_attendance_windows(now=timezone.now())
+    sync_attendance_windows(now=now)
 
     queryset = AttendanceObjectRecord.objects.select_related(
         "attendance_object",
@@ -115,10 +126,10 @@ def build_object_record_queryset(user, params):
     return queryset.order_by("date", "started_at", "attendance_object__region_id")
 
 
-def get_object_level_dashboard(user, params):
+def get_object_level_dashboard(user, params, *, now=None):
     language_code = normalize_language_code(params.get("lang"))
-    now = timezone.now()
-    queryset = build_object_record_queryset(user, params)
+    now = now or timezone.now()
+    queryset = build_object_record_queryset(user, params, now=now)
 
     items = []
     active_sessions_count = 0
@@ -144,7 +155,7 @@ def get_object_level_dashboard(user, params):
                     "time_type": row.time_slot.time_type,
                 },
                 "display_status": display_status,
-                "status_label": get_status_label(display_status),
+                "status_label": get_status_label(display_status, language_code=language_code),
                 "date": format_dashboard_date(row),
                 "time_range": format_dashboard_time_range(row),
                 "region": serialize_reference(
@@ -159,9 +170,21 @@ def get_object_level_dashboard(user, params):
                     row.attendance_object.object,
                     language_code=language_code,
                 ),
-                "region_name": row.attendance_object.region.name,
-                "colony_name": row.attendance_object.colony.name,
-                "object_name": row.attendance_object.object.name,
+                "region_name": get_translated_attr(
+                    row.attendance_object.region,
+                    "name",
+                    language_code,
+                ),
+                "colony_name": get_translated_attr(
+                    row.attendance_object.colony,
+                    "name",
+                    language_code,
+                ),
+                "object_name": get_translated_attr(
+                    row.attendance_object.object,
+                    "name",
+                    language_code,
+                ),
                 "attendance_object_id": row.attendance_object_id,
                 "total_prisoners": row.total_prisoners,
                 "present_count": row.present_count,
@@ -187,15 +210,15 @@ def get_object_level_dashboard(user, params):
     }
 
 
-def get_prisoner_level_dashboard(user, params):
+def get_prisoner_level_dashboard(user, params, *, now=None):
     role = getattr(user, "role", None)
     if role not in {"INSPEKTOR", "SUPERADMIN"}:
         return {"count": 0, "items": []}
 
     language_code = normalize_language_code(params.get("lang"))
-    now = timezone.now()
+    now = now or timezone.now()
     requested_result_status = params.get("result_status")
-    object_records = build_object_record_queryset(user, params)
+    object_records = build_object_record_queryset(user, params, now=now)
 
     items = []
     for object_record in object_records:
@@ -242,7 +265,8 @@ def get_prisoner_level_dashboard(user, params):
                     },
                     "display_status": get_session_display_status(object_record, now=now),
                     "status_label": get_status_label(
-                        get_session_display_status(object_record, now=now)
+                        get_session_display_status(object_record, now=now),
+                        language_code=language_code,
                     ),
                     "date": format_dashboard_date(object_record),
                     "time_range": format_dashboard_time_range(object_record),
@@ -260,9 +284,21 @@ def get_prisoner_level_dashboard(user, params):
                         assignment.attendance_object.object,
                         language_code=language_code,
                     ),
-                    "region_name": assignment.attendance_object.region.name,
-                    "colony_name": assignment.attendance_object.colony.name,
-                    "object_name": assignment.attendance_object.object.name,
+                    "region_name": get_translated_attr(
+                        assignment.attendance_object.region,
+                        "name",
+                        language_code,
+                    ),
+                    "colony_name": get_translated_attr(
+                        assignment.attendance_object.colony,
+                        "name",
+                        language_code,
+                    ),
+                    "object_name": get_translated_attr(
+                        assignment.attendance_object.object,
+                        "name",
+                        language_code,
+                    ),
                     "prisoner": {
                         "id": prisoner.id,
                         "full_name": prisoner.full_name,

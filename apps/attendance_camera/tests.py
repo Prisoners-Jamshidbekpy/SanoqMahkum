@@ -1,5 +1,5 @@
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from io import BytesIO
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -29,6 +29,13 @@ from apps.prisoners.models import Prisoner
 
 
 class AttendanceCameraCompareTests(TestCase):
+    def _stable_now(self):
+        today = timezone.localdate()
+        return timezone.make_aware(
+            datetime.combine(today, time(12, 0)),
+            timezone.get_current_timezone(),
+        )
+
     def _build_test_image(self, filename="face.jpg"):
         buffer = BytesIO()
         image = Image.new("RGB", (2, 2), color="white")
@@ -71,7 +78,7 @@ class AttendanceCameraCompareTests(TestCase):
     def test_compare_match_marks_missed_prisoner_present(self):
         with TemporaryDirectory() as temp_dir, override_settings(MEDIA_ROOT=temp_dir):
             region, province, colony, place_object, attendance_object = self._build_scope()
-            now = timezone.now()
+            now = self._stable_now()
             slot = self._create_slot(
                 attendance_object,
                 start_time=timezone.localtime(now - timedelta(minutes=10))
@@ -121,9 +128,12 @@ class AttendanceCameraCompareTests(TestCase):
                 note="Kelmagan deb yopilgan.",
             )
 
-            with patch(
-                "apps.attendance_camera.views.send_compare_request",
-                return_value={"user_id": str(prisoner.id), "matched": True},
+            with (
+                patch(
+                    "apps.attendance_camera.views.send_compare_request",
+                    return_value={"user_id": str(prisoner.id), "matched": True},
+                ),
+                patch("apps.attendance_camera.services.timezone.now", return_value=now),
             ):
                 response = self.client.post(
                     "/uz/api/v1/attendance-camera/compare/",
@@ -168,7 +178,15 @@ class AttendanceCameraCompareTests(TestCase):
         ):
             response = self.client.post(
                 "/uz/api/v1/attendance-camera/compare/",
-                data=json.dumps({str(prisoner.id): ["https://mobile/front1.jpg"]}),
+                data=json.dumps(
+                    {
+                        str(prisoner.id): [
+                            "https://mobile/front1.jpg",
+                            "https://mobile/front2.jpg",
+                            "https://mobile/front3.jpg",
+                        ]
+                    }
+                ),
                 content_type="application/json",
             )
 
@@ -176,10 +194,95 @@ class AttendanceCameraCompareTests(TestCase):
         self.assertEqual(response.json(), {"user_id": str(prisoner.id), "matched": False})
         self.assertFalse(AttendanceRecord.objects.exists())
 
+    def test_compare_rejects_multiple_prisoners_in_single_request(self):
+        response = self.client.post(
+            "/uz/api/v1/attendance-camera/compare/",
+            data=json.dumps(
+                {
+                    "1001": [
+                        "https://mobile/front1.jpg",
+                        "https://mobile/front2.jpg",
+                        "https://mobile/front3.jpg",
+                    ],
+                    "1002": [
+                        "https://mobile/front1.jpg",
+                        "https://mobile/front2.jpg",
+                        "https://mobile/front3.jpg",
+                    ],
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json(),
+            {"detail": "Payload ichida faqat bitta prisoner_id bo'lishi kerak."},
+        )
+
+    def test_compare_rejects_if_prisoner_has_not_exactly_three_images(self):
+        response = self.client.post(
+            "/uz/api/v1/attendance-camera/compare/",
+            data=json.dumps({"1001": ["https://mobile/front1.jpg", "https://mobile/front2.jpg"]}),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json(),
+            {"detail": "Siz kamida 3 ta rasm yuboring."},
+        )
+
+    def test_compare_uses_only_first_three_images_when_more_are_sent(self):
+        region, province, colony, place_object, _attendance_object = self._build_scope()
+        prisoner = Prisoner.objects.create(
+            first_name="Ali",
+            last_name="Valiyev",
+            father_name="Karimovich",
+            full_name="Ali Valiyev Karimovich",
+            gender=Gender.MALE,
+            birth_date=date(1995, 1, 1),
+            date_of_sentencing=date(2024, 1, 1),
+            region=region,
+            province=province,
+            colony=colony,
+            place_object=place_object,
+            phone="+998900000099",
+            face_employee_no="P-999",
+            faceid_photo=self._build_test_image("face3.jpg"),
+        )
+
+        with patch(
+            "apps.attendance_camera.views.send_compare_request",
+            return_value={"user_id": str(prisoner.id), "matched": False},
+        ) as mocked_send:
+            response = self.client.post(
+                "/uz/api/v1/attendance-camera/compare/",
+                data=json.dumps(
+                    {
+                        str(prisoner.id): [
+                            "https://mobile/front1.jpg",
+                            "https://mobile/front2.jpg",
+                            "https://mobile/front3.jpg",
+                            "https://mobile/front4.jpg",
+                            "https://mobile/front5.jpg",
+                        ]
+                    }
+                ),
+                content_type="application/json",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"user_id": str(prisoner.id), "matched": False})
+        sent_payload = mocked_send.call_args.args[0]
+        self.assertEqual(sent_payload["front_image1"], "https://mobile/front1.jpg")
+        self.assertEqual(sent_payload["front_image2"], "https://mobile/front2.jpg")
+        self.assertEqual(sent_payload["front_image3"], "https://mobile/front3.jpg")
+
     def test_compare_marks_only_current_open_session_not_old_closed_one(self):
         with TemporaryDirectory() as temp_dir, override_settings(MEDIA_ROOT=temp_dir):
             region, province, colony, place_object, attendance_object = self._build_scope()
-            now = timezone.now()
+            now = self._stable_now()
             old_slot = self._create_slot(
                 attendance_object,
                 start_time=timezone.localtime(now - timedelta(hours=2))
@@ -247,9 +350,12 @@ class AttendanceCameraCompareTests(TestCase):
                 note="Eski yopilgan session.",
             )
 
-            with patch(
-                "apps.attendance_camera.views.send_compare_request",
-                return_value={"user_id": str(prisoner.id), "matched": True},
+            with (
+                patch(
+                    "apps.attendance_camera.views.send_compare_request",
+                    return_value={"user_id": str(prisoner.id), "matched": True},
+                ),
+                patch("apps.attendance_camera.services.timezone.now", return_value=now),
             ):
                 response = self.client.post(
                     "/uz/api/v1/attendance-camera/compare/",

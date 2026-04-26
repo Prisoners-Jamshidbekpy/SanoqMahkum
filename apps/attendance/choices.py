@@ -10,18 +10,18 @@ class AttendanceTimeType(models.TextChoices):
 class AttendanceSessionStatus(models.TextChoices):
     SCHEDULED = "scheduled", _("Rejalashtirilgan")
     ACTIVE = "active", _("Faol")
-    FINISHED = "finished", _("Tugatilgan")
+    FINISHED = "finished", _("Tugallangan")
     CANCELED = "canceled", _("Bekor qilingan")
 
 
 class AttendanceStatusObject(models.TextChoices):
     ACTIVE = "active", _("Faol")
-    FINISHED = "finished", _("Tugatilgan")
+    FINISHED = "finished", _("Tugallangan")
 
 
 class AttendanceAssignmentStatus(models.TextChoices):
     ACTIVE = "active", _("Faol")
-    FINISHED = "finished", _("Tugatilgan")
+    FINISHED = "finished", _("Tugallangan")
 
 
 class FaceIDEventStatus(models.TextChoices):

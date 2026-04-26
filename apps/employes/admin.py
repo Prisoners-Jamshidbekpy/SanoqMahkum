@@ -13,6 +13,8 @@ from django.contrib.auth.models import Group, Permission
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
+from apps.common.admin_forms import limit_chained_field_queryset
+
 from .models import Employe, GroupTranslation
 
 with suppress(admin.sites.NotRegistered):
@@ -24,11 +26,53 @@ class EmployeCreationForm(UserCreationForm):
         model = Employe
         fields = ("phone",)
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        limit_chained_field_queryset(
+            self,
+            field_name="province",
+            parent_field_name="region",
+            related_lookup="region_id",
+        )
+        limit_chained_field_queryset(
+            self,
+            field_name="colony",
+            parent_field_name="province",
+            related_lookup="province_id",
+        )
+        limit_chained_field_queryset(
+            self,
+            field_name="object",
+            parent_field_name="colony",
+            related_lookup="colony_id",
+        )
+
 
 class EmployeChangeForm(UserChangeForm):
     class Meta(UserChangeForm.Meta):
         model = Employe
         fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        limit_chained_field_queryset(
+            self,
+            field_name="province",
+            parent_field_name="region",
+            related_lookup="region_id",
+        )
+        limit_chained_field_queryset(
+            self,
+            field_name="colony",
+            parent_field_name="province",
+            related_lookup="province_id",
+        )
+        limit_chained_field_queryset(
+            self,
+            field_name="object",
+            parent_field_name="colony",
+            related_lookup="colony_id",
+        )
 
 
 class PermissionSelectWidget(forms.CheckboxSelectMultiple):
