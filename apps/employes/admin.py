@@ -13,9 +13,6 @@ from django.contrib.auth.models import Group, Permission
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
-from apps.common.admin_chained import ChainedLocationAdminMixin
-from apps.common.admin_forms import limit_chained_field_queryset, set_chained_field_widget
-
 from .models import Employe, GroupTranslation
 
 with suppress(admin.sites.NotRegistered):
@@ -23,75 +20,15 @@ with suppress(admin.sites.NotRegistered):
 
 
 class EmployeCreationForm(UserCreationForm):
-    _chained_url_map: ClassVar[dict[str, dict[str, str]]] = {}
-
     class Meta(UserCreationForm.Meta):
         model = Employe
         fields = ("phone",)
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        limit_chained_field_queryset(
-            self,
-            field_name="province",
-            parent_field_name="region",
-            related_lookup="region_id",
-        )
-        limit_chained_field_queryset(
-            self,
-            field_name="colony",
-            parent_field_name="province",
-            related_lookup="province_id",
-        )
-        limit_chained_field_queryset(
-            self,
-            field_name="object",
-            parent_field_name="colony",
-            related_lookup="colony_id",
-        )
-        for field_name, config in self._chained_url_map.items():
-            set_chained_field_widget(
-                self,
-                field_name=field_name,
-                parent_field_name=config["parent"],
-                url=config["url"],
-            )
-
 
 class EmployeChangeForm(UserChangeForm):
-    _chained_url_map: ClassVar[dict[str, dict[str, str]]] = {}
-
     class Meta(UserChangeForm.Meta):
         model = Employe
         fields = "__all__"
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        limit_chained_field_queryset(
-            self,
-            field_name="province",
-            parent_field_name="region",
-            related_lookup="region_id",
-        )
-        limit_chained_field_queryset(
-            self,
-            field_name="colony",
-            parent_field_name="province",
-            related_lookup="province_id",
-        )
-        limit_chained_field_queryset(
-            self,
-            field_name="object",
-            parent_field_name="colony",
-            related_lookup="colony_id",
-        )
-        for field_name, config in self._chained_url_map.items():
-            set_chained_field_widget(
-                self,
-                field_name=field_name,
-                parent_field_name=config["parent"],
-                url=config["url"],
-            )
 
 
 class PermissionSelectWidget(forms.CheckboxSelectMultiple):
@@ -195,7 +132,7 @@ class GroupAdminForm(forms.ModelForm):
 
 
 @admin.register(Employe)
-class EmployeAdmin(ChainedLocationAdminMixin, UserAdmin):
+class EmployeAdmin(UserAdmin):
     add_form = EmployeCreationForm
     form = EmployeChangeForm
     model = Employe

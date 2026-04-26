@@ -1,12 +1,6 @@
-from typing import ClassVar
-
-from django import forms
 from django.contrib import admin, messages
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-
-from apps.common.admin_chained import ChainedLocationAdminMixin
-from apps.common.admin_forms import limit_chained_field_queryset, set_chained_field_widget
 
 from .models import (
     AttendanceObject,
@@ -25,69 +19,8 @@ class CreatedUpdatedAdminMixin:
     readonly_fields = ("created_at", "updated_at")
 
 
-class FaceIDDeviceAdminForm(forms.ModelForm):
-    _chained_url_map: ClassVar[dict[str, dict[str, str]]] = {}
-
-    class Meta:
-        model = FaceIDDevice
-        fields = "__all__"
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        limit_chained_field_queryset(
-            self,
-            field_name="colony",
-            parent_field_name="region",
-            related_lookup="province__region_id",
-        )
-        limit_chained_field_queryset(
-            self,
-            field_name="object",
-            parent_field_name="colony",
-            related_lookup="colony_id",
-        )
-        for field_name, config in self._chained_url_map.items():
-            set_chained_field_widget(
-                self,
-                field_name=field_name,
-                parent_field_name=config["parent"],
-                url=config["url"],
-            )
-
-
-class AttendanceObjectAdminForm(forms.ModelForm):
-    _chained_url_map: ClassVar[dict[str, dict[str, str]]] = {}
-
-    class Meta:
-        model = AttendanceObject
-        fields = "__all__"
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        limit_chained_field_queryset(
-            self,
-            field_name="colony",
-            parent_field_name="region",
-            related_lookup="province__region_id",
-        )
-        limit_chained_field_queryset(
-            self,
-            field_name="object",
-            parent_field_name="colony",
-            related_lookup="colony_id",
-        )
-        for field_name, config in self._chained_url_map.items():
-            set_chained_field_widget(
-                self,
-                field_name=field_name,
-                parent_field_name=config["parent"],
-                url=config["url"],
-            )
-
-
 @admin.register(FaceIDDevice)
-class FaceIDDeviceAdmin(ChainedLocationAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
-    form = FaceIDDeviceAdminForm
+class FaceIDDeviceAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = (
         "id",
         "device_name",
@@ -125,8 +58,7 @@ class AttendanceObjectTimeSlotInline(admin.TabularInline):
 
 
 @admin.register(AttendanceObject)
-class AttendanceObjectAdmin(ChainedLocationAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
-    form = AttendanceObjectAdminForm
+class AttendanceObjectAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = ("id", "name", "region", "colony", "object", "is_active")
     list_filter = ("is_active", "region", "colony")
     search_fields = ("name", "object__name", "region__name", "colony__name")

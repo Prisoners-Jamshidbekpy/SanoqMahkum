@@ -6,8 +6,10 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from zipfile import ZipFile
 
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase, override_settings
+from django.urls import reverse
 from PIL import Image
 
 from apps.attendance.models import AttendanceObject, AttendancePrisoner
@@ -732,3 +734,58 @@ class PrisonersImportCommandTests(TestCase):
         self.assertEqual(fake_session.request_calls[0]["json"]["UserInfo"]["employeeNo"], "502")
         self.assertEqual(len(fake_session.post_calls), 1)
         sleep_mock.assert_not_called()
+
+
+class PrisonerAdminViewTests(TestCase):
+    def setUp(self):
+        self.region = Region.objects.create(name="Mintaqa test", unique_id=9001)
+        self.province = Province.objects.create(
+            name="Tuman test",
+            region=self.region,
+            unique_id=9002,
+        )
+        self.colony = Colony._default_manager.create(
+            name="Koloniya test",
+            province=self.province,
+            unique_id=9003,
+        )
+        self.object_type = ObjectType._default_manager.create(name="Obyekt turi test")
+        self.place_object = Object._default_manager.create(
+            name="Obyekt test",
+            colony=self.colony,
+            object_type=self.object_type,
+            capacity=20,
+            unique_id=9004,
+        )
+        self.status = PrisonerStatus.objects.create(name="Jarayonda")
+        self.prisoner = Prisoner.objects.create(
+            first_name="Ali",
+            last_name="Karimov",
+            father_name="Valiyevich",
+            full_name="Ali Karimov Valiyevich",
+            gender="male",
+            birth_date="1995-01-01",
+            date_of_sentencing="2024-01-01",
+            region=self.region,
+            province=self.province,
+            colony=self.colony,
+            place_object=self.place_object,
+            status=self.status,
+            phone="+998900001234",
+        )
+        self.admin_user = get_user_model().objects.create_superuser(
+            phone="+998900001235",
+            password="secret123",
+            full_name="Admin User",
+        )
+        self.client.force_login(self.admin_user)
+
+    def test_prisoner_admin_change_view_renders_plain_admin_form(self):
+        response = self.client.get(
+            reverse("admin:prisoners_prisoner_change", args=[self.prisoner.pk]),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "smart_selects")
+        self.assertNotContains(response, "data-chained-url")
+        self.assertNotContains(response, "DOMContentLoaded")

@@ -288,7 +288,7 @@ class AttendanceFlowTests(TestCase):
         self.assertEqual(guin_data, {"count": 0, "items": []})
 
 
-class AttendanceAdminChainTests(TestCase):
+class AttendanceAdminViewTests(TestCase):
     def setUp(self):
         self.region = Region.objects.create(name="Mintaqa 1", unique_id=1001)
         self.province = Province.objects.create(
@@ -316,37 +316,9 @@ class AttendanceAdminChainTests(TestCase):
         )
         self.client.force_login(self.admin_user)
 
-    def test_faceiddevice_admin_add_view_renders_chained_urls(self):
+    def test_faceiddevice_admin_add_view_renders_plain_admin_form(self):
         response = self.client.get(reverse("admin:attendance_faceiddevice_add"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(
-            response,
-            'data-chained-url="/uz/admin/attendance/faceiddevice/load-colonies/"',
-        )
-        self.assertContains(
-            response,
-            'data-chained-url="/uz/admin/attendance/faceiddevice/load-objects/"',
-        )
-        self.assertContains(response, "DOMContentLoaded")
-
-    def test_faceiddevice_admin_chained_endpoints_return_filtered_options(self):
-        colony_response = self.client.get(
-            reverse("admin:attendance_faceiddevice_load_colonies"),
-            {"region": self.region.id},
-        )
-        object_response = self.client.get(
-            reverse("admin:attendance_faceiddevice_load_objects"),
-            {"colony": self.colony.id},
-        )
-
-        self.assertEqual(colony_response.status_code, 200)
-        self.assertEqual(
-            colony_response.json(),
-            {"results": [{"id": self.colony.id, "label": str(self.colony)}]},
-        )
-        self.assertEqual(object_response.status_code, 200)
-        self.assertEqual(
-            object_response.json(),
-            {"results": [{"id": self.place_object.id, "label": str(self.place_object)}]},
-        )
+        self.assertNotContains(response, "data-chained-url")
+        self.assertNotContains(response, "DOMContentLoaded")
