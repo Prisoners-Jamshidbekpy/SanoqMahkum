@@ -25,7 +25,6 @@ from .swagger import swagger_urlpatterns
 
 urlpatterns = [
     path("i18n/", include("django.conf.urls.i18n")),
-    path("chaining/", include("smart_selects.urls")),
 ]
 
 urlpatterns += i18n_patterns(

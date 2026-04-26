@@ -3,11 +3,11 @@ from datetime import date
 from io import BytesIO
 
 from dateutil.relativedelta import relativedelta
+from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from PIL import Image
-from smart_selects.db_fields import ChainedForeignKey
 
 from apps.base.models import BaseModel, BaseUser, media_upload_to
 from apps.common.models import Colony, Object, ObjectType, Province, Region
@@ -75,37 +75,22 @@ class Prisoner(BaseUser):
     region = models.ForeignKey(
         Region, on_delete=models.RESTRICT, null=True, blank=True, verbose_name=_("Viloyat")
     )
-    province = ChainedForeignKey(
+    province = models.ForeignKey(
         Province,
-        chained_field="region",
-        chained_model_field="region",
-        show_all=False,
-        auto_choose=True,
-        sort=True,
         on_delete=models.RESTRICT,
         null=True,
         blank=True,
         verbose_name=_("Tuman"),
     )
-    colony = ChainedForeignKey(
+    colony = models.ForeignKey(
         Colony,
-        chained_field="province",
-        chained_model_field="province",
-        show_all=False,
-        auto_choose=True,
-        sort=True,
         on_delete=models.RESTRICT,
         null=True,
         blank=True,
         verbose_name=_("Koloniya"),
     )
-    place_object = ChainedForeignKey(
+    place_object = models.ForeignKey(
         Object,
-        chained_field="colony",
-        chained_model_field="colony",
-        show_all=False,
-        auto_choose=True,
-        sort=True,
         on_delete=models.RESTRICT,
         null=True,
         blank=True,
@@ -170,6 +155,33 @@ class Prisoner(BaseUser):
         months = term_obj.term_months or 0
         days = term_obj.term_days or 0
         return self.date_of_sentencing + relativedelta(years=years, months=months, days=days)
+
+    def clean(self):
+        super().clean()
+        if self.province_id and self.region_id and self.province.region_id != self.region_id:
+            raise ValidationError({"province": _("Tuman tanlangan viloyatga mos emas.")})
+        if self.colony_id and self.province_id and self.colony.province_id != self.province_id:
+            raise ValidationError({"colony": _("Koloniya tanlangan tumanga mos emas.")})
+        if self.colony_id and self.region_id and self.colony.province.region_id != self.region_id:
+            raise ValidationError({"colony": _("Koloniya tanlangan viloyatga mos emas.")})
+        if (
+            self.place_object_id
+            and self.colony_id
+            and self.place_object.colony_id != self.colony_id
+        ):
+            raise ValidationError({"place_object": _("Obyekt tanlangan koloniyaga mos emas.")})
+        if (
+            self.place_object_id
+            and self.province_id
+            and self.place_object.colony.province_id != self.province_id
+        ):
+            raise ValidationError({"place_object": _("Obyekt tanlangan tumanga mos emas.")})
+        if (
+            self.place_object_id
+            and self.region_id
+            and self.place_object.colony.province.region_id != self.region_id
+        ):
+            raise ValidationError({"place_object": _("Obyekt tanlangan viloyatga mos emas.")})
 
     def save(self, *args, **kwargs):
         if self.faceid_photo:

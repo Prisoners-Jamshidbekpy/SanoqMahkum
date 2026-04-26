@@ -6,7 +6,6 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-from smart_selects.db_fields import ChainedForeignKey
 
 from apps.base.models import BaseModel
 from apps.common.models import Colony, Object, Region
@@ -32,26 +31,16 @@ class FaceIDDevice(BaseModel):
         null=True,
         blank=True,
     )
-    colony = ChainedForeignKey(
+    colony = models.ForeignKey(
         Colony,
-        chained_field="region",
-        chained_model_field="province__region",
-        show_all=False,
-        auto_choose=True,
-        sort=True,
         on_delete=models.RESTRICT,
         related_name="faceid_devices",
         verbose_name=_("Koloniya"),
         null=True,
         blank=True,
     )
-    object = ChainedForeignKey(
+    object = models.ForeignKey(
         Object,
-        chained_field="colony",
-        chained_model_field="colony",
-        show_all=False,
-        auto_choose=True,
-        sort=True,
         on_delete=models.RESTRICT,
         related_name="faceid_devices",
         verbose_name=_("Obyekt"),
@@ -190,26 +179,16 @@ class AttendanceObject(BaseModel):
         null=True,
         blank=True,
     )
-    colony = ChainedForeignKey(
+    colony = models.ForeignKey(
         Colony,
-        chained_field="region",
-        chained_model_field="province__region",
-        show_all=False,
-        auto_choose=True,
-        sort=True,
         on_delete=models.RESTRICT,
         related_name="attendance_objects",
         verbose_name=_("Koloniya"),
         null=True,
         blank=True,
     )
-    object = ChainedForeignKey(
+    object = models.ForeignKey(
         Object,
-        chained_field="colony",
-        chained_model_field="colony",
-        show_all=False,
-        auto_choose=True,
-        sort=True,
         on_delete=models.RESTRICT,
         related_name="attendance_objects",
         verbose_name=_("Obyekt"),

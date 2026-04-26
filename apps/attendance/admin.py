@@ -1,12 +1,12 @@
+from typing import ClassVar
+
 from django import forms
 from django.contrib import admin, messages
-from django.http import JsonResponse
-from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from apps.common.admin_forms import limit_chained_field_queryset
-from apps.common.models import Colony, Object
+from apps.common.admin_chained import ChainedLocationAdminMixin
+from apps.common.admin_forms import limit_chained_field_queryset, set_chained_field_widget
 
 from .models import (
     AttendanceObject,
@@ -25,45 +25,8 @@ class CreatedUpdatedAdminMixin:
     readonly_fields = ("created_at", "updated_at")
 
 
-class AttendanceChainedSelectAdminMixin:
-    @staticmethod
-    def _build_option_items(queryset):
-        return [{"id": item.pk, "label": str(item)} for item in queryset]
-
-    def get_urls(self):
-        urls = super().get_urls()
-        custom_urls = [
-            path(
-                "load-colonies/",
-                self.admin_site.admin_view(self.load_colonies_view),
-                name=f"{self.model._meta.app_label}_{self.model._meta.model_name}_load_colonies",
-            ),
-            path(
-                "load-objects/",
-                self.admin_site.admin_view(self.load_objects_view),
-                name=f"{self.model._meta.app_label}_{self.model._meta.model_name}_load_objects",
-            ),
-        ]
-        return custom_urls + urls
-
-    def load_colonies_view(self, request):
-        region_id = request.GET.get("region")
-        queryset = Colony.objects.none()
-        if region_id:
-            queryset = Colony.objects.filter(province__region_id=region_id).order_by("id")
-        return JsonResponse({"results": self._build_option_items(queryset)})
-
-    def load_objects_view(self, request):
-        colony_id = request.GET.get("colony")
-        queryset = Object.objects.none()
-        if colony_id:
-            queryset = Object.objects.filter(colony_id=colony_id).order_by("id")
-        return JsonResponse({"results": self._build_option_items(queryset)})
-
-
 class FaceIDDeviceAdminForm(forms.ModelForm):
-    _colony_url = ""
-    _object_url = ""
+    _chained_url_map: ClassVar[dict[str, dict[str, str]]] = {}
 
     class Meta:
         model = FaceIDDevice
@@ -83,17 +46,17 @@ class FaceIDDeviceAdminForm(forms.ModelForm):
             parent_field_name="colony",
             related_lookup="colony_id",
         )
-        self.fields["colony"].widget = forms.Select(
-            attrs={"data-chained-url": self._colony_url, "data-parent-field": "region"}
-        )
-        self.fields["object"].widget = forms.Select(
-            attrs={"data-chained-url": self._object_url, "data-parent-field": "colony"}
-        )
+        for field_name, config in self._chained_url_map.items():
+            set_chained_field_widget(
+                self,
+                field_name=field_name,
+                parent_field_name=config["parent"],
+                url=config["url"],
+            )
 
 
 class AttendanceObjectAdminForm(forms.ModelForm):
-    _colony_url = ""
-    _object_url = ""
+    _chained_url_map: ClassVar[dict[str, dict[str, str]]] = {}
 
     class Meta:
         model = AttendanceObject
@@ -113,20 +76,18 @@ class AttendanceObjectAdminForm(forms.ModelForm):
             parent_field_name="colony",
             related_lookup="colony_id",
         )
-        self.fields["colony"].widget = forms.Select(
-            attrs={"data-chained-url": self._colony_url, "data-parent-field": "region"}
-        )
-        self.fields["object"].widget = forms.Select(
-            attrs={"data-chained-url": self._object_url, "data-parent-field": "colony"}
-        )
+        for field_name, config in self._chained_url_map.items():
+            set_chained_field_widget(
+                self,
+                field_name=field_name,
+                parent_field_name=config["parent"],
+                url=config["url"],
+            )
 
 
 @admin.register(FaceIDDevice)
-class FaceIDDeviceAdmin(
-    AttendanceChainedSelectAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin
-):
+class FaceIDDeviceAdmin(ChainedLocationAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
     form = FaceIDDeviceAdminForm
-    change_form_template = "admin/attendance/chained_change_form.html"
     list_display = (
         "id",
         "device_name",
@@ -148,17 +109,6 @@ class FaceIDDeviceAdmin(
         "last_event_time",
     )
 
-    def get_form(self, request, obj=None, change=False, **kwargs):
-        base_form = super().get_form(request, obj, change=change, **kwargs)
-        colony_url = reverse("admin:attendance_faceiddevice_load_colonies")
-        object_url = reverse("admin:attendance_faceiddevice_load_objects")
-
-        class BoundFaceIDDeviceAdminForm(base_form):
-            _colony_url = colony_url
-            _object_url = object_url
-
-        return BoundFaceIDDeviceAdminForm
-
 
 @admin.register(AttendenceTimeSlot)
 class AttendenceTimeSlotAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
@@ -175,27 +125,13 @@ class AttendanceObjectTimeSlotInline(admin.TabularInline):
 
 
 @admin.register(AttendanceObject)
-class AttendanceObjectAdmin(
-    AttendanceChainedSelectAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin
-):
+class AttendanceObjectAdmin(ChainedLocationAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
     form = AttendanceObjectAdminForm
-    change_form_template = "admin/attendance/chained_change_form.html"
     list_display = ("id", "name", "region", "colony", "object", "is_active")
     list_filter = ("is_active", "region", "colony")
     search_fields = ("name", "object__name", "region__name", "colony__name")
     inlines = (AttendanceObjectTimeSlotInline,)
     actions = ("assign_selected_object_prisoners",)
-
-    def get_form(self, request, obj=None, change=False, **kwargs):
-        base_form = super().get_form(request, obj, change=change, **kwargs)
-        colony_url = reverse("admin:attendance_attendanceobject_load_colonies")
-        object_url = reverse("admin:attendance_attendanceobject_load_objects")
-
-        class BoundAttendanceObjectAdminForm(base_form):
-            _colony_url = colony_url
-            _object_url = object_url
-
-        return BoundAttendanceObjectAdminForm
 
     @admin.action(
         description=_("Shu obyektga biriktirilgan mahkumlarni bugungi sanoqqa sinxronlash")

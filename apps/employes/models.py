@@ -1,9 +1,8 @@
 # django imports
 from django.contrib.auth.models import AbstractUser, Group
+from django.core.exceptions import ValidationError
 from django.db import models
-from django.forms import ValidationError
 from django.utils.translation import gettext_lazy as _
-from smart_selects.db_fields import ChainedForeignKey
 
 # external imports
 from apps.base.models import BaseUser
@@ -33,37 +32,22 @@ class Employe(AbstractUser, BaseUser):
     region = models.ForeignKey(
         Region, on_delete=models.RESTRICT, null=True, blank=True, verbose_name=_("Mintaqa")
     )
-    province = ChainedForeignKey(
+    province = models.ForeignKey(
         Province,
-        chained_field="region",
-        chained_model_field="region",
-        show_all=False,
-        auto_choose=True,
-        sort=True,
         on_delete=models.RESTRICT,
         null=True,
         blank=True,
         verbose_name=_("Viloyat"),
     )
-    colony = ChainedForeignKey(
+    colony = models.ForeignKey(
         Colony,
-        chained_field="province",
-        chained_model_field="province",
-        show_all=False,
-        auto_choose=True,
-        sort=True,
         on_delete=models.RESTRICT,
         null=True,
         blank=True,
         verbose_name=_("Manzil koloniya"),
     )
-    object = ChainedForeignKey(
+    object = models.ForeignKey(
         Object,
-        chained_field="colony",
-        chained_model_field="colony",
-        show_all=False,
-        auto_choose=True,
-        sort=True,
         on_delete=models.RESTRICT,
         null=True,
         blank=True,
@@ -84,6 +68,7 @@ class Employe(AbstractUser, BaseUser):
         verbose_name_plural = _("Hodimlar")
 
     def clean(self):
+        super().clean()
         # Ensure that the role is valid
         if self.role not in Role.values:
             raise ValidationError({"role": _("Invalid role selected.")})
@@ -91,6 +76,26 @@ class Employe(AbstractUser, BaseUser):
         # Ensure that the title is valid
         if self.title not in EmployeTitle.values:
             raise ValidationError({"title": _("Invalid title selected.")})
+        if self.province_id and self.region_id and self.province.region_id != self.region_id:
+            raise ValidationError({"province": _("Viloyat tanlangan mintaqaga mos emas.")})
+        if self.colony_id and self.province_id and self.colony.province_id != self.province_id:
+            raise ValidationError({"colony": _("Koloniya tanlangan viloyatga mos emas.")})
+        if self.colony_id and self.region_id and self.colony.province.region_id != self.region_id:
+            raise ValidationError({"colony": _("Koloniya tanlangan mintaqaga mos emas.")})
+        if self.object_id and self.colony_id and self.object.colony_id != self.colony_id:
+            raise ValidationError({"object": _("Obyekt tanlangan koloniyaga mos emas.")})
+        if (
+            self.object_id
+            and self.province_id
+            and self.object.colony.province_id != self.province_id
+        ):
+            raise ValidationError({"object": _("Obyekt tanlangan viloyatga mos emas.")})
+        if (
+            self.object_id
+            and self.region_id
+            and self.object.colony.province.region_id != self.region_id
+        ):
+            raise ValidationError({"object": _("Obyekt tanlangan mintaqaga mos emas.")})
 
     def __str__(self):
         return f"{self.full_name} - {self.role}"
