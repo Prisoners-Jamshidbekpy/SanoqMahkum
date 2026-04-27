@@ -1,11 +1,18 @@
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django_celery_beat.models import PeriodicTask
 
 from .models import CameraDevice, HumanDetectionEvent
-from .services import FAKE_CAMERA_IPS, generate_fake_human_detection_event, seed_camera_devices
+from .services import (
+    FAKE_CAMERA_IPS,
+    FAKE_HUMAN_DETECTION_TASK_NAME,
+    generate_fake_human_detection_event,
+    seed_camera_devices,
+)
 
 
 class CameraSimulationTests(TestCase):
@@ -57,3 +64,32 @@ class CameraNotificationAPITests(TestCase):
         event.refresh_from_db()
         self.assertTrue(event.is_read)
         self.assertIsNotNone(event.notified_at)
+
+
+class CameraAdminToggleTests(TestCase):
+    def setUp(self):
+        self.admin_user = get_user_model().objects.create_superuser(
+            phone="+998900001111",
+            password="secret123",
+            full_name="Camera Admin",
+        )
+        self.client.force_login(self.admin_user)
+
+    def test_human_detection_admin_shows_toggle_button(self):
+        response = self.client.get(reverse("admin:cameras_humandetectionevent_changelist"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Generatorni")
+
+    def test_human_detection_admin_toggle_changes_periodic_task_state(self):
+        periodic_task = PeriodicTask.objects.get(name=FAKE_HUMAN_DETECTION_TASK_NAME)
+        initial_state = periodic_task.enabled
+
+        response = self.client.get(
+            reverse("admin:cameras_humandetectionevent_toggle_generator"),
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        periodic_task.refresh_from_db()
+        self.assertEqual(periodic_task.enabled, (not initial_state))

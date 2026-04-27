@@ -28,7 +28,7 @@ from apps.common.api.v1.GuinDashboard.services import (
     normalize_language_code,
     serialize_reference,
 )
-from apps.employes.permissions import IsMintaqaDashboardUser
+from apps.employes.permissions import IsMintaqaAdminOrObjectUser, IsMintaqaDashboardUser
 
 
 class MintaqaCommonDashboardBaseAPIView(generics.GenericAPIView):
@@ -202,6 +202,7 @@ class MintaqaObjectTypeRetrieveAPIView(
 
 
 class MintaqaObjectListAPIView(MintaqaCommonDashboardBaseAPIView, generics.ListAPIView):
+    permission_classes: ClassVar = [IsAuthenticated, IsMintaqaAdminOrObjectUser]
     serializer_class = CommonReferenceSerializer
 
     @swagger_auto_schema(

@@ -6,9 +6,11 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django_celery_beat.models import IntervalSchedule, PeriodicTask
 
 from .models import CameraDevice, HumanDetectionEvent
 
+FAKE_HUMAN_DETECTION_TASK_NAME = "Cameras: generate fake human detection events"
 FAKE_CAMERA_IPS = (
     "192.168.88.230",
     "192.168.88.231",
@@ -23,6 +25,39 @@ FAKE_CAMERA_IPS = (
 
 def _random_delay_seconds() -> int:
     return random.randint(5, 15)
+
+
+def get_or_create_fake_detection_periodic_task():
+    interval, _created = IntervalSchedule.objects.get_or_create(
+        every=5,
+        period=IntervalSchedule.SECONDS,
+    )
+    task, _created = PeriodicTask.objects.get_or_create(
+        name=FAKE_HUMAN_DETECTION_TASK_NAME,
+        defaults={
+            "task": "apps.cameras.tasks.generate_fake_human_detection_event_task",
+            "interval": interval,
+            "enabled": True,
+            "kwargs": "{}",
+            "description": "Generate temporary fake motion events for mobile notifications.",
+        },
+    )
+    if task.interval_id != interval.id:
+        task.interval = interval
+        task.save(update_fields=["interval"])
+    return task
+
+
+def is_fake_detection_generator_enabled() -> bool:
+    return get_or_create_fake_detection_periodic_task().enabled
+
+
+def set_fake_detection_generator_enabled(enabled: bool):
+    task = get_or_create_fake_detection_periodic_task()
+    if task.enabled != enabled:
+        task.enabled = enabled
+        task.save(update_fields=["enabled"])
+    return task
 
 
 def build_next_simulated_event_at(*, now=None):

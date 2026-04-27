@@ -74,6 +74,15 @@ class IsGuinOrSuperAdmin(BasePermission):
         return request.user.role in {"GUIN", "SUPERADMIN"}
 
 
+class IsMintaqaAdminOrObjectUser(BasePermission):
+    message = "Sizda bu amal uchun yetarli ruxsat yo'q."
+
+    def has_permission(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return False
+        return request.user.role in {"MINTAQA_ADMIN", "INSPEKTOR"}
+
+
 #     SUPERADMIN = 'SUPERADMIN', 'Super Admin'
 #     GUIN = 'GUIN', 'Guin'
 #     MINTAQA_ADMIN = 'MINTAQA_ADMIN', 'Mintaqa Admin'

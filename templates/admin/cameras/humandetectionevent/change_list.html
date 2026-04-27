@@ -1,0 +1,14 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools-items %}
+  <li>
+    <a href="{{ generator_toggle_url }}" class="{% if generator_enabled %}deletelink{% else %}addlink{% endif %}">
+      {% if generator_enabled %}
+        Generatorni to'xtatish
+      {% else %}
+        Generatorni yoqish
+      {% endif %}
+    </a>
+  </li>
+  {{ block.super }}
+{% endblock %}
