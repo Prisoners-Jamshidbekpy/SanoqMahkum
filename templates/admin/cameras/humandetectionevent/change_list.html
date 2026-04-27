@@ -2,9 +2,14 @@
 
 {% block object-tools-items %}
   <li>
+    <span class="historylink" style="cursor:default;">
+      Generator: {{ generator_status_label }}
+    </span>
+  </li>
+  <li>
     <a href="{{ generator_toggle_url }}" class="{% if generator_enabled %}deletelink{% else %}addlink{% endif %}">
       {% if generator_enabled %}
-        GT
+        Generatorni to'xtatish
       {% else %}
         Generatorni yoqish
       {% endif %}
