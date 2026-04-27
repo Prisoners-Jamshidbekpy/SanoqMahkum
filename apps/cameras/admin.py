@@ -35,7 +35,7 @@ class HumanDetectionEventAdmin(admin.ModelAdmin):
         "is_simulated",
         "is_read",
         "notified_at",
-        "generator_state",
+        # "generator_state",
     )
     list_filter = ("event_type", "is_simulated", "is_read")
     search_fields = ("name", "description", "camera_device__name", "camera_device__ipv4_address")
