@@ -33,6 +33,7 @@ urlpatterns += i18n_patterns(
     # API endpoints v1
     path("api/v1/attendance/", include("apps.attendance.urls")),
     path("api/v1/attendance-camera/", include("apps.attendance_camera.urls")),
+    path("api/v1/cameras/", include("apps.cameras.urls")),
     path("api/v1/common/", include("apps.common.urls")),
     path("api/v1/employes/", include("apps.employes.urls")),
     path("api/v1/prisoners/", include("apps.prisoners.urls")),
