@@ -98,7 +98,7 @@ def resolve_camera_stream_url(*, device: CameraDevice, client_id: str) -> str:
     if not LIVE_CAMERA_SERVICE_URL:
         raise LiveCameraServiceError("LIVE_CAMERA_SERVICE_URL sozlanmagan.")
 
-    payload = {
+    params = {
         "camera_ip": device.ipv4_address,
         "client_id": client_id,
     }
@@ -107,9 +107,9 @@ def resolve_camera_stream_url(*, device: CameraDevice, client_id: str) -> str:
         headers["Authorization"] = f"Bearer {LIVE_CAMERA_SERVICE_TOKEN}"
 
     try:
-        response = requests.post(
+        response = requests.get(
             LIVE_CAMERA_SERVICE_URL,
-            json=payload,
+            params=params,
             headers=headers,
             timeout=LIVE_CAMERA_SERVICE_TIMEOUT,
         )

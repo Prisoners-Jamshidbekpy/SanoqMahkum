@@ -152,12 +152,12 @@ class LiveCameraAPITests(APITestCase):
     @patch(
         "apps.live_camera.services.LIVE_CAMERA_SERVICE_URL", "http://stream-service.example/resolve"
     )
-    @patch("apps.live_camera.services.requests.post")
-    def test_stream_url_endpoint_returns_service_url(self, mocked_post):
+    @patch("apps.live_camera.services.requests.get")
+    def test_stream_url_endpoint_returns_service_url(self, mocked_get):
         mocked_response = Mock()
         mocked_response.raise_for_status.return_value = None
         mocked_response.json.return_value = {"url": "webrtc://camera-stream"}
-        mocked_post.return_value = mocked_response
+        mocked_get.return_value = mocked_response
 
         self.client.force_authenticate(self.inspektor)
         response = self.client.get(
@@ -167,9 +167,9 @@ class LiveCameraAPITests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["client_id"], str(self.inspektor.id))
         self.assertEqual(response.json()["live_url"], "webrtc://camera-stream")
-        mocked_post.assert_called_once()
+        mocked_get.assert_called_once()
         self.assertEqual(
-            mocked_post.call_args.kwargs["json"],
+            mocked_get.call_args.kwargs["params"],
             {
                 "camera_ip": self.camera_one.ipv4_address,
                 "client_id": str(self.inspektor.id),
