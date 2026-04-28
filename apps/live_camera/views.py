@@ -1,6 +1,8 @@
 from typing import ClassVar
 
 from django.shortcuts import get_object_or_404
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -21,6 +23,42 @@ from .services import (
     resolve_camera_stream_url,
     serialize_camera,
     stop_camera_stream,
+)
+
+CLIENT_ID_QUERY_PARAMETER = openapi.Parameter(
+    "client_id",
+    openapi.IN_QUERY,
+    description="Frontend yoki mobil sessiya ID si. Stream ochish uchun majburiy.",
+    type=openapi.TYPE_STRING,
+    required=True,
+)
+
+STOP_STREAM_REQUEST_SCHEMA = openapi.Schema(
+    type=openapi.TYPE_OBJECT,
+    required=["client_id"],
+    properties={
+        "client_id": openapi.Schema(
+            type=openapi.TYPE_STRING,
+            description="To'xtatiladigan stream sessiya ID si.",
+        ),
+    },
+)
+
+STREAM_URL_RESPONSE_SCHEMA = openapi.Schema(
+    type=openapi.TYPE_OBJECT,
+    properties={
+        "camera": openapi.Schema(type=openapi.TYPE_OBJECT),
+        "client_id": openapi.Schema(type=openapi.TYPE_STRING),
+        "live_url": openapi.Schema(type=openapi.TYPE_STRING),
+    },
+)
+
+STOP_STREAM_RESPONSE_SCHEMA = openapi.Schema(
+    type=openapi.TYPE_OBJECT,
+    properties={
+        "client_id": openapi.Schema(type=openapi.TYPE_STRING),
+        "service_response": openapi.Schema(type=openapi.TYPE_OBJECT),
+    },
 )
 
 
@@ -71,6 +109,16 @@ class GuinCameraListAPIView(BaseScopedCameraListAPIView):
 class CameraLiveURLAPIView(APIView):
     permission_classes: ClassVar = [IsAuthenticated]
 
+    @swagger_auto_schema(
+        operation_summary="Kamera live stream URL olish",
+        operation_description=(
+            "Tanlangan kamera uchun tashqi live servisdan stream URL olib qaytaradi. "
+            "`client_id` query param majburiy."
+        ),
+        manual_parameters=[CLIENT_ID_QUERY_PARAMETER],
+        responses={200: STREAM_URL_RESPONSE_SCHEMA},
+        tags=["Live Camera"],
+    )
     def get(self, request, *args, **kwargs):
         client_id = str(request.query_params.get("client_id", "")).strip()
         if not client_id:
@@ -105,6 +153,16 @@ class CameraLiveURLAPIView(APIView):
 class StopCameraStreamAPIView(APIView):
     permission_classes: ClassVar = [IsAuthenticated]
 
+    @swagger_auto_schema(
+        operation_summary="Kamera stream sessiyasini to'xtatish",
+        operation_description=(
+            "Frontend stop bosganda yuboriladigan endpoint. "
+            "`client_id` ni olib `LIVE_STOP_CAMERA_SERVICE_URL` ga uzatadi."
+        ),
+        request_body=STOP_STREAM_REQUEST_SCHEMA,
+        responses={200: STOP_STREAM_RESPONSE_SCHEMA},
+        tags=["Live Camera"],
+    )
     def post(self, request, *args, **kwargs):
         client_id = str(request.data.get("client_id", "")).strip()
         if not client_id:
