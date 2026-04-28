@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
-from apps.prisoners.models import ObjectTypePrisonerStatus, PrisonerStatus
+from apps.prisoners.models import ObjectTypePrisonerStatus, Prisoner, PrisonerStatus
 
 from .models import Colony, Object, ObjectType, Province, Region
 
@@ -49,6 +49,22 @@ class ObjectTypePrisonerStatusInline(admin.TabularInline):
     verbose_name = _("Bog'liq mahkum statusi")
     verbose_name_plural = _("Bog'liq mahkum statuslari")
     autocomplete_fields = ("prisoner_status",)
+
+
+class PrisonerInline(admin.TabularInline):
+    """
+    PrisonerStatus sahifasida — shu statusga ega mahkumlarni ko'rsatadi.
+    """
+    model = Prisoner
+    extra = 0                          # bo'sh qator kerak emas — faqat mavjudlarni ko'rish
+    can_delete = False                 # bu yerdan o'chirmaslik uchun
+    show_change_link = True            # mahkum sahifasiga o'tish uchun havola
+    verbose_name = _("Mahkum")
+    verbose_name_plural = _("Bu statusdagi mahkumlar")
+
+    # Faqat ma'lumotli ustunlar — inline'ni yengil saqlash uchun
+    fields = ("full_name", "colony", "danger_level", "date_of_sentencing")
+    readonly_fields = ("full_name", "colony", "danger_level", "date_of_sentencing")
 
 
 # ═══════════════════════════════════════════════════════
@@ -183,9 +199,9 @@ class PrisonerStatusObjectTypeInline(admin.TabularInline):
 
 @admin.register(PrisonerStatus)
 class PrisonerStatusAdmin(admin.ModelAdmin):
-    list_display = ("name", "get_object_types", "additional_info_short")
+    list_display = ("name", "get_object_types", "get_prisoners_count", "additional_info_short")
     search_fields = ("name",)  # autocomplete uchun SHART
-    inlines = (PrisonerStatusObjectTypeInline,)
+    inlines = (PrisonerStatusObjectTypeInline, PrisonerInline)
 
     @admin.display(description=_("Bog'liq obyekt turlari"))
     def get_object_types(self, obj):
@@ -199,6 +215,13 @@ class PrisonerStatusAdmin(admin.ModelAdmin):
             for name in names
         )
         return format_html(badges)
+    
+    @admin.display(description=_("Mahkumlar soni"))
+    def get_prisoners_count(self, obj):
+        count = obj.prisoner_set.count()
+        return format_html(
+            '<span style="font-weight:600;color:#D85A30">{}</span>', count
+        )
 
     @admin.display(description=_("Qo'shimcha ma'lumot"))
     def additional_info_short(self, obj):
