@@ -161,36 +161,26 @@ class LiveCameraAPITests(APITestCase):
 
         self.client.force_authenticate(self.inspektor)
         response = self.client.get(
-            f"/uz/api/v1/live-camera/cameras/{self.camera_one.id}/stream-url/?client_id=test-client-1"
+            f"/uz/api/v1/live-camera/cameras/{self.camera_one.id}/stream-url/"
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["client_id"], "test-client-1")
+        self.assertEqual(response.json()["client_id"], str(self.inspektor.id))
         self.assertEqual(response.json()["live_url"], "webrtc://camera-stream")
         mocked_post.assert_called_once()
         self.assertEqual(
             mocked_post.call_args.kwargs["json"],
             {
                 "camera_ip": self.camera_one.ipv4_address,
-                "client_id": "test-client-1",
+                "client_id": str(self.inspektor.id),
             },
         )
-
-    def test_stream_url_endpoint_requires_client_id(self):
-        self.client.force_authenticate(self.inspektor)
-
-        response = self.client.get(
-            f"/uz/api/v1/live-camera/cameras/{self.camera_one.id}/stream-url/"
-        )
-
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("client_id", response.json())
 
     def test_stream_url_endpoint_rejects_foreign_camera(self):
         self.client.force_authenticate(self.inspektor)
 
         response = self.client.get(
-            f"/uz/api/v1/live-camera/cameras/{self.camera_other.id}/stream-url/?client_id=test-client-1"
+            f"/uz/api/v1/live-camera/cameras/{self.camera_other.id}/stream-url/"
         )
 
         self.assertEqual(response.status_code, 403)
@@ -207,26 +197,14 @@ class LiveCameraAPITests(APITestCase):
         mocked_post.return_value = mocked_response
 
         self.client.force_authenticate(self.inspektor)
-        response = self.client.post(
-            "/uz/api/v1/live-camera/stop-stream/",
-            {"client_id": "test-client-1"},
-            format="json",
-        )
+        response = self.client.post("/uz/api/v1/live-camera/stop-stream/", {}, format="json")
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["client_id"], "test-client-1")
+        self.assertEqual(response.json()["client_id"], str(self.inspektor.id))
         self.assertEqual(response.json()["service_response"], {"success": True})
         self.assertEqual(
             mocked_post.call_args.kwargs["json"],
             {
-                "client_id": "test-client-1",
+                "client_id": str(self.inspektor.id),
             },
         )
-
-    def test_stop_stream_endpoint_requires_client_id(self):
-        self.client.force_authenticate(self.inspektor)
-
-        response = self.client.post("/uz/api/v1/live-camera/stop-stream/", {}, format="json")
-
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("client_id", response.json())
