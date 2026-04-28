@@ -58,6 +58,7 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "colony",
         "place_object",
         "status",
+        "gender",
         "danger_level",
         "escape_attempts",
         "date_of_sentencing",
@@ -66,7 +67,7 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "created_at",
     )
     list_display_links = ('id', 'full_name')
-    list_editable = ('status',)
+    list_editable = ('status', 'gender')
     list_filter = (
         "active_prisoner",
         "danger_level",
