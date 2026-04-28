@@ -4,7 +4,6 @@ import json
 import mimetypes
 import os
 import time
-from datetime import datetime, timedelta
 from pathlib import Path
 from typing import ClassVar
 from xml.etree import ElementTree as ET
@@ -17,6 +16,10 @@ from requests.auth import HTTPDigestAuth
 
 USER_INFO_ENDPOINT = "/ISAPI/AccessControl/UserInfo/Record?format=json"
 FACE_DATA_ENDPOINT = "/ISAPI/Intelligent/FDLib/FaceDataRecord?format=json"
+ACCESS_PERMISSION_ENDPOINTS = (
+    "/ISAPI/AccessControl/UserRightPlan/Record?format=json",
+    "/ISAPI/AccessControl/RightPlan/Template?format=json",
+)
 
 
 def env(name: str, default: str | None = None) -> str | None:
@@ -80,14 +83,24 @@ class Command(BaseCommand):
         parser.add_argument("--https", action="store_true", default=env("HIK_HTTPS", "0") == "1")
         parser.add_argument("--fdid", default=env("HIK_FDID", "1"))
         parser.add_argument(
+            "--door-right",
+            default=env("HIK_DOOR_RIGHT", "1"),
+            help="Door right value for access permission. Defaults to 1.",
+        )
+        parser.add_argument(
+            "--plan-template-no",
+            default=env("HIK_PLAN_TEMPLATE_NO", "1"),
+            help="Plan template number for access permission. Defaults to 1.",
+        )
+        parser.add_argument(
             "--begin-time",
-            default=env("HIK_BEGIN_TIME", datetime.now().strftime("%Y-%m-%dT00:00:00")),
+            default=env("HIK_BEGIN_TIME", "2000-01-01T00:00:00"),
         )
         parser.add_argument(
             "--end-time",
             default=env(
                 "HIK_END_TIME",
-                (datetime.now() + timedelta(days=3650)).strftime("%Y-%m-%dT23:59:59"),
+                "2037-12-31T23:59:59",
             ),
         )
         parser.add_argument(
@@ -167,8 +180,17 @@ class Command(BaseCommand):
                 employee_no=payload["employee_no"],
                 name=payload["name"],
                 gender=payload["gender"],
+                door_right=str(options["door_right"]),
+                plan_template_no=str(options["plan_template_no"]),
                 begin_time=options["begin_time"],
                 end_time=options["end_time"],
+            )
+            self._assign_access(
+                session=session,
+                base_url=base_url,
+                employee_no=payload["employee_no"],
+                door_right=str(options["door_right"]),
+                plan_template_no=str(options["plan_template_no"]),
             )
             users_sent += 1
 
@@ -418,6 +440,28 @@ class Command(BaseCommand):
         response.raise_for_status()
         return response
 
+    def _response_looks_successful(self, response) -> bool:
+        if not response.ok:
+            return False
+
+        response_text = response.text.lower()
+        if "error" in response_text or "failed" in response_text:
+            return False
+
+        try:
+            payload = response.json()
+        except ValueError:
+            return True
+
+        status_code = str(payload.get("statusCode", "")).strip()
+        sub_status_code = str(payload.get("subStatusCode", "")).strip().lower()
+        status_string = str(payload.get("statusString", "")).strip().lower()
+        return (
+            status_code in {"", "0", "1"}
+            and sub_status_code in {"", "ok", "success"}
+            and status_string in {"", "ok", "success"}
+        )
+
     def _add_person(
         self,
         session,
@@ -425,6 +469,8 @@ class Command(BaseCommand):
         employee_no: str,
         name: str,
         gender: str,
+        door_right: str,
+        plan_template_no: str,
         begin_time: str,
         end_time: str,
     ) -> None:
@@ -433,6 +479,13 @@ class Command(BaseCommand):
                 "employeeNo": employee_no,
                 "name": name,
                 "userType": "normal",
+                "doorRight": door_right,
+                "RightPlan": [
+                    {
+                        "doorNo": int(door_right),
+                        "planTemplateNo": plan_template_no,
+                    }
+                ],
                 "gender": gender,
                 "localUIRight": False,
                 "userVerifyMode": "",
@@ -445,6 +498,47 @@ class Command(BaseCommand):
             }
         }
         self._request_json(session, "POST", f"{base_url}{USER_INFO_ENDPOINT}", payload)
+
+    def _assign_access(
+        self,
+        session,
+        base_url: str,
+        employee_no: str,
+        door_right: str,
+        plan_template_no: str,
+    ) -> None:
+        payload = {
+            "UserRightPlan": {
+                "employeeNo": employee_no,
+                "doorRight": door_right,
+                "planTemplateNo": plan_template_no,
+            }
+        }
+        errors = []
+        for endpoint in ACCESS_PERMISSION_ENDPOINTS:
+            response = session.post(
+                f"{base_url}{endpoint}",
+                json=payload,
+                timeout=200,
+                verify=False,
+            )
+            self.stdout.write(f"POST {base_url}{endpoint}")
+            self.stdout.write(f"ACCESS status: {response.status_code}")
+            self.stdout.write(f"ACCESS response: {response.text}")
+
+            if self._response_looks_successful(response):
+                return
+
+            errors.append(f"{endpoint} -> {response.status_code}")
+
+        self.stdout.write(
+            self.style.WARNING(
+                "Access permission endpointlari ishlamadi, lekin import davom etdi. "
+                "Device alohida access endpointni qo'llamayapti bo'lishi mumkin. "
+                "Sinab ko'rilgan endpointlar: " + ", ".join(errors)
+            )
+        )
+        return
 
     def _upload_face_by_file(
         self,
