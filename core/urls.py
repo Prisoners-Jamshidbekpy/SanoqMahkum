@@ -37,6 +37,7 @@ urlpatterns += i18n_patterns(
     path("api/v1/common/", include("apps.common.urls")),
     path("api/v1/employes/", include("apps.employes.urls")),
     path("api/v1/inspektor/", include("apps.inspektor.urls")),
+    path("api/v1/live-camera/", include("apps.live_camera.urls")),
     path("api/v1/prisoners/", include("apps.prisoners.urls")),
 )
 

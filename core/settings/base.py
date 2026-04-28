@@ -106,6 +106,7 @@ PROJECT_APPS = [
     "apps.attendance_camera",
     "apps.cameras",
     "apps.inspektor",
+    "apps.live_camera",
 ]
 
 INSTALLED_APPS = DEFAULT_APPS + MODULE_APPS + PROJECT_APPS
