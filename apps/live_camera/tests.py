@@ -150,15 +150,9 @@ class LiveCameraAPITests(APITestCase):
         self.assertIn(self.camera_other.id, ids)
 
     @patch(
-        "apps.live_camera.services.LIVE_CAMERA_SERVICE_URL", "http://stream-service.example/resolve"
+        "apps.live_camera.services.LIVE_CAMERA_SERVICE_URL", "https://camera.e-sanoq.uz/camera/live"
     )
-    @patch("apps.live_camera.services.requests.get")
-    def test_stream_url_endpoint_returns_service_url(self, mocked_get):
-        mocked_response = Mock()
-        mocked_response.raise_for_status.return_value = None
-        mocked_response.json.return_value = {"url": "webrtc://camera-stream"}
-        mocked_get.return_value = mocked_response
-
+    def test_stream_url_endpoint_returns_service_url(self):
         self.client.force_authenticate(self.inspektor)
         response = self.client.get(
             f"/uz/api/v1/live-camera/cameras/{self.camera_one.id}/stream-url/"
@@ -166,14 +160,9 @@ class LiveCameraAPITests(APITestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["client_id"], str(self.inspektor.id))
-        self.assertEqual(response.json()["live_url"], "webrtc://camera-stream")
-        mocked_get.assert_called_once()
         self.assertEqual(
-            mocked_get.call_args.kwargs["params"],
-            {
-                "camera_ip": self.camera_one.ipv4_address,
-                "client_id": str(self.inspektor.id),
-            },
+            response.json()["live_url"],
+            f"https://camera.e-sanoq.uz/camera/live?camera_ip={self.camera_one.ipv4_address}&client_id={self.inspektor.id}",
         )
 
     def test_stream_url_endpoint_rejects_foreign_camera(self):

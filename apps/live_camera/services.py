@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from urllib.parse import urlencode
 
 import requests
 from django.urls import reverse
@@ -98,34 +99,14 @@ def resolve_camera_stream_url(*, device: CameraDevice, client_id: str) -> str:
     if not LIVE_CAMERA_SERVICE_URL:
         raise LiveCameraServiceError("LIVE_CAMERA_SERVICE_URL sozlanmagan.")
 
-    params = {
-        "camera_ip": device.ipv4_address,
-        "client_id": client_id,
-    }
-    headers = {"Accept": "application/json"}
-    if LIVE_CAMERA_SERVICE_TOKEN:
-        headers["Authorization"] = f"Bearer {LIVE_CAMERA_SERVICE_TOKEN}"
-
-    try:
-        response = requests.get(
-            LIVE_CAMERA_SERVICE_URL,
-            params=params,
-            headers=headers,
-            timeout=LIVE_CAMERA_SERVICE_TIMEOUT,
-        )
-        response.raise_for_status()
-    except requests.RequestException as exc:
-        raise LiveCameraServiceError(f"Live camera service xatosi: {exc}") from exc
-
-    try:
-        response_payload = response.json()
-    except ValueError as exc:
-        raise LiveCameraServiceError("Live camera service JSON qaytarmadi.") from exc
-
-    live_url = _extract_live_url(response_payload)
-    if not live_url:
-        raise LiveCameraServiceError("Live camera service response ichida URL topilmadi.")
-    return live_url
+    query_string = urlencode(
+        {
+            "camera_ip": device.ipv4_address,
+            "client_id": client_id,
+        }
+    )
+    separator = "&" if "?" in LIVE_CAMERA_SERVICE_URL else "?"
+    return f"{LIVE_CAMERA_SERVICE_URL}{separator}{query_string}"
 
 
 def stop_camera_stream(*, client_id: str) -> dict:
