@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import random
 from datetime import timedelta
+from xml.etree import ElementTree as ET
 
+from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
 from django_celery_beat.models import IntervalSchedule, PeriodicTask
 
@@ -23,8 +26,129 @@ FAKE_CAMERA_IPS = (
 )
 
 
+class CameraEventParseError(ValueError):
+    pass
+
+
 def _random_delay_seconds() -> int:
     return random.randint(5, 15)
+
+
+def _strip_xml_namespaces(element):
+    for child in element.iter():
+        if "}" in child.tag:
+            child.tag = child.tag.split("}", 1)[1]
+    return element
+
+
+def _read_xml_payload(xml_source) -> str:
+    if xml_source is None:
+        raise CameraEventParseError("XML payload topilmadi.")
+
+    if hasattr(xml_source, "read"):
+        raw_value = xml_source.read()
+        if hasattr(xml_source, "seek"):
+            xml_source.seek(0)
+    else:
+        raw_value = xml_source
+
+    if isinstance(raw_value, bytes):
+        return raw_value.decode("utf-8", errors="ignore")
+    return str(raw_value)
+
+
+def _parse_event_timestamp(value):
+    if not value:
+        return timezone.now()
+
+    parsed = parse_datetime(value)
+    if parsed is None:
+        return timezone.now()
+    if timezone.is_naive(parsed):
+        return timezone.make_aware(parsed, timezone.get_current_timezone())
+    return parsed
+
+
+def parse_human_detection_event(xml_source):
+    xml_payload = _read_xml_payload(xml_source).strip()
+    if not xml_payload:
+        raise CameraEventParseError("XML payload bo'sh.")
+
+    try:
+        root = ET.fromstring(xml_payload)
+    except ET.ParseError as exc:
+        raise CameraEventParseError("XML payload o'qib bo'lmadi.") from exc
+
+    root = _strip_xml_namespaces(root)
+
+    event_type = (root.findtext("eventType") or "").strip()
+    event_state = (root.findtext("eventState") or "").strip()
+    detection_target = (root.findtext(".//detectionTarget") or "").strip().lower()
+
+    if event_type != "fielddetection":
+        raise CameraEventParseError("Qo'llab-quvvatlanmagan event turi.")
+    if event_state and event_state != "active":
+        raise CameraEventParseError("Event active holatda emas.")
+    if detection_target and detection_target != "human":
+        raise CameraEventParseError("Event target human emas.")
+
+    return {
+        "ip_address": (root.findtext("ipAddress") or "").strip() or None,
+        "mac_address": (root.findtext("macAddress") or "").strip() or None,
+        "channel_id": int((root.findtext("channelID") or "1").strip() or "1"),
+        "timestamp": _parse_event_timestamp((root.findtext("dateTime") or "").strip()),
+        "event_type": event_type,
+        "event_state": event_state or None,
+        "detection_target": detection_target or None,
+        "channel_name": (root.findtext("channelName") or "").strip() or None,
+        "raw_xml": xml_payload,
+    }
+
+
+def resolve_camera_device(*, ip_address=None, mac_address=None):
+    if mac_address:
+        camera = CameraDevice.objects.filter(mac_address__iexact=mac_address).first()
+        if camera:
+            return camera
+
+    if ip_address:
+        return CameraDevice.objects.filter(ipv4_address=ip_address).first()
+    return None
+
+
+def create_real_human_detection_event(*, xml_source, image_file=None):
+    parsed_event = parse_human_detection_event(xml_source)
+    camera = resolve_camera_device(
+        ip_address=parsed_event["ip_address"],
+        mac_address=parsed_event["mac_address"],
+    )
+
+    camera_label = (
+        camera.name
+        if camera is not None
+        else parsed_event["channel_name"] or parsed_event["ip_address"] or _("Noma'lum kamera")
+    )
+    description = _("%(camera)s kamerasi odam aniqladi.") % {"camera": camera_label}
+
+    event = HumanDetectionEvent.objects.create(
+        name=_("Odam aniqlandi"),
+        description=description,
+        camera_device=camera,
+        timestamp=parsed_event["timestamp"],
+        event_type="human",
+        is_simulated=False,
+    )
+
+    if image_file:
+        image_content = image_file.read()
+        if hasattr(image_file, "seek"):
+            image_file.seek(0)
+        if image_content:
+            image_name = getattr(image_file, "name", "") or f"camera-{event.id}.jpg"
+            event.image.save(image_name, ContentFile(image_content), save=False)
+            event.save(update_fields=["image", "updated_at"])
+
+    return event
 
 
 def get_or_create_fake_detection_periodic_task():
@@ -124,12 +248,11 @@ def generate_fake_human_detection_event(*, now=None):
     return event
 
 
-def get_unread_detection_events(*, limit=20):
-    return (
-        HumanDetectionEvent.objects.select_related("camera_device")
-        .filter(is_read=False)
-        .order_by("-timestamp", "-id")[:limit]
-    )
+def get_unread_detection_events(*, limit=20, is_simulated=None):
+    queryset = HumanDetectionEvent.objects.select_related("camera_device").filter(is_read=False)
+    if is_simulated is not None:
+        queryset = queryset.filter(is_simulated=is_simulated)
+    return queryset.order_by("-timestamp", "-id")[:limit]
 
 
 @transaction.atomic

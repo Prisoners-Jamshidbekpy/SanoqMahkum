@@ -1,10 +1,14 @@
 from datetime import timedelta
+from io import BytesIO
+from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from django_celery_beat.models import PeriodicTask
+from PIL import Image
 
 from .models import CameraDevice, HumanDetectionEvent
 from .services import (
@@ -65,6 +69,134 @@ class CameraNotificationAPITests(TestCase):
         self.assertTrue(event.is_read)
         self.assertIsNotNone(event.notified_at)
 
+    def test_unread_events_endpoint_returns_only_simulated_events(self):
+        camera = CameraDevice.objects.create(
+            name="Kamera API",
+            ipv4_address="192.168.100.11",
+            port=80,
+        )
+        HumanDetectionEvent.objects.create(
+            camera_device=camera,
+            name="Fake event",
+            event_type="motion",
+            is_simulated=True,
+        )
+        HumanDetectionEvent.objects.create(
+            camera_device=camera,
+            name="Real event",
+            event_type="human",
+            is_simulated=False,
+        )
+
+        response = self.client.get(reverse("camera-human-detection-unread"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["count"], 1)
+        self.assertEqual(response.json()["items"][0]["name"], "Fake event")
+
+    def test_real_unread_events_endpoint_returns_only_real_events(self):
+        camera = CameraDevice.objects.create(
+            name="Kamera API",
+            ipv4_address="192.168.100.12",
+            port=80,
+        )
+        HumanDetectionEvent.objects.create(
+            camera_device=camera,
+            name="Fake event",
+            event_type="motion",
+            is_simulated=True,
+        )
+        real_event = HumanDetectionEvent.objects.create(
+            camera_device=camera,
+            name="Real event",
+            event_type="human",
+            is_simulated=False,
+        )
+
+        response = self.client.get(reverse("camera-human-detection-real-unread"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["count"], 1)
+        self.assertEqual(response.json()["items"][0]["id"], real_event.id)
+        real_event.refresh_from_db()
+        self.assertTrue(real_event.is_read)
+
+
+class CameraWebhookAPITests(TestCase):
+    def _build_test_image(self, filename="intrusion.jpg"):
+        buffer = BytesIO()
+        Image.new("RGB", (2, 2), color="white").save(buffer, format="JPEG")
+        return SimpleUploadedFile(filename, buffer.getvalue(), content_type="image/jpeg")
+
+    def test_camera_event_webhook_creates_real_event(self):
+        with TemporaryDirectory() as temp_dir:
+            camera = CameraDevice.objects.create(
+                name="Real kamera",
+                ipv4_address="10.20.30.40",
+                mac_address="aa:bb:cc:dd:ee:ff",
+                port=80,
+                is_simulated=False,
+            )
+            xml_payload = """
+            <EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+                <ipAddress>10.20.30.40</ipAddress>
+                <portNo>443</portNo>
+                <protocol>HTTPS</protocol>
+                <macAddress>aa:bb:cc:dd:ee:ff</macAddress>
+                <channelID>1</channelID>
+                <dateTime>2026-04-29T10:18:01+08:00</dateTime>
+                <eventType>fielddetection</eventType>
+                <eventState>active</eventState>
+                <DetectionRegionList>
+                    <DetectionRegionEntry>
+                        <detectionTarget>human</detectionTarget>
+                    </DetectionRegionEntry>
+                </DetectionRegionList>
+                <channelName>Camera 01</channelName>
+            </EventNotificationAlert>
+            """.strip()
+
+            with self.settings(MEDIA_ROOT=temp_dir):
+                response = self.client.post(
+                    reverse("camera-event-webhook"),
+                    data={
+                        "fielddetection": xml_payload,
+                        "intrusionImage": self._build_test_image(),
+                    },
+                )
+
+            self.assertEqual(response.status_code, 201)
+            event = HumanDetectionEvent.objects.get()
+            self.assertEqual(event.camera_device, camera)
+            self.assertFalse(event.is_simulated)
+            self.assertEqual(event.event_type, "human")
+            self.assertTrue(bool(event.image))
+
+    def test_camera_event_webhook_rejects_non_human_event(self):
+        xml_payload = """
+        <EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+            <ipAddress>192.168.88.230</ipAddress>
+            <macAddress>50:e5:38:d8:b5:b2</macAddress>
+            <channelID>1</channelID>
+            <dateTime>2026-04-29T10:18:01+08:00</dateTime>
+            <eventType>fielddetection</eventType>
+            <eventState>active</eventState>
+            <DetectionRegionList>
+                <DetectionRegionEntry>
+                    <detectionTarget>vehicle</detectionTarget>
+                </DetectionRegionEntry>
+            </DetectionRegionList>
+        </EventNotificationAlert>
+        """.strip()
+
+        response = self.client.post(
+            reverse("camera-event-webhook"),
+            data={"fielddetection": xml_payload},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(HumanDetectionEvent.objects.count(), 0)
+
 
 class CameraAdminToggleTests(TestCase):
     def setUp(self):
@@ -79,7 +211,7 @@ class CameraAdminToggleTests(TestCase):
         response = self.client.get(reverse("admin:cameras_humandetectionevent_changelist"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Generatorni")
+        self.assertContains(response, "toggle-generator")
 
     def test_human_detection_admin_toggle_changes_periodic_task_state(self):
         periodic_task = PeriodicTask.objects.get(name=FAKE_HUMAN_DETECTION_TASK_NAME)
