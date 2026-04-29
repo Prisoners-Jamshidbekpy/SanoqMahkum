@@ -16,7 +16,7 @@ urlpatterns = [
         name="camera-human-detection-unread",
     ),
     path(
-        "human-detection-events/unread/",
+        "human-detection-events/real/unread/",
         RealHumanDetectionNotificationAPIView.as_view(),
         name="camera-human-detection-real-unread",
     ),

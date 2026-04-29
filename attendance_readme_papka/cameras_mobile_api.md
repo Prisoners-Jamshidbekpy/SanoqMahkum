@@ -123,6 +123,82 @@ Har bir event ichida:
 - `camera.ipv4_address` -> kamera IP si
 - `image_url` -> rasm bo'lsa URL, bo'lmasa `null`
 
+## 3. Mobil uchun haqiqiy kamera eventlari
+
+```text
+GET /api/v1/cameras/human-detection-events/real/unread/
+```
+
+Bu endpoint kamera webhook orqali kelgan haqiqiy `human` eventlarni qaytaradi.
+
+Bu yerda:
+
+- faqat `is_simulated = false` bo'lgan eventlar keladi
+- odatda kamera `fielddetection + human` yuborgan yozuvlar bo'ladi
+- agar kamera rasm yuborgan bo'lsa, `image_url` ham qaytadi
+
+Default holatda endpoint qaytargan eventlarni o'qilgan deb belgilaydi.
+
+### Query param
+
+#### `mark_read`
+
+`mark_read=0` bo'lsa:
+
+- eventlar qaytadi
+- lekin `is_read=true` qilinmaydi
+
+Misol:
+
+```text
+GET /uz/api/v1/cameras/human-detection-events/real/unread/?mark_read=0
+```
+
+`mark_read` berilmasa:
+
+- eventlar qaytadi
+- backend ularni o'qilgan deb belgilaydi
+
+### Real unread response
+
+```json
+{
+  "count": 1,
+  "items": [
+    {
+      "id": 95,
+      "name": "Odam aniqlandi",
+      "description": "Camera 01 kamerasi odam aniqladi.",
+      "event_type": "human",
+      "timestamp": "2026-04-29T07:18:01+05:00",
+      "camera": {
+        "id": 1,
+        "name": "Kamera 1",
+        "ipv4_address": "192.168.88.230"
+      },
+      "image_url": "https://api.e-sanoq.uz/media/detection_events/example.jpg"
+    }
+  ]
+}
+```
+
+### Response fieldlar
+
+- `count` -> nechta real unread event qaytganini bildiradi
+- `items` -> eventlar ro'yxati
+
+Har bir event ichida:
+
+- `id` -> event ID
+- `name` -> event nomi, odatda `Odam aniqlandi`
+- `description` -> qisqa tavsif
+- `event_type` -> hozirgi real oqimda `human`
+- `timestamp` -> event vaqti
+- `camera.id` -> kamera ID
+- `camera.name` -> kamera nomi
+- `camera.ipv4_address` -> kamera IP si
+- `image_url` -> kamera yuborgan rasm URL si, bo'lmasa `null`
+
 ## Hozirgi event turi
 
 Hozirgi vaqtinchalik oqimda mobilga keladigan event turi:
@@ -145,8 +221,9 @@ Mobil oqimi:
 
 1. app ochilganda `GET /cameras/devices/`
 2. keyin har 5-10 sekundda `GET /cameras/human-detection-events/unread/`
-3. `count > 0` bo'lsa local notification yoki badge ko'rsatish
-4. event detailda kamera nomi, IP, vaqt va tavsifni ko'rsatish
+3. haqiqiy eventlar uchun `GET /cameras/human-detection-events/real/unread/`
+4. `count > 0` bo'lsa local notification yoki badge ko'rsatish
+5. event detailda kamera nomi, IP, vaqt, tavsif va rasmni ko'rsatish
 
 ## Qisqa contract
 
@@ -162,8 +239,20 @@ Yangi eventlar:
 GET /uz/api/v1/cameras/human-detection-events/unread/
 ```
 
+Haqiqiy kamera eventlari:
+
+```text
+GET /uz/api/v1/cameras/human-detection-events/real/unread/
+```
+
 Read qilmasdan ko'rish:
 
 ```text
 GET /uz/api/v1/cameras/human-detection-events/unread/?mark_read=0
+```
+
+Haqiqiy eventlarni read qilmasdan ko'rish:
+
+```text
+GET /uz/api/v1/cameras/human-detection-events/real/unread/?mark_read=0
 ```
