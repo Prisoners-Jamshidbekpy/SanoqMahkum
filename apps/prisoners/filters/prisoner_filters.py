@@ -18,6 +18,7 @@ class PrisonerFilter(django_filters.FilterSet):
     status = django_filters.CharFilter(method="filter_status")
     gender = django_filters.CharFilter(field_name="gender")
     danger_level = django_filters.CharFilter(field_name="danger_level")
+    smena = django_filters.CharFilter(field_name="smena")
     active_prisoner = django_filters.BooleanFilter(field_name="active_prisoner")
 
     class Meta:
@@ -32,6 +33,7 @@ class PrisonerFilter(django_filters.FilterSet):
             "status",
             "gender",
             "danger_level",
+            "smena",
             "active_prisoner",
         )
 

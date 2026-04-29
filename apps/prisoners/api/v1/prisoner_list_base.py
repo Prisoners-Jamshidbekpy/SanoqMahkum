@@ -24,6 +24,7 @@ GUIN_LIST_PARAMETERS = [
     openapi.Parameter("status", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("gender", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("danger_level", openapi.IN_QUERY, type=openapi.TYPE_STRING),
+    openapi.Parameter("smena", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("limit", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
     openapi.Parameter("offset", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
 ]
@@ -38,6 +39,7 @@ MINTAQA_LIST_PARAMETERS = [
     openapi.Parameter("status", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("gender", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("danger_level", openapi.IN_QUERY, type=openapi.TYPE_STRING),
+    openapi.Parameter("smena", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("limit", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
     openapi.Parameter("offset", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
 ]
@@ -50,6 +52,7 @@ MANZIL_KOLONIYA_LIST_PARAMETERS = [
     openapi.Parameter("status", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("gender", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("danger_level", openapi.IN_QUERY, type=openapi.TYPE_STRING),
+    openapi.Parameter("smena", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("limit", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
     openapi.Parameter("offset", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
 ]
@@ -61,6 +64,7 @@ OBJECT_LIST_PARAMETERS = [
     openapi.Parameter("status", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("gender", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("danger_level", openapi.IN_QUERY, type=openapi.TYPE_STRING),
+    openapi.Parameter("smena", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("limit", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
     openapi.Parameter("offset", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
 ]

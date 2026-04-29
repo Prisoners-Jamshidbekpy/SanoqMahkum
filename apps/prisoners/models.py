@@ -12,7 +12,7 @@ from PIL import Image
 from apps.base.models import BaseModel, BaseUser, media_upload_to
 from apps.common.models import Colony, Object, ObjectType, Province, Region
 
-from .choices import DangerLevel
+from .choices import DangerLevel, Smena
 
 # Create your models here.
 
@@ -123,6 +123,13 @@ class Prisoner(BaseUser):
         blank=True,
         verbose_name=_("FaceID uchun rasm"),
         help_text=_("FaceID uchun rasm. Yuzni aniq ko'rsatadigan sifatli rasm bo'lishi kerak."),
+    )
+
+    smena = models.CharField(
+        max_length=10,
+        choices=Smena.choices,
+        default=Smena.FIRST,
+        verbose_name=_("Smena"),
     )
 
     face_employee_no = models.CharField(

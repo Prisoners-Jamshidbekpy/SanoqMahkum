@@ -14,6 +14,9 @@ from PIL import Image
 
 from apps.attendance.models import AttendanceObject, AttendancePrisoner
 from apps.common.models import Colony, Object, ObjectType, Province, Region
+from apps.prisoners.api.v1.GUINDash.serializers import PrisonerListSerializer
+from apps.prisoners.choices import Smena
+from apps.prisoners.filters.prisoner_filters import PrisonerFilter
 from apps.prisoners.models import Prisoner, PrisonerStatus
 
 
@@ -789,3 +792,73 @@ class PrisonerAdminViewTests(TestCase):
         self.assertNotContains(response, "smart_selects")
         self.assertNotContains(response, "data-chained-url")
         self.assertNotContains(response, "DOMContentLoaded")
+
+
+class PrisonerSmenaSerializerAndFilterTests(TestCase):
+    def setUp(self):
+        self.region = Region.objects.create(name="Mintaqa smena", unique_id=9101)
+        self.province = Province.objects.create(
+            name="Tuman smena",
+            region=self.region,
+            unique_id=9102,
+        )
+        self.colony = Colony._default_manager.create(
+            name="Koloniya smena",
+            province=self.province,
+            unique_id=9103,
+        )
+        self.object_type = ObjectType._default_manager.create(name="Obyekt turi smena")
+        self.place_object = Object._default_manager.create(
+            name="Obyekt smena",
+            colony=self.colony,
+            object_type=self.object_type,
+            capacity=30,
+            unique_id=9104,
+        )
+        self.status = PrisonerStatus.objects.create(name="Smenadagi")
+        self.first_prisoner = Prisoner.objects.create(
+            first_name="Ali",
+            last_name="Smena",
+            father_name="Birinchi",
+            full_name="Ali Smena Birinchi",
+            gender="male",
+            birth_date="1995-01-01",
+            date_of_sentencing="2024-01-01",
+            region=self.region,
+            province=self.province,
+            colony=self.colony,
+            place_object=self.place_object,
+            status=self.status,
+            phone="+998900009101",
+            smena=Smena.FIRST,
+        )
+        self.second_prisoner = Prisoner.objects.create(
+            first_name="Vali",
+            last_name="Smena",
+            father_name="Ikkinchi",
+            full_name="Vali Smena Ikkinchi",
+            gender="male",
+            birth_date="1996-01-01",
+            date_of_sentencing="2024-01-02",
+            region=self.region,
+            province=self.province,
+            colony=self.colony,
+            place_object=self.place_object,
+            status=self.status,
+            phone="+998900009102",
+            smena=Smena.SECOND,
+        )
+
+    def test_prisoner_list_serializer_includes_smena_fields(self):
+        data = PrisonerListSerializer(self.first_prisoner).data
+
+        self.assertEqual(data["smena"], Smena.FIRST)
+        self.assertEqual(data["smena_label"], self.first_prisoner.get_smena_display())
+
+    def test_prisoner_filter_filters_by_smena(self):
+        prisoner_filter = PrisonerFilter(
+            data={"smena": Smena.SECOND},
+            queryset=Prisoner.objects.all(),
+        )
+
+        self.assertEqual(list(prisoner_filter.qs), [self.second_prisoner])

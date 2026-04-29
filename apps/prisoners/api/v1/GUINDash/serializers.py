@@ -7,6 +7,7 @@ from apps.prisoners.models import Prisoner
 class PrisonerListSerializer(serializers.ModelSerializer):
     gender_label = serializers.CharField(source="get_gender_display", read_only=True)
     danger_level_label = serializers.CharField(source="get_danger_level_display", read_only=True)
+    smena_label = serializers.CharField(source="get_smena_display", read_only=True)
     disability = serializers.SerializerMethodField()
     region = serializers.SerializerMethodField()
     province = serializers.SerializerMethodField()
@@ -47,6 +48,8 @@ class PrisonerListSerializer(serializers.ModelSerializer):
             "escape_attempts",
             "danger_level",
             "danger_level_label",
+            "smena",
+            "smena_label",
             "psychological_evaluation",
             "active_prisoner",
             "disability",
