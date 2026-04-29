@@ -25,6 +25,7 @@ class CameraDeviceAdmin(admin.ModelAdmin):
 @admin.register(HumanDetectionEvent)
 class HumanDetectionEventAdmin(admin.ModelAdmin):
     change_list_template = "admin/cameras/humandetectionevent/change_list.html"
+    ordering = ("-id",)
     list_display = (
         "id",
         "name",
