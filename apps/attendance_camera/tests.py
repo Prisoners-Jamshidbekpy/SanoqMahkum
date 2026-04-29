@@ -154,6 +154,52 @@ class AttendanceCameraCompareTests(TestCase):
             self.assertEqual(missed_record.status, AttendanceRecordStatus.PRESENT)
             self.assertIn("Mobil kamera compare-faces", missed_record.note)
 
+    def test_compare_accepts_swagger_friendly_payload(self):
+        region, province, colony, place_object, _attendance_object = self._build_scope()
+        prisoner = Prisoner.objects.create(
+            first_name="Vali",
+            last_name="Karimov",
+            father_name="Sobirovich",
+            full_name="Vali Karimov Sobirovich",
+            gender=Gender.MALE,
+            birth_date=date(1995, 1, 1),
+            date_of_sentencing=date(2024, 1, 1),
+            region=region,
+            province=province,
+            colony=colony,
+            place_object=place_object,
+            phone="+998900000012",
+            face_employee_no="P-112",
+            faceid_photo=self._build_test_image("swagger-face.jpg"),
+        )
+
+        with patch(
+            "apps.attendance_camera.views.send_compare_request",
+            return_value={"user_id": str(prisoner.id), "matched": False},
+        ) as mocked_send:
+            response = self.client.post(
+                "/uz/api/v1/attendance-camera/compare/",
+                data=json.dumps(
+                    {
+                        "prisoner_id": str(prisoner.id),
+                        "images": [
+                            "https://mobile/front1.jpg",
+                            "https://mobile/front2.jpg",
+                            "https://mobile/front3.jpg",
+                        ],
+                    }
+                ),
+                content_type="application/json",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"user_id": str(prisoner.id), "matched": False})
+        sent_payload = mocked_send.call_args.args[0]
+        self.assertEqual(sent_payload["user_id"], str(prisoner.id))
+        self.assertEqual(sent_payload["front_image1"], "https://mobile/front1.jpg")
+        self.assertEqual(sent_payload["front_image2"], "https://mobile/front2.jpg")
+        self.assertEqual(sent_payload["front_image3"], "https://mobile/front3.jpg")
+
     def test_compare_false_does_not_update_attendance(self):
         region, province, colony, place_object, _attendance_object = self._build_scope()
         prisoner = Prisoner.objects.create(
