@@ -248,8 +248,10 @@ def generate_fake_human_detection_event(*, now=None):
     return event
 
 
-def get_unread_detection_events(*, limit=20, is_simulated=None):
-    queryset = HumanDetectionEvent.objects.select_related("camera_device").filter(is_read=False)
+def get_unread_detection_events(*, limit=20, is_simulated=None, unread_only=True):
+    queryset = HumanDetectionEvent.objects.select_related("camera_device")
+    if unread_only:
+        queryset = queryset.filter(is_read=False)
     if is_simulated is not None:
         queryset = queryset.filter(is_simulated=is_simulated)
     return queryset.order_by("-timestamp", "-id")[:limit]

@@ -43,10 +43,11 @@ class HumanDetectionNotificationAPIView(APIView):
     permission_classes: ClassVar = [AllowAny]
 
     def get(self, request, *args, **kwargs):
-        events = list(get_unread_detection_events(is_simulated=True))
+        include_read = request.query_params.get("include_read", "0") == "1"
+        events = list(get_unread_detection_events(is_simulated=True, unread_only=not include_read))
         should_mark_read = request.query_params.get("mark_read", "1") != "0"
         if should_mark_read:
-            mark_detection_events_as_notified(events)
+            mark_detection_events_as_notified([e for e in events if not e.is_read])
 
         return Response(
             {
@@ -57,6 +58,7 @@ class HumanDetectionNotificationAPIView(APIView):
                         "name": event.name,
                         "description": event.description,
                         "event_type": event.event_type,
+                        "is_read": event.is_read,
                         "timestamp": event.timestamp.isoformat() if event.timestamp else None,
                         "camera": {
                             "id": event.camera_device_id,
@@ -79,10 +81,11 @@ class RealHumanDetectionNotificationAPIView(APIView):
     permission_classes: ClassVar = [AllowAny]
 
     def get(self, request, *args, **kwargs):
-        events = list(get_unread_detection_events(is_simulated=False))
+        include_read = request.query_params.get("include_read", "0") == "1"
+        events = list(get_unread_detection_events(is_simulated=False, unread_only=not include_read))
         should_mark_read = request.query_params.get("mark_read", "1") != "0"
         if should_mark_read:
-            mark_detection_events_as_notified(events)
+            mark_detection_events_as_notified([e for e in events if not e.is_read])
 
         return Response(
             {
@@ -93,6 +96,7 @@ class RealHumanDetectionNotificationAPIView(APIView):
                         "name": event.name,
                         "description": event.description,
                         "event_type": event.event_type,
+                        "is_read": event.is_read,
                         "timestamp": event.timestamp.isoformat() if event.timestamp else None,
                         "camera": {
                             "id": event.camera_device_id,

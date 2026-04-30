@@ -121,6 +121,46 @@ class CameraNotificationAPITests(TestCase):
         real_event.refresh_from_db()
         self.assertTrue(real_event.is_read)
 
+    def test_real_unread_include_read_returns_read_and_unread(self):
+        camera = CameraDevice.objects.create(
+            name="Kamera API",
+            ipv4_address="192.168.100.13",
+            port=80,
+        )
+        now = timezone.now()
+        read_event = HumanDetectionEvent.objects.create(
+            camera_device=camera,
+            name="Old real",
+            event_type="human",
+            is_simulated=False,
+            is_read=True,
+            timestamp=now - timedelta(minutes=5),
+        )
+        unread_event = HumanDetectionEvent.objects.create(
+            camera_device=camera,
+            name="New real",
+            event_type="human",
+            is_simulated=False,
+            is_read=False,
+            timestamp=now,
+        )
+
+        response = self.client.get(
+            reverse("camera-human-detection-real-unread"),
+            {"include_read": "1", "mark_read": "0"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["count"], 2)
+        ids = {item["id"] for item in payload["items"]}
+        self.assertEqual(ids, {read_event.id, unread_event.id})
+        by_id = {item["id"]: item for item in payload["items"]}
+        self.assertTrue(by_id[read_event.id]["is_read"])
+        self.assertFalse(by_id[unread_event.id]["is_read"])
+        unread_event.refresh_from_db()
+        self.assertFalse(unread_event.is_read)
+
 
 class CameraWebhookAPITests(TestCase):
     def _build_test_image(self, filename="intrusion.jpg"):
