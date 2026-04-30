@@ -147,7 +147,7 @@ class CameraNotificationAPITests(TestCase):
 
         response = self.client.get(
             reverse("camera-human-detection-real-unread"),
-            {"include_read": "1", "mark_read": "0"},
+            {"mark_read": "0"},
         )
 
         self.assertEqual(response.status_code, 200)
@@ -160,6 +160,73 @@ class CameraNotificationAPITests(TestCase):
         self.assertFalse(by_id[unread_event.id]["is_read"])
         unread_event.refresh_from_db()
         self.assertFalse(unread_event.is_read)
+
+    def test_real_events_stay_visible_after_marked_read(self):
+        camera = CameraDevice.objects.create(
+            name="Kamera API",
+            ipv4_address="192.168.100.14",
+            port=80,
+        )
+        now = timezone.now()
+        HumanDetectionEvent.objects.create(
+            camera_device=camera,
+            name="First",
+            event_type="human",
+            is_simulated=False,
+            is_read=False,
+            timestamp=now - timedelta(minutes=1),
+        )
+        second = HumanDetectionEvent.objects.create(
+            camera_device=camera,
+            name="Second",
+            event_type="human",
+            is_simulated=False,
+            is_read=False,
+            timestamp=now,
+        )
+
+        r1 = self.client.get(reverse("camera-human-detection-real-unread"))
+        self.assertEqual(r1.status_code, 200)
+        self.assertEqual(r1.json()["count"], 2)
+        second.refresh_from_db()
+        self.assertTrue(second.is_read)
+
+        r2 = self.client.get(reverse("camera-human-detection-real-unread"))
+        self.assertEqual(r2.status_code, 200)
+        self.assertEqual(r2.json()["count"], 2)
+
+    def test_include_read_zero_returns_only_unread_real_events(self):
+        camera = CameraDevice.objects.create(
+            name="Kamera API",
+            ipv4_address="192.168.100.15",
+            port=80,
+        )
+        now = timezone.now()
+        HumanDetectionEvent.objects.create(
+            camera_device=camera,
+            name="Already read",
+            event_type="human",
+            is_simulated=False,
+            is_read=True,
+            timestamp=now - timedelta(minutes=1),
+        )
+        fresh = HumanDetectionEvent.objects.create(
+            camera_device=camera,
+            name="Unread",
+            event_type="human",
+            is_simulated=False,
+            is_read=False,
+            timestamp=now,
+        )
+
+        response = self.client.get(
+            reverse("camera-human-detection-real-unread"),
+            {"include_read": "0", "mark_read": "0"},
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["count"], 1)
+        self.assertEqual(payload["items"][0]["id"], fresh.id)
 
 
 class CameraWebhookAPITests(TestCase):

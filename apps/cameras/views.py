@@ -43,7 +43,7 @@ class HumanDetectionNotificationAPIView(APIView):
     permission_classes: ClassVar = [AllowAny]
 
     def get(self, request, *args, **kwargs):
-        include_read = request.query_params.get("include_read", "0") == "1"
+        include_read = request.query_params.get("include_read", "1") == "1"
         events = list(get_unread_detection_events(is_simulated=True, unread_only=not include_read))
         should_mark_read = request.query_params.get("mark_read", "1") != "0"
         if should_mark_read:
@@ -81,7 +81,7 @@ class RealHumanDetectionNotificationAPIView(APIView):
     permission_classes: ClassVar = [AllowAny]
 
     def get(self, request, *args, **kwargs):
-        include_read = request.query_params.get("include_read", "0") == "1"
+        include_read = request.query_params.get("include_read", "1") == "1"
         events = list(get_unread_detection_events(is_simulated=False, unread_only=not include_read))
         should_mark_read = request.query_params.get("mark_read", "1") != "0"
         if should_mark_read:
