@@ -56,6 +56,7 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "region",
         "province",
         "colony",
+        "smena",
         "place_object",
         "status",
         "danger_level",
@@ -65,8 +66,8 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "disability",
         "created_at",
     )
-    list_display_links = ('id', 'full_name')
-    list_editable = ('status',)
+    list_display_links = ("id", "full_name")
+    list_editable = ("status",)
     list_filter = (
         "active_prisoner",
         "danger_level",
@@ -78,6 +79,7 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "status",
         "disability",
         "date_of_sentencing",
+        "smena",
     )
     search_fields = (
         "full_name",
@@ -87,6 +89,7 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "phone",
         "face_employee_no",
         "pinfl",
+        "smena",
         "passport_id",
         "region__name",
         "province__name",
@@ -138,6 +141,7 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
                     ("colony", "place_object"),
                     "status",
                     "active_prisoner",
+                    "smena",
                 )
             },
         ),
