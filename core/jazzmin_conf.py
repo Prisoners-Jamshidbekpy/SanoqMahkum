@@ -36,6 +36,7 @@ JAZZMIN_SETTINGS = {
         "prisoners": "fas fa-user-lock",
         "attendance": "fas fa-clipboard-check",
         "employes": "fas fa-user-tie",
+        "cameras": "fas fa-video",
         # Models
         # common
         "common.Region": "fas fa-globe",
@@ -64,6 +65,9 @@ JAZZMIN_SETTINGS = {
         "attendance.AttendanceObjectTimeSlot": "fas fa-link",
         # employes
         "employes.Employe": "fas fa-user",
+        # cameras
+        "cameras.CameraDevice": "fas fa-video",
+        "cameras.CameraEvent": "fas fa-video",
     },
     # Ordering
     "order_with_respect_to": [
