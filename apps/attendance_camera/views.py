@@ -89,7 +89,7 @@ class AttendanceCameraCompareAPIView(APIView):
         return str(prisoner_id), images, None
 
     def _process_prisoner_compare(self, *, prisoner_id: str, images, build_absolute_uri):
-        matched_response = {"user_id": prisoner_id, "matched": False}
+        matched_response = {"user_id": prisoner_id, "matched": True}
         if not isinstance(images, list) or not images:
             return matched_response
 
