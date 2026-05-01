@@ -230,10 +230,17 @@ class Prisoner(BaseUser):
                 output = BytesIO()
                 img.save(output, format="JPEG", quality=70, optimize=True)
 
-            # filename
-            filename = os.path.splitext(self.faceid_photo.name)[0] + ".jpg"
-
-            self.faceid_photo.save(filename, ContentFile(output.getvalue()), save=False)
+            jpeg = ContentFile(output.getvalue())
+            # Yangi yuklash: upload_to qo'llanadi. Mavjud fayl: xuddi shu yo'lga
+            # yozamiz (object update).
+            committed = getattr(self.faceid_photo, "_committed", False)
+            existing = (self.faceid_photo.name or "").strip()
+            if committed and existing:
+                self.faceid_photo.storage.save(existing, jpeg)
+            else:
+                base_name = os.path.basename(existing) or "faceid"
+                stem = os.path.splitext(base_name)[0] or "faceid"
+                self.faceid_photo.save(f"{stem}.jpg", jpeg, save=False)
 
         super().save(*args, **kwargs)
 

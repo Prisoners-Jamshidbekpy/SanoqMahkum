@@ -92,6 +92,8 @@ MODULE_APPS = [
     "corsheaders",
     "django_celery_beat",
     "django_filters",
+    "dal",
+    "dal_select2",
 ]
 
 if _env_flag("ENABLE_QUERY_COUNTER", default=False):

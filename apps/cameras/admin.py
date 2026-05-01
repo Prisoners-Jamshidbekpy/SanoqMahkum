@@ -4,6 +4,8 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
+from apps.employes.admin_role_scope import RoleScopedAdminMixin
+
 from .models import CameraDevice, HumanDetectionEvent
 from .services import (
     is_fake_detection_generator_enabled,
@@ -12,7 +14,7 @@ from .services import (
 
 
 @admin.register(CameraDevice)
-class CameraDeviceAdmin(admin.ModelAdmin):
+class CameraDeviceAdmin(RoleScopedAdminMixin, admin.ModelAdmin):
     list_display = (
         "id",
         "name",
@@ -27,7 +29,7 @@ class CameraDeviceAdmin(admin.ModelAdmin):
 
 
 @admin.register(HumanDetectionEvent)
-class HumanDetectionEventAdmin(admin.ModelAdmin):
+class HumanDetectionEventAdmin(RoleScopedAdminMixin, admin.ModelAdmin):
     change_list_template = "admin/cameras/humandetectionevent/change_list.html"
     ordering = ("-id",)
     list_display = (

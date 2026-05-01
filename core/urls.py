@@ -29,6 +29,7 @@ urlpatterns = [
 
 urlpatterns += i18n_patterns(
     path("admin/", admin.site.urls),
+    path("autocomplete/", include("apps.common.autocomplete.urls")),
     path("rosetta/", include("rosetta.urls")),
     # API endpoints v1
     path("api/v1/attendance/", include("apps.attendance.urls")),
