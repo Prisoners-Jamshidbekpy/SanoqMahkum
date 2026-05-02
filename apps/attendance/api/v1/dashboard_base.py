@@ -38,7 +38,7 @@ _REFERENCE_SCHEMA = openapi.Schema(
 
 _ATTENDANCE_TIME_SCHEMA = openapi.Schema(
     type=openapi.TYPE_OBJECT,
-    required=["id", "starts_at", "ends_at", "status", "time_type"],
+    required=["id", "starts_at", "ends_at", "status", "time_type", "emergency_check"],
     properties={
         "id": openapi.Schema(type=openapi.TYPE_INTEGER),
         "starts_at": openapi.Schema(type=openapi.TYPE_STRING, format=openapi.FORMAT_DATETIME),
@@ -50,6 +50,10 @@ _ATTENDANCE_TIME_SCHEMA = openapi.Schema(
         "time_type": openapi.Schema(
             type=openapi.TYPE_STRING,
             description=_("day | night"),
+        ),
+        "emergency_check": openapi.Schema(
+            type=openapi.TYPE_BOOLEAN,
+            description=_("AttendenceTimeSlot: favqulodda sanoqmi."),
         ),
     },
 )
@@ -115,6 +119,7 @@ _OBJECT_LEVEL_EXAMPLE = {
                 "ends_at": "2026-04-24T20:00:00+05:00",
                 "status": "active",
                 "time_type": "day",
+                "emergency_check": False,
             },
             "display_status": "active",
             "status_label": "Faol",
@@ -220,6 +225,7 @@ _PRISONER_LEVEL_EXAMPLE = {
                 "ends_at": "2026-04-24T20:00:00+05:00",
                 "status": "active",
                 "time_type": "day",
+                "emergency_check": False,
             },
             "display_status": "active",
             "status_label": "Faol",
@@ -278,6 +284,14 @@ OBJECT_LEVEL_PARAMETERS = [
         description=_("scheduled | active | finished | canceled. Default: scheduled yashiriladi."),
     ),
     openapi.Parameter("time_type", openapi.IN_QUERY, type=openapi.TYPE_STRING),
+    openapi.Parameter(
+        "emergency_check",
+        openapi.IN_QUERY,
+        type=openapi.TYPE_BOOLEAN,
+        description=_(
+            "true / false — faqat shu `AttendenceTimeSlot.emergency_check` bo‘yicha yozuvlar."
+        ),
+    ),
 ]
 
 PRISONER_LEVEL_PARAMETERS = (

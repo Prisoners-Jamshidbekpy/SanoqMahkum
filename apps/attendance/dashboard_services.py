@@ -16,6 +16,20 @@ from .services import (
 )
 
 
+def _parse_optional_bool(value):
+    """Query stringdan ixtiyoriy boolean (berilmasa None)."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool):
+        return value
+    s = str(value).lower().strip()
+    if s in ("1", "true", "yes", "on"):
+        return True
+    if s in ("0", "false", "no", "off"):
+        return False
+    return None
+
+
 def get_requested_dashboard_date(params):
     requested_date = parse_date(params.get("date")) if params.get("date") else None
     if requested_date is None and not params.get("attendance_time"):
@@ -52,6 +66,9 @@ def apply_dashboard_filters(queryset, params, *, object_field_prefix):
         queryset = queryset.filter(status=params["session_status"])
     if params.get("time_type"):
         queryset = queryset.filter(time_slot__time_type=params["time_type"])
+    emergency_check = _parse_optional_bool(params.get("emergency_check"))
+    if emergency_check is not None:
+        queryset = queryset.filter(time_slot__emergency_check=emergency_check)
 
     requested_date = get_requested_dashboard_date(params)
     if requested_date is not None:
@@ -153,6 +170,7 @@ def get_object_level_dashboard(user, params, *, now=None):
                     "ends_at": row.finished_at,
                     "status": row.status,
                     "time_type": row.time_slot.time_type,
+                    "emergency_check": row.time_slot.emergency_check,
                 },
                 "display_status": display_status,
                 "status_label": get_status_label(display_status, language_code=language_code),
@@ -262,6 +280,7 @@ def get_prisoner_level_dashboard(user, params, *, now=None):
                         "ends_at": object_record.finished_at,
                         "status": object_record.status,
                         "time_type": object_record.time_slot.time_type,
+                        "emergency_check": object_record.time_slot.emergency_check,
                     },
                     "display_status": get_session_display_status(object_record, now=now),
                     "status_label": get_status_label(

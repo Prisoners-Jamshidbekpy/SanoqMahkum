@@ -260,6 +260,26 @@ class AttendanceFlowTests(TestCase):
         self.assertEqual(data["summary"]["finished_sessions_count"], 1)
         self.assertEqual({item["status_label"] for item in data["items"]}, {"Faol", "Tugallangan"})
 
+    def test_object_level_dashboard_emergency_check_in_response_and_filter(self):
+        self._create_active_record()
+        user = SimpleNamespace(role="INSPEKTOR", object_id=self.place_object.id)
+        data = get_object_level_dashboard(user, {}, now=self._stable_now())
+        self.assertIn("emergency_check", data["items"][0]["attendance_time"])
+        self.assertFalse(data["items"][0]["attendance_time"]["emergency_check"])
+
+        self.slot.emergency_check = True
+        self.slot.save(update_fields=["emergency_check", "updated_at"])
+        filtered = get_object_level_dashboard(
+            user, {"emergency_check": "true"}, now=self._stable_now()
+        )
+        self.assertEqual(filtered["count"], 1)
+        self.assertTrue(filtered["items"][0]["attendance_time"]["emergency_check"])
+
+        none_match = get_object_level_dashboard(
+            user, {"emergency_check": "false"}, now=self._stable_now()
+        )
+        self.assertEqual(none_match["count"], 0)
+
     def test_prisoner_level_dashboard_only_returns_for_inspector(self):
         object_record = self._create_active_record()
         assignment = AttendancePrisoner.objects.get(
