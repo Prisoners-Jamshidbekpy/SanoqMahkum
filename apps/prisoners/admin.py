@@ -71,7 +71,7 @@ class PrisonerAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelA
         "created_at",
     )
     list_display_links = ("id", "full_name")
-    list_editable = ("status",)
+    list_editable = ("status", "smena")
     list_filter = (
         "active_prisoner",
         "danger_level",
