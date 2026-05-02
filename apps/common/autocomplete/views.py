@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, ClassVar
 
 from dal_select2.views import Select2QuerySetView
 from django.db.models import QuerySet
@@ -32,6 +32,8 @@ class _StaffSelect2QuerySetView(Select2QuerySetView):
 
     model = None
     paginate_by = 30
+    #: Sahifalash uchun tartib majburiy (aks holda UnorderedObjectListWarning).
+    order_results_by: ClassVar[tuple[str, ...]] = ("name", "pk")
 
     def get_queryset(self):
         if (
@@ -44,7 +46,8 @@ class _StaffSelect2QuerySetView(Select2QuerySetView):
         qs = self.model._default_manager.all()
         qs = self.filter_queryset(qs)
         qs = autocomplete_scope(qs, self.request)
-        return self.get_search_results(qs, self.q)
+        qs = self.get_search_results(qs, self.q)
+        return qs.order_by(*self.order_results_by)
 
     def filter_queryset(self, qs: QuerySet) -> QuerySet:
         return qs

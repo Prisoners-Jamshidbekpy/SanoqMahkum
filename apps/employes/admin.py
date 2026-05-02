@@ -13,7 +13,10 @@ from django.contrib.auth.models import Group, Permission
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
-from apps.common.autocomplete.forms import EmployeAutocompleteChangeForm
+from apps.common.autocomplete.forms import (
+    EmployeAutocompleteChangeForm,
+    widgets_region_province_colony_object,
+)
 
 from .admin_role_scope import RoleScopedAdminMixin
 from .models import Employe, GroupTranslation
@@ -26,6 +29,7 @@ class EmployeCreationForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = Employe
         fields = ("phone",)
+        widgets = widgets_region_province_colony_object(object_field="object")
 
 
 class PermissionSelectWidget(forms.CheckboxSelectMultiple):
