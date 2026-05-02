@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from typing import ClassVar
 
 from rest_framework import status
@@ -15,6 +16,8 @@ from .services import (
     get_unread_detection_events,
     mark_detection_events_as_notified,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class CameraDeviceListAPIView(APIView):
@@ -121,12 +124,32 @@ class CameraEventWebhookAPIView(APIView):
     parser_classes: ClassVar = [MultiPartParser, FormParser]
 
     def post(self, request, *args, **kwargs):
-        xml_source = request.data.get("fielddetection") or request.data.get("event_log")
+        xml_source = (
+            request.data.get("fielddetection")
+            or request.data.get("event_log")
+            or request.data.get("Event_log")
+            or request.data.get("xml")
+        )
+        # Ba'zi kameralar / proksilar to‘g‘ridan-to‘g‘ri XML body yuboradi (multipart emas)
+        if xml_source is None and request.body:
+            ct = (request.content_type or "").lower()
+            if "multipart" not in ct:
+                raw = request.body.strip()
+                if raw.startswith(b"<"):
+                    xml_source = raw.decode("utf-8", errors="ignore")
+
         image_file = request.FILES.get("intrusionImage") or request.FILES.get("image")
 
         try:
             event = create_real_human_detection_event(xml_source=xml_source, image_file=image_file)
         except CameraEventParseError as exc:
+            logger.warning(
+                "camera event webhook: %s content_type=%s data_keys=%s file_keys=%s",
+                exc,
+                request.content_type,
+                list(request.data.keys()),
+                list(request.FILES.keys()),
+            )
             return Response(
                 {"detail": str(exc), "created": False},
                 status=status.HTTP_400_BAD_REQUEST,
