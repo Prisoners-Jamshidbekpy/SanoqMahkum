@@ -69,6 +69,9 @@ def apply_dashboard_filters(queryset, params, *, object_field_prefix):
     emergency_check = _parse_optional_bool(params.get("emergency_check"))
     if emergency_check is not None:
         queryset = queryset.filter(time_slot__emergency_check=emergency_check)
+    requirement_check = _parse_optional_bool(params.get("requirement_check"))
+    if requirement_check is not None:
+        queryset = queryset.filter(time_slot__requirement_check=requirement_check)
 
     requested_date = get_requested_dashboard_date(params)
     if requested_date is not None:
@@ -171,6 +174,7 @@ def get_object_level_dashboard(user, params, *, now=None):
                     "status": row.status,
                     "time_type": row.time_slot.time_type,
                     "emergency_check": row.time_slot.emergency_check,
+                    "requirement_check": row.time_slot.requirement_check,
                 },
                 "display_status": display_status,
                 "status_label": get_status_label(display_status, language_code=language_code),
@@ -281,6 +285,7 @@ def get_prisoner_level_dashboard(user, params, *, now=None):
                         "status": object_record.status,
                         "time_type": object_record.time_slot.time_type,
                         "emergency_check": object_record.time_slot.emergency_check,
+                        "requirement_check": object_record.time_slot.requirement_check,
                     },
                     "display_status": get_session_display_status(object_record, now=now),
                     "status_label": get_status_label(

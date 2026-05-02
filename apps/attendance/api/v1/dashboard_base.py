@@ -38,7 +38,15 @@ _REFERENCE_SCHEMA = openapi.Schema(
 
 _ATTENDANCE_TIME_SCHEMA = openapi.Schema(
     type=openapi.TYPE_OBJECT,
-    required=["id", "starts_at", "ends_at", "status", "time_type", "emergency_check"],
+    required=[
+        "id",
+        "starts_at",
+        "ends_at",
+        "status",
+        "time_type",
+        "emergency_check",
+        "requirement_check",
+    ],
     properties={
         "id": openapi.Schema(type=openapi.TYPE_INTEGER),
         "starts_at": openapi.Schema(type=openapi.TYPE_STRING, format=openapi.FORMAT_DATETIME),
@@ -54,6 +62,10 @@ _ATTENDANCE_TIME_SCHEMA = openapi.Schema(
         "emergency_check": openapi.Schema(
             type=openapi.TYPE_BOOLEAN,
             description=_("AttendenceTimeSlot: favqulodda sanoqmi."),
+        ),
+        "requirement_check": openapi.Schema(
+            type=openapi.TYPE_BOOLEAN,
+            description=_("AttendenceTimeSlot: majburiy sanoqmi."),
         ),
     },
 )
@@ -120,6 +132,7 @@ _OBJECT_LEVEL_EXAMPLE = {
                 "status": "active",
                 "time_type": "day",
                 "emergency_check": False,
+                "requirement_check": False,
             },
             "display_status": "active",
             "status_label": "Faol",
@@ -226,6 +239,7 @@ _PRISONER_LEVEL_EXAMPLE = {
                 "status": "active",
                 "time_type": "day",
                 "emergency_check": False,
+                "requirement_check": False,
             },
             "display_status": "active",
             "status_label": "Faol",
@@ -290,6 +304,15 @@ OBJECT_LEVEL_PARAMETERS = [
         type=openapi.TYPE_BOOLEAN,
         description=_(
             "true / false — faqat shu `AttendenceTimeSlot.emergency_check` bo‘yicha yozuvlar."
+        ),
+    ),
+    openapi.Parameter(
+        "requirement_check",
+        openapi.IN_QUERY,
+        type=openapi.TYPE_BOOLEAN,
+        description=_(
+            "true / false — faqat shu `AttendenceTimeSlot.requirement_check` "
+            "(majburiy sanoq) bo‘yicha."
         ),
     ),
 ]

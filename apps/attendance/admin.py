@@ -52,8 +52,16 @@ class FaceIDDeviceAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.Mo
 
 @admin.register(AttendenceTimeSlot)
 class AttendenceTimeSlotAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
-    list_display = ("id", "time_type", "start_time", "finish_time", "is_active", "emergency_check")
-    list_filter = ("time_type", "is_active", "emergency_check")
+    list_display = (
+        "id",
+        "time_type",
+        "start_time",
+        "finish_time",
+        "is_active",
+        "emergency_check",
+        "requirement_check",
+    )
+    list_filter = ("time_type", "is_active", "emergency_check", "requirement_check")
     search_fields = ("time_type", "start_time", "finish_time")
     ordering = ("time_type", "start_time")
 

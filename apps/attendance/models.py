@@ -145,6 +145,7 @@ class AttendenceTimeSlot(BaseModel):
     during_time = models.DurationField(verbose_name=_("Davomiylik"))
     is_active = models.BooleanField(default=True, verbose_name=_("Faolmi?"))
     emergency_check = models.BooleanField(default=False, verbose_name=_("Favqulotda sanoqmi?"))
+    requirement_check = models.BooleanField(default=False, verbose_name=_("Majburiy sanoqmi?"))
 
     class Meta:
         verbose_name = _("Yo'qlama vaqt sloti")

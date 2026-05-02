@@ -89,13 +89,14 @@ class AttendanceCameraCompareAPIView(APIView):
         return str(prisoner_id), images, None
 
     def _process_prisoner_compare(self, *, prisoner_id: str, images, build_absolute_uri):
-        matched_response = {"user_id": prisoner_id, "matched": True}
+        """Yuz solishtirish natijasini qaytaradi: faqat haqiqiy mos kelganda `matched: True`."""
+        failure = {"user_id": str(prisoner_id), "matched": False}
         if not isinstance(images, list) or not images:
-            return matched_response
+            return failure
 
         prisoner = Prisoner.objects.filter(pk=prisoner_id).first()
         if prisoner is None:
-            return matched_response
+            return failure
 
         compare_payload = build_compare_payload(
             prisoner,
@@ -103,13 +104,14 @@ class AttendanceCameraCompareAPIView(APIView):
             build_absolute_uri,
         )
         if not compare_payload["back_image"]:
-            return matched_response
+            return failure
 
         try:
             compare_response = send_compare_request(compare_payload)
         except (CompareEngineError, ValueError):
-            return matched_response
+            return failure
+
         if bool(compare_response.get("matched")):
             mark_prisoner_present_via_mobile(prisoner)
-            return {"user_id": prisoner_id, "matched": True}
-        return matched_response
+            return {"user_id": str(prisoner_id), "matched": True}
+        return failure
