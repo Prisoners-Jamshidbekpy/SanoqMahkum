@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SanoqMahkum\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-25 11:38+0500\n"
+"POT-Creation-Date: 2026-05-03 05:58+0500\n"
 "PO-Revision-Date: 2026-03-14 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -11,105 +11,93 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-msgid "Oyna holati"
-msgstr ""
-
-msgid "Hozir faol"
-msgstr ""
-
-msgid "Kutilmoqda"
-msgstr ""
-
-msgid "Yopilgan"
-msgstr ""
-
-msgid "Bog'lanish holati"
-msgstr ""
-
-msgid "Yo'qlama oynasi topilgan"
-msgstr ""
-
-msgid "Oynaga tushmagan"
-msgstr ""
-
-msgid "Mahkum bilan bog'langan"
-msgstr ""
-
-msgid "Mahkum topilmagan"
-msgstr ""
-
-msgid "Manbasi"
-msgstr ""
-
-msgid "FaceID orqali"
-msgstr ""
-
-msgid "Kelmagan deb yopilgan"
-msgstr ""
-
-msgid "Izoh bilan yozilgan"
-msgstr ""
-
-msgid "Qurilma holati"
-msgstr ""
-
-msgid "Yaqinda signal bergan"
-msgstr ""
-
-msgid "Ancha vaqtdan beri jim"
-msgstr ""
-
-msgid "Hali event kelmagan"
-msgstr ""
-
-msgid "Asosiy"
-msgstr ""
-
-msgid "Ruxsatlar"
-msgstr ""
-
-msgid "Tizim"
-msgstr ""
-
-msgid "Tanlangan qurilmalarni faollashtirish"
+msgid "Shu obyektga biriktirilgan mahkumlarni bugungi sanoqqa sinxronlash"
 msgstr ""
 
 #, python-format
-msgid "Faollashtirilgan qurilmalar soni: %(count)s"
+msgid "Qo'shilgan mahkum sanoqlari soni: %(count)s"
 msgstr ""
 
-msgid "Tanlangan qurilmalarni nofaol qilish"
-msgstr ""
-
-#, python-format
-msgid "Nofaol qilingan qurilmalar soni: %(count)s"
-msgstr ""
-
-msgid "Tugash vaqti"
-msgstr ""
-
-msgid "Tanlangan yo'qlama oynalari statusini sinxronlash"
+msgid "Tanlangan yo'qlamalarni yakunlash"
 msgstr ""
 
 #, python-format
-msgid "Yangilangan attendance oynalari soni: %(count)s"
+msgid "Yakunlangan yo'qlamalar soni: %(count)s"
 msgstr ""
 
-msgid "Tanlangan yo'qlama oynalarini yakunlash va kelmaganlarni yozish"
+msgid "Yo'qlama obyekti"
 msgstr ""
 
-#, python-format
 msgid ""
-"Yakunlangan oynalar: %(sessions)s. Yaratilgan kelmagan natijalar: %(records)s"
+"Viloyat / koloniya / obyekt bo‘yicha qisqa ma’lumot (serialize_reference)."
 msgstr ""
 
-msgid "Joylashuv va obyektlar"
+msgid "Faqat obyekt (Object) uchun — bog‘langan ObjectType."
 msgstr ""
 
-msgid "Mahkumlar"
+msgid "scheduled | active | finished | canceled"
 msgstr ""
 
-msgid "Yo'qlama vaqtlari"
+msgid "day | night"
+msgstr ""
+
+msgid "AttendenceTimeSlot: favqulodda sanoqmi."
+msgstr ""
+
+msgid "AttendenceTimeSlot: majburiy sanoqmi."
+msgstr ""
+
+msgid "Frontend monitor holati: active | finished"
+msgstr ""
+
+msgid "present | missed | pending"
+msgstr ""
+
+msgid ""
+"scheduled | active | finished | canceled. Default: scheduled yashiriladi."
+msgstr ""
+
+msgid ""
+"true / false — faqat shu `AttendenceTimeSlot.emergency_check` bo‘yicha "
+"yozuvlar."
+msgstr ""
+
+msgid ""
+"true / false — faqat shu `AttendenceTimeSlot.requirement_check` (majburiy "
+"sanoq) bo‘yicha."
+msgstr ""
+
+msgid "Yo'qlama object-level dashboard"
+msgstr ""
+
+msgid "Har bir yo‘qlama vaqti + obyekt bo‘yicha jami mahkumlar, "
+msgstr ""
+
+msgid "qatnashgan, kutilayotgan va kelmaganlar "
+msgstr ""
+
+msgid "soni hamda foizdagi progress."
+msgstr ""
+
+msgid "Hisobot ro‘yxati"
+msgstr ""
+
+msgid "Yo'qlama dashboardi"
+msgstr ""
+
+msgid "Yo'qlama prisoner-level dashboard"
+msgstr ""
+
+msgid "Har bir faol tayinlangan mahkum uchun yo‘qlama natijasi "
+msgstr ""
+
+msgid "(present / missed / pending) va "
+msgstr ""
+
+msgid "`result_status` query parametri bilan filtrlash mumkin."
+msgstr ""
+
+msgid "Mahkumlar bo‘yicha qatorlar"
 msgstr ""
 
 msgid "Yo'qlama"
@@ -127,7 +115,7 @@ msgstr ""
 msgid "Faol"
 msgstr ""
 
-msgid "Tugatilgan"
+msgid "Tugallangan"
 msgstr ""
 
 msgid "Bekor qilingan"
@@ -160,7 +148,7 @@ msgstr ""
 msgid "Koloniya"
 msgstr ""
 
-msgid "Ob'ekti"
+msgid "Obyekt"
 msgstr ""
 
 msgid "Nomi"
@@ -181,9 +169,6 @@ msgstr ""
 msgid "Unikal kalit"
 msgstr ""
 
-msgid "IP + kanal bo'yicha device ni aniq topish uchun"
-msgstr ""
-
 msgid "Foydalanuvchi nomi"
 msgstr ""
 
@@ -199,7 +184,7 @@ msgstr ""
 msgid "Faolmi?"
 msgstr ""
 
-msgid "Callback URL"
+msgid "Callback URL manzili"
 msgstr ""
 
 msgid "Seriya raqami"
@@ -217,10 +202,10 @@ msgstr ""
 msgid "Onlaynmi?"
 msgstr ""
 
-msgid "FaceID Qurilmasi"
+msgid "FaceID qurilmasi"
 msgstr ""
 
-msgid "FaceID Qurilmalari"
+msgid "FaceID qurilmalari"
 msgstr ""
 
 msgid "Obyekt tanlangan koloniyaga mos emas."
@@ -229,94 +214,97 @@ msgstr ""
 msgid "Koloniya tanlangan mintaqaga mos emas."
 msgstr ""
 
-msgid "Object yo'qlama"
-msgstr ""
-
-msgid "Boshlanish soati"
-msgstr ""
-
-msgid "Har kuni yo'qlama shu vaqtda boshlanadi"
-msgstr ""
-
-msgid "Davomiyligi (daqiqada)"
-msgstr ""
-
-msgid "Yo'qlama turi"
-msgstr ""
-
-msgid "Yo'qlama sloti"
-msgstr ""
-
-msgid "Yo'qlama slotlari"
-msgstr ""
-
-msgid "Davomiylik 0 dan katta bo'lishi kerak."
-msgstr ""
-
-msgid "Occurrence sanasi"
+msgid "Vaqt turi"
 msgstr ""
 
 msgid "Boshlanish vaqti"
 msgstr ""
 
-msgid "Yo'qlama shu vaqtda boshlanadi"
+msgid "Davomiylik"
 msgstr ""
 
-msgid "Bo'sh bo'lsa boshlanish vaqtidan 1 soat keyin avtomatik qo'yiladi"
+msgid "Favqulotda sanoqmi?"
 msgstr ""
 
-msgid "Holati"
+msgid "Majburiy sanoqmi?"
 msgstr ""
 
-msgid "Amalda boshlangan vaqti"
+msgid "Yo'qlama vaqt sloti"
 msgstr ""
 
-msgid "Amalda tugagan vaqti"
+msgid "Yo'qlama vaqt slotlari"
 msgstr ""
 
-msgid "Yo'qlama vaqti"
+msgid "Yo'qlama nomi"
 msgstr ""
 
-msgid "Tugash vaqti boshlanish vaqtidan keyin bo'lishi kerak."
+msgid "Yo'qlama obyektlari"
 msgstr ""
 
-msgid "Ob'ekt holati"
+msgid "Vaqt sloti"
 msgstr ""
 
-msgid "Object yo'qlamalari"
+msgid "Yo'qlama obyekti-vaqt sloti"
 msgstr ""
 
-msgid "Yo'qlama vaqti - Ob'ekt"
+msgid "Yo'qlama obyekti-vaqt slotlari"
 msgstr ""
 
-msgid "Yo'qlama vaqti - Ob'ektlar"
+msgid "Sana"
+msgstr ""
+
+msgid "Boshlangan vaqt"
+msgstr ""
+
+msgid "Tugash vaqti"
+msgstr ""
+
+msgid "Yo'qlama holati"
+msgstr ""
+
+msgid "Jami mahkumlar"
+msgstr ""
+
+msgid "Qatnashganlar"
+msgstr ""
+
+msgid "Qatnashmaganlar"
+msgstr ""
+
+msgid "Yo'qlama obyekt yozuvi"
+msgstr ""
+
+msgid "Yo'qlama obyekt yozuvlari"
 msgstr ""
 
 msgid "Mahkum"
 msgstr ""
 
-msgid "FaceID identifikatori"
+msgid "Yo'qlama mahkumi"
 msgstr ""
 
-msgid "Qurilmadan keladigan employeeNo yoki boshqa identifikator"
+msgid "Yo'qlama mahkumlari"
 msgstr ""
 
-msgid "Mahkum holati yo'qlama"
+msgid "Vaqt"
 msgstr ""
 
-msgid "Mahkum yo'qlama"
+msgid "Izoh"
 msgstr ""
 
-msgid "Mahkum yo'qlamalari"
+msgid "Yo'qlama mahkum yozuvi"
 msgstr ""
 
-msgid "Yo'qlama vaqti - Mahkum"
+msgid "Yo'qlama mahkum yozuvlari"
 msgstr ""
 
-msgid "Yo'qlama vaqti - Mahkumlar"
+msgid "Obyekt yo'q"
 msgstr ""
 
 msgid "Qurilma"
+msgstr ""
+
+msgid "Qabul qilingan vaqt"
 msgstr ""
 
 msgid "Event vaqti"
@@ -340,49 +328,70 @@ msgstr ""
 msgid "Verify raqami"
 msgstr ""
 
-msgid "Employee No"
+msgid "Employee raqami"
 msgstr ""
 
 msgid "Ism"
 msgstr ""
 
-msgid "Joriy verifikatsiya rejimi"
+msgid "Verify rejimi"
 msgstr ""
 
-msgid "Attendance status"
+msgid "Davomat holati"
 msgstr ""
 
-msgid "Face eventmi?"
+msgid "Status qiymati"
 msgstr ""
 
-msgid "Muvaffaqiyatlimi?"
+msgid "IP manzil"
 msgstr ""
 
-msgid "Qayta ishlash holati"
+msgid "Event qurilma ID"
 msgstr ""
 
-msgid "Izoh"
+msgid "Xom JSON payload"
 msgstr ""
 
-msgid "Xom payload"
+msgid "FaceID event jurnali"
 msgstr ""
 
-msgid "FaceID event"
+msgid "FaceID event jurnallari"
 msgstr ""
 
-msgid "FaceID eventlar"
+msgid "AccessControllerEvent emas"
 msgstr ""
 
-msgid "Natija"
+msgid "Event active emas"
 msgstr ""
 
-msgid "Belgilangan vaqt"
+msgid "Access control success major event emas"
 msgstr ""
 
-msgid "Attendance natijasi"
+msgid "Face orqali muvaffaqiyatli o'tish emas"
 msgstr ""
 
-msgid "Attendance natijalari"
+msgid "Tasdiqlash rejimi noto'g'ri"
+msgstr ""
+
+msgid "Status qiymati qo'llab-quvvatlanmadi"
+msgstr ""
+
+msgid "EmployeeNo yo'q."
+msgstr ""
+
+msgid "Bazadagi mahkumning face_employee_no maydoni bilan mos kelmadi."
+msgstr ""
+
+msgid "Qurilma topilmadi yoki nofaol."
+msgstr ""
+
+msgid "Yo'qlama tugaguncha attendance belgilanmadi."
+msgstr ""
+
+msgid "Muvaffaqiyatli FaceID event orqali attendance belgilandi."
+msgstr ""
+
+msgid "Mobil kamera compare-faces orqali attendance belgilandi."
 msgstr ""
 
 msgid "GUIN"
@@ -454,13 +463,142 @@ msgstr ""
 msgid "Favqulodda aloqada bo'ladigan shaxs"
 msgstr ""
 
+msgid "Yoqilgan"
+msgstr ""
+
+msgid "O'chirilgan"
+msgstr ""
+
+msgid "Motion  yoqildi."
+msgstr ""
+
+msgid "Motion to'xtatildi."
+msgstr ""
+
+msgid "Rasm preview"
+msgstr ""
+
+msgid "Kamera nomi"
+msgstr ""
+
+msgid "IPv4 manzil"
+msgstr ""
+
+msgid "IPv6 manzil"
+msgstr ""
+
+msgid "MAC manzil"
+msgstr ""
+
+msgid "Port"
+msgstr ""
+
+msgid "Login"
+msgstr ""
+
+msgid "Faolmi"
+msgstr ""
+
+msgid "eventmi"
+msgstr ""
+
+msgid "event vaqti"
+msgstr ""
+
+msgid "Kamera qurilmasi"
+msgstr ""
+
+msgid "Kamera qurilmalari"
+msgstr ""
+
+msgid "Odam aniqlandi"
+msgstr ""
+
+msgid "Event nomi"
+msgstr ""
+
+msgid "Event tavsifi"
+msgstr ""
+
+msgid "Aniqlangan vaqt"
+msgstr ""
+
+msgid "Mobil ko'rdimi"
+msgstr ""
+
+msgid "Mobilga yuborilgan vaqt"
+msgstr ""
+
+msgid "Odam aniqlash eventi"
+msgstr ""
+
+msgid "Odam aniqlash eventlari"
+msgstr ""
+
+msgid "Noma'lum kamera"
+msgstr ""
+
+#, python-format
+msgid "%(camera)s kamerasi odam aniqladi."
+msgstr ""
+
+#, python-format
+msgid "Kamera %(number)s"
+msgstr ""
+
+#, python-format
+msgid "%(camera)s kamerasi motion orqali odam aniqladi."
+msgstr ""
+
+msgid "Viloyat"
+msgstr ""
+
 msgid "Viloyatlar"
 msgstr ""
 
-msgid "Mintaqa nomi"
+msgid "Koloniyalar"
+msgstr ""
+
+msgid "Obyektlar"
+msgstr ""
+
+msgid "Bog'liq mahkum statusi"
+msgstr ""
+
+msgid "Bog'liq mahkum statuslari"
+msgstr ""
+
+msgid "Bu statusdagi mahkumlar"
+msgstr ""
+
+msgid "Viloyatlar soni"
+msgstr ""
+
+msgid "Koloniyalar soni"
+msgstr ""
+
+msgid "Obyektlar soni"
+msgstr ""
+
+msgid "Umumiy sig'im"
+msgstr ""
+
+msgid "Bog'liq obyekt turi"
+msgstr ""
+
+msgid "Bog'liq obyekt turlari"
+msgstr ""
+
+msgid "Mahkumlar soni"
 msgstr ""
 
 msgid "Qo'shimcha ma'lumot"
+msgstr ""
+
+msgid "Joylashuv va obyektlar"
+msgstr ""
+
+msgid "Mintaqa nomi"
 msgstr ""
 
 msgid "GUIN turi"
@@ -473,9 +611,6 @@ msgid "Mintaqalar"
 msgstr ""
 
 msgid "Viloyat nomi"
-msgstr ""
-
-msgid "Viloyat"
 msgstr ""
 
 msgid "Manzil koloniya nomi"
@@ -494,9 +629,6 @@ msgid "Shartnoma obyekt turi"
 msgstr ""
 
 msgid "Shartnoma obyekt turlari"
-msgstr ""
-
-msgid "Obyektlar soni"
 msgstr ""
 
 msgid "Shartnoma obyekti nomi"
@@ -551,6 +683,9 @@ msgid "Ish joyi"
 msgstr ""
 
 msgid "Biometrik"
+msgstr ""
+
+msgid "Ruxsatlar"
 msgstr ""
 
 msgid "Muhim sanalar"
@@ -643,6 +778,18 @@ msgstr ""
 msgid "Invalid title selected."
 msgstr ""
 
+msgid "Viloyat tanlangan mintaqaga mos emas."
+msgstr "Viloyat tanlangan mintaqaga mos emas."
+
+msgid "Koloniya tanlangan viloyatga mos emas."
+msgstr "Koloniya tanlangan viloyatga mos emas."
+
+msgid "Obyekt tanlangan viloyatga mos emas."
+msgstr "Obyekt tanlangan viloyatga mos emas."
+
+msgid "Obyekt tanlangan mintaqaga mos emas."
+msgstr "Obyekt tanlangan mintaqaga mos emas."
+
 msgid "Guruh"
 msgstr ""
 
@@ -652,13 +799,40 @@ msgstr ""
 msgid "Guruh tarjimalari"
 msgstr ""
 
+msgid "Foydalanuvchi"
+msgstr ""
+
+msgid "Tanlangan rol"
+msgstr ""
+
+msgid "Tanlangan obyekt"
+msgstr ""
+
+msgid "Inspektor sessiyasi"
+msgstr ""
+
+msgid "Inspektor sessiyalari"
+msgstr ""
+
+msgid "Obyekt faqat inspektor roli tanlanganda berilishi mumkin."
+msgstr ""
+
+msgid "Tanlangan obyekt foydalanuvchi koloniyasiga tegishli emas."
+msgstr ""
+
+msgid "Tanlanmagan"
+msgstr ""
+
 msgid "Joylashuv"
 msgstr ""
 
 msgid "Jazo / xavflilik"
 msgstr ""
 
-msgid "Obyekt turlari"
+msgid "Tizim"
+msgstr ""
+
+msgid "Mahkumlar"
 msgstr ""
 
 msgid "Past"
@@ -668,6 +842,15 @@ msgid "O'rta"
 msgstr ""
 
 msgid "Yuqori"
+msgstr ""
+
+msgid "Birinchi (8:00-16:00)"
+msgstr ""
+
+msgid "Ikkinchi (16:00-24:00)"
+msgstr ""
+
+msgid "Uchinchi (24:00-8:00)"
 msgstr ""
 
 msgid "Nogironlik turi"
@@ -694,13 +877,10 @@ msgstr ""
 msgid "Psixologik baholash natijalari"
 msgstr ""
 
-msgid "Tuman"
-msgstr ""
-
-msgid "Obyekt"
-msgstr ""
-
 msgid "Mahkum statusi"
+msgstr ""
+
+msgid "Holati"
 msgstr ""
 
 msgid ""
@@ -714,6 +894,9 @@ msgstr ""
 
 msgid ""
 "FaceID uchun rasm. Yuzni aniq ko'rsatadigan sifatli rasm bo'lishi kerak."
+msgstr ""
+
+msgid "Smena"
 msgstr ""
 
 msgid "FaceID uchun mahkum raqami"
@@ -805,6 +988,24 @@ msgstr ""
 msgid "Mahkum statuslari va Shartnoma obyekt turlari"
 msgstr ""
 
+msgid "Moyillik nomi"
+msgstr ""
+
+msgid "Moyillik darajasi"
+msgstr ""
+
+msgid "Moyillik"
+msgstr ""
+
+msgid "Moyilliklar"
+msgstr ""
+
+msgid "Mahkum moyilligi"
+msgstr ""
+
+msgid "Mahkum moyilliklari"
+msgstr ""
+
 msgid "Sanoq Mahkum"
 msgstr ""
 
@@ -821,6 +1022,9 @@ msgid "Ўзбекча"
 msgstr ""
 
 msgid "Русский"
+msgstr ""
+
+msgid "Shu obyektga biriktirilgan barcha mahkumlarni qo'shish"
 msgstr ""
 
 msgid "Search"

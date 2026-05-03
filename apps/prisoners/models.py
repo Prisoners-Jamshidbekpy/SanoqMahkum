@@ -73,14 +73,14 @@ class Prisoner(BaseUser):
 
     # place object
     region = models.ForeignKey(
-        Region, on_delete=models.RESTRICT, null=True, blank=True, verbose_name=_("Viloyat")
+        Region, on_delete=models.RESTRICT, null=True, blank=True, verbose_name=_("Mintaqa")
     )
     province = models.ForeignKey(
         Province,
         on_delete=models.RESTRICT,
         null=True,
         blank=True,
-        verbose_name=_("Tuman"),
+        verbose_name=_("Viloyat"),
     )
     colony = models.ForeignKey(
         Colony,
@@ -166,11 +166,11 @@ class Prisoner(BaseUser):
     def clean(self):
         super().clean()
         if self.province_id and self.region_id and self.province.region_id != self.region_id:
-            raise ValidationError({"province": _("Tuman tanlangan viloyatga mos emas.")})
+            raise ValidationError({"province": _("Viloyat tanlangan mintaqaga mos emas.")})
         if self.colony_id and self.province_id and self.colony.province_id != self.province_id:
-            raise ValidationError({"colony": _("Koloniya tanlangan tumanga mos emas.")})
-        if self.colony_id and self.region_id and self.colony.province.region_id != self.region_id:
             raise ValidationError({"colony": _("Koloniya tanlangan viloyatga mos emas.")})
+        if self.colony_id and self.region_id and self.colony.province.region_id != self.region_id:
+            raise ValidationError({"colony": _("Koloniya tanlangan mintaqaga mos emas.")})
         if (
             self.place_object_id
             and self.colony_id
@@ -182,13 +182,13 @@ class Prisoner(BaseUser):
             and self.province_id
             and self.place_object.colony.province_id != self.province_id
         ):
-            raise ValidationError({"place_object": _("Obyekt tanlangan tumanga mos emas.")})
+            raise ValidationError({"place_object": _("Obyekt tanlangan viloyatga mos emas.")})
         if (
             self.place_object_id
             and self.region_id
             and self.place_object.colony.province.region_id != self.region_id
         ):
-            raise ValidationError({"place_object": _("Obyekt tanlangan viloyatga mos emas.")})
+            raise ValidationError({"place_object": _("Obyekt tanlangan mintaqaga mos emas.")})
 
     def save(self, *args, **kwargs):
         if self.faceid_photo:
