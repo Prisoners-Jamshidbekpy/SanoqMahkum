@@ -54,6 +54,8 @@ JAZZMIN_SETTINGS = {
         "prisoners.Disease": "fas fa-notes-medical",
         "prisoners.PrisonerDisease": "fas fa-clipboard-list",
         "prisoners.ObjectTypePrisonerStatus": "fas fa-project-diagram",
+        "prisoners.Propensity": "fas fa-user-tag",
+        "prisoners.PrisonerPropensity": "fas fa-link",
         # attendance
         "attendance.FaceIDDevice": "fas fa-camera",
         "attendance.AttendenceTimeSlot": "fas fa-clock",
@@ -94,6 +96,8 @@ JAZZMIN_SETTINGS = {
         "prisoners.Disease",
         "prisoners.PrisonerDisease",
         "prisoners.ObjectTypePrisonerStatus",
+        "prisoners.Propensity",
+        "prisoners.PrisonerPropensity",
         # attendance
         "attendance.FaceIDDevice",
         "attendance.AttendenceTimeSlot",
