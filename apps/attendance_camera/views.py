@@ -2,7 +2,7 @@ import base64
 from typing import ClassVar
 
 from drf_yasg import openapi
-from drf_yasg.utils import swagger_auto_schema
+from drf_yasg.utils import no_body, swagger_auto_schema
 from rest_framework import status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
@@ -14,6 +14,10 @@ from apps.prisoners.models import Prisoner
 from .compare_engine import MAX_IMAGE_BYTES, CompareEngineError
 from .serializers import AttendanceCameraCompareRequestSerializer
 from .services import build_compare_payload, mark_prisoner_present_via_mobile, send_compare_request
+from .swagger_schema import (
+    ATTENDANCE_CAMERA_COMPARE_SWAGGER_FORM_PARAMETERS,
+    AttendanceCameraCompareSwaggerAutoSchema,
+)
 
 COMPARE_RESPONSE_SCHEMA = openapi.Schema(
     type=openapi.TYPE_OBJECT,
@@ -24,63 +28,29 @@ COMPARE_RESPONSE_SCHEMA = openapi.Schema(
     },
 )
 
-ATTENDANCE_CAMERA_COMPARE_JSON_BODY = openapi.Schema(
-    type=openapi.TYPE_OBJECT,
-    required=["prisoner_id", "images"],
-    properties={
-        "prisoner_id": openapi.Schema(
-            type=openapi.TYPE_STRING,
-            description=(
-                "Mahkum yozuvining birlamchi kaliti (`Prisoner.pk`, odatda UUID). "
-                "Swaggerda sinash uchun DBdagi haqiqiy kalitni qo'ying."
-            ),
-        ),
-        "images": openapi.Schema(
-            type=openapi.TYPE_ARRAY,
-            items=openapi.Schema(
-                type=openapi.TYPE_STRING,
-                description=(
-                    "Har biri: ochiq **https://** rasm manzili "
-                    "yoki mobil uchun `data:image/jpeg;base64,<BASE64>` data URL."
-                ),
-            ),
-            min_items=3,
-            description=(
-                "Kamida 3 ta front (old tomondan) surat. "
-                "Tizim faqat dastlabki 3 tasini solishtirishga oladi."
-            ),
-        ),
-    },
-    example={
-        "prisoner_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-        "images": [
-            "https://example.org/faces/mobile-capture-1.jpg",
-            "https://example.org/faces/mobile-capture-2.jpg",
-            "https://example.org/faces/mobile-capture-3.jpg",
-        ],
-    },
-)
-
 
 class AttendanceCameraCompareAPIView(APIView):
     permission_classes: ClassVar = [AllowAny]
     parser_classes: ClassVar = [JSONParser, MultiPartParser, FormParser]
 
     @swagger_auto_schema(
+        auto_schema=AttendanceCameraCompareSwaggerAutoSchema,
         operation_summary="Mobil compare orqali attendance belgilash",
         operation_description=(
             "**URL:** `POST /{til}/api/v1/attendance-camera/compare/` — odatda `til=uz`, "
             "masalan `/uz/api/v1/attendance-camera/compare/`.\n\n"
-            "**Swagger:** *Try it out* → Media type **application/json** tanlang, quyidagi "
-            "`prisoner_id` ni o'z bazangizdagi mahkum `pk` bilan almashtiring; `images` ga "
-            "server ochadigan **HTTPS** manzillar yoki **data URL** kiriting.\n\n"
-            "**Eski JSON (1 ta kalit):** bitta mahkum ID matni kalit, qiymati 3+ URL ro'yxati "
-            "bo'ladigan obyekt ham qabul qilinadi (bu formatni Swagger body yozuvida alohida "
-            "ko'rsatish qiyin, lekin mobil/client ishlata oladi).\n\n"
-            "**multipart/form-data** (Swaggerda kam ishlatiladi): `prisoner_id` matn + "
-            "uch marta `images` fayl yoki `front_image1`…`front_image3` — mobil uchun."
+            "**Swagger:** *Try it out* shu operatsiyada **fayl yuklash** "
+            "(`multipart/form-data`): `prisoner_id` va `front_image1`…`front_image3` "
+            "uchtasini ham tanlang.\n\n"
+            "**JSON (mobil / Postman):** `Content-Type: application/json` — "
+            "`prisoner_id` + `images` (kamida 3 ta HTTPS yoki `data:image/...;base64,...`). "
+            "Eski format: bitta kalit, qiymati 3+ URL ro'yxati.\n\n"
+            "**Boshqa multipart:** bir xil nom bilan uch marta `images` fayl yoki "
+            "`image1`…`image3` — kod qo'llab-quvvatlaydi (Swaggerda faqat "
+            "`front_image1`…`3` ko'rsatilgan)."
         ),
-        request_body=ATTENDANCE_CAMERA_COMPARE_JSON_BODY,
+        request_body=no_body,
+        manual_parameters=ATTENDANCE_CAMERA_COMPARE_SWAGGER_FORM_PARAMETERS,
         responses={
             200: COMPARE_RESPONSE_SCHEMA,
             400: openapi.Schema(

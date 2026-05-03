@@ -40,7 +40,8 @@ Misollar:
 ## Swagger
 
 - `GET /swagger/` (locale siz, loyiha `core/urls.py` bo‘yicha)
-- Tag: **Attendance Camera** — `application/json` uchun misol qismati va schema chiqadi.
+- Tag: **Attendance Camera** — *Try it out* da **`multipart/form-data`**: maydonlar `prisoner_id` (matn) va `front_image1` … `front_image3` (uchta fayl).
+- JSON misol va boshqa variantlar operatsiya tavsifida matn ko‘rinishida; JSON sinovini Postman yoki `curl` bilan qiling.
 
 ## Qabul qilinadigan formatlar
 
@@ -54,7 +55,7 @@ Parserlar: `JSONParser`, `MultipartParser`, `FormParser`.
 Content-Type: application/json
 ```
 
-**Tana — tavsiya etiladi (Swagger bilan bir xil):**
+**Tana — mobil/client uchun tavsiya etiladi:**
 
 ```json
 {
