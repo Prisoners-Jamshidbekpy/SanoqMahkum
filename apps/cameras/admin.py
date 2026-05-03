@@ -39,12 +39,10 @@ class HumanDetectionEventAdmin(RoleScopedAdminMixin, admin.ModelAdmin):
         "camera_device",
         "event_type",
         "timestamp",
-        "is_simulated",
         "is_read",
         "notified_at",
-        # "generator_state",
     )
-    list_filter = ("event_type", "is_simulated", "is_read")
+    list_filter = ("event_type", "is_read")
     search_fields = (
         "name",
         "description",
@@ -58,7 +56,6 @@ class HumanDetectionEventAdmin(RoleScopedAdminMixin, admin.ModelAdmin):
         "camera_device",
         "timestamp",
         "event_type",
-        "is_simulated",
         "is_read",
         "notified_at",
         "image",

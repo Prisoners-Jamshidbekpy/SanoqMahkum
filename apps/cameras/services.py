@@ -4,13 +4,13 @@ import random
 from datetime import timedelta
 from xml.etree import ElementTree as ET
 
-from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
 from django_celery_beat.models import IntervalSchedule, PeriodicTask
 
+from .image_utils import raw_bytes_to_jpeg_content
 from .models import CameraDevice, HumanDetectionEvent
 
 FAKE_HUMAN_DETECTION_TASK_NAME = "Cameras: generate fake human detection events"
@@ -144,9 +144,14 @@ def create_real_human_detection_event(*, xml_source, image_file=None):
         if hasattr(image_file, "seek"):
             image_file.seek(0)
         if image_content:
-            image_name = getattr(image_file, "name", "") or f"camera-{event.id}.jpg"
-            event.image.save(image_name, ContentFile(image_content), save=False)
-            event.save(update_fields=["image", "updated_at"])
+            hint = getattr(image_file, "name", "") or f"camera-{event.id}.jpg"
+            try:
+                jpeg_file = raw_bytes_to_jpeg_content(image_content, original_name=hint)
+            except ValueError:
+                jpeg_file = None
+            if jpeg_file is not None:
+                event.image.save(jpeg_file.name, jpeg_file, save=False)
+                event.save(update_fields=["image", "updated_at"])
 
     return event
 

@@ -272,12 +272,18 @@ class CameraWebhookAPITests(TestCase):
                     },
                 )
 
-            self.assertEqual(response.status_code, 201)
-            event = HumanDetectionEvent.objects.get()
-            self.assertEqual(event.camera_device, camera)
-            self.assertFalse(event.is_simulated)
-            self.assertEqual(event.event_type, "human")
-            self.assertTrue(bool(event.image))
+                self.assertEqual(response.status_code, 201)
+                event = HumanDetectionEvent.objects.get()
+                self.assertEqual(event.camera_device, camera)
+                self.assertFalse(event.is_simulated)
+                self.assertEqual(event.event_type, "human")
+                self.assertTrue(bool(event.image))
+                self.assertTrue(
+                    event.image.name.endswith(".jpg"),
+                    msg=f"expected .jpg path, got {event.image.name!r}",
+                )
+                with event.image.open("rb") as f:
+                    self.assertEqual(f.read(2), b"\xff\xd8")
 
     def test_camera_event_webhook_rejects_non_human_event(self):
         xml_payload = """
@@ -305,7 +311,35 @@ class CameraWebhookAPITests(TestCase):
         self.assertEqual(HumanDetectionEvent.objects.count(), 0)
 
 
-class CameraAdminToggleTests(TestCase):
+class HumanDetectionEventImageFormatTests(TestCase):
+    def test_save_normalizes_png_upload_to_jpeg_file_and_magic_bytes(self):
+        with TemporaryDirectory() as temp_dir, self.settings(MEDIA_ROOT=temp_dir):
+            camera = CameraDevice.objects.create(
+                name="Fmt kamera",
+                ipv4_address="192.168.55.60",
+                port=80,
+            )
+            png_buf = BytesIO()
+            Image.new("RGB", (8, 8), color=(0, 120, 200)).save(png_buf, format="PNG")
+            upload = SimpleUploadedFile(
+                "hikvision_snippet",
+                png_buf.getvalue(),
+                content_type="image/png",
+            )
+            event = HumanDetectionEvent(
+                camera_device=camera,
+                name="Format test",
+                event_type="human",
+                is_simulated=False,
+                image=upload,
+            )
+            event.save()
+
+            event.refresh_from_db()
+            self.assertTrue(event.image.name.endswith(".jpg"))
+            with event.image.open("rb") as f:
+                self.assertEqual(f.read(3), b"\xff\xd8\xff")
+
     def setUp(self):
         self.admin_user = get_user_model().objects.create_superuser(
             phone="+998900001111",
