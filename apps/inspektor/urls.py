@@ -1,5 +1,10 @@
 from django.urls import path
 
+from .camera_views import (
+    InspectorCameraListAPIView,
+    InspectorCameraStreamURLAPIView,
+    InspectorHumanDetectionEventListAPIView,
+)
 from .views import (
     InspectorAttendanceObjectDashboardAPIView,
     InspectorAttendancePrisonerDashboardAPIView,
@@ -87,5 +92,20 @@ urlpatterns = [
         "attendance/prisoner-level/",
         InspectorAttendancePrisonerDashboardAPIView.as_view(),
         name="inspektor-attendance-prisoner-level",
+    ),
+    path(
+        "cameras/events/",
+        InspectorHumanDetectionEventListAPIView.as_view(),
+        name="inspektor-camera-events-list",
+    ),
+    path(
+        "cameras/devices/",
+        InspectorCameraListAPIView.as_view(),
+        name="inspektor-camera-devices-list",
+    ),
+    path(
+        "cameras/devices/<int:pk>/stream-url/",
+        InspectorCameraStreamURLAPIView.as_view(),
+        name="inspektor-camera-stream-url",
     ),
 ]

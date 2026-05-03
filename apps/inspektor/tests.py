@@ -157,3 +157,25 @@ class InspectorApiTests(APITestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("selected_object_id", response.data)
+
+    def test_camera_events_requires_session_role(self):
+        self.client.force_authenticate(self.user)
+        response = self.client.get("/uz/api/v1/inspektor/cameras/events/")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("selected_role", response.data)
+
+    def test_camera_events_manzil_session_returns_ok(self):
+        self.client.force_authenticate(self.user)
+        self.client.post(
+            "/uz/api/v1/inspektor/select-role/",
+            {"selected_role": Role.MANZIL_KOLONIYA},
+            format="json",
+        )
+        response = self.client.get("/uz/api/v1/inspektor/cameras/events/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("results", response.data)
+
+    def test_camera_devices_list_requires_session(self):
+        self.client.force_authenticate(self.user)
+        response = self.client.get("/uz/api/v1/inspektor/cameras/devices/")
+        self.assertEqual(response.status_code, 400)

@@ -26,6 +26,37 @@ FAKE_CAMERA_IPS = (
 )
 
 
+def get_human_detection_event_list_queryset():
+    return HumanDetectionEvent.objects.select_related(
+        "camera_device",
+        "camera_device__object",
+        "camera_device__object__colony",
+        "camera_device__object__colony__province",
+    ).order_by("-timestamp", "-id")
+
+
+def scope_human_detection_events_for_user(queryset, user):
+    if not user.is_authenticated:
+        return queryset.none()
+    if getattr(user, "is_superuser", False):
+        return queryset
+    role = getattr(user, "role", None)
+    if role in {"SUPERADMIN", "GUIN"}:
+        return queryset
+    if role in {"MINTAQA", "MINTAQA_ADMIN"} and getattr(user, "region_id", None):
+        return queryset.filter(camera_device__object__colony__province__region_id=user.region_id)
+    if role in {"MANZIL_KOLONIYA", "KALONIYA_ADMIN"} and getattr(user, "colony_id", None):
+        if getattr(user, "object_id", None):
+            return queryset.filter(
+                camera_device__object__colony_id=user.colony_id,
+                camera_device__object_id=user.object_id,
+            )
+        return queryset.filter(camera_device__object__colony_id=user.colony_id)
+    if role == "INSPEKTOR" and getattr(user, "object_id", None):
+        return queryset.filter(camera_device__object_id=user.object_id)
+    return queryset.none()
+
+
 class CameraEventParseError(ValueError):
     pass
 

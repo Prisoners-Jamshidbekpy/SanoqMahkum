@@ -6,6 +6,10 @@ from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.common.api.created_at_params import (
+    CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+    apply_created_at_from_mapping,
+)
 from apps.common.models import Colony, Object, ObjectType, Province, Region
 from apps.employes.permissions import IsGuinOrSuperAdmin
 
@@ -32,6 +36,11 @@ from .services import (
     serialize_reference,
 )
 
+_LANG_CREATED_AT = [
+    openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
+    *CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+]
+
 
 class CommonDashboardBaseAPIView(generics.GenericAPIView):
     permission_classes: ClassVar = [IsAuthenticated, IsGuinOrSuperAdmin]
@@ -46,9 +55,7 @@ class RegionListAPIView(CommonDashboardBaseAPIView, generics.ListAPIView):
 
     @swagger_auto_schema(
         operation_summary="Regions list",
-        manual_parameters=[
-            openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
-        ],
+        manual_parameters=_LANG_CREATED_AT,
         responses={200: CommonReferenceSerializer(many=True)},
         tags=["GUIN Common Dashboard"],
     )
@@ -56,7 +63,7 @@ class RegionListAPIView(CommonDashboardBaseAPIView, generics.ListAPIView):
         language_code = self.get_language_code()
         data = [
             serialize_reference(region, language_code=language_code)
-            for region in get_region_queryset()
+            for region in apply_created_at_from_mapping(get_region_queryset(), request.query_params)
         ]
         return Response(data)
 
@@ -86,9 +93,7 @@ class ProvinceListAPIView(CommonDashboardBaseAPIView, generics.ListAPIView):
 
     @swagger_auto_schema(
         operation_summary="Provinces list",
-        manual_parameters=[
-            openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
-        ],
+        manual_parameters=_LANG_CREATED_AT,
         responses={200: CommonReferenceSerializer(many=True)},
         tags=["GUIN Common Dashboard"],
     )
@@ -96,7 +101,9 @@ class ProvinceListAPIView(CommonDashboardBaseAPIView, generics.ListAPIView):
         language_code = self.get_language_code()
         data = [
             serialize_reference(province, language_code=language_code)
-            for province in get_province_queryset()
+            for province in apply_created_at_from_mapping(
+                get_province_queryset(), request.query_params
+            )
         ]
         return Response(data)
 
@@ -126,9 +133,7 @@ class ColonyListAPIView(CommonDashboardBaseAPIView, generics.ListAPIView):
 
     @swagger_auto_schema(
         operation_summary="Colonies list",
-        manual_parameters=[
-            openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
-        ],
+        manual_parameters=_LANG_CREATED_AT,
         responses={200: CommonReferenceSerializer(many=True)},
         tags=["GUIN Common Dashboard"],
     )
@@ -136,7 +141,7 @@ class ColonyListAPIView(CommonDashboardBaseAPIView, generics.ListAPIView):
         language_code = self.get_language_code()
         data = [
             serialize_reference(colony, language_code=language_code)
-            for colony in get_colony_queryset()
+            for colony in apply_created_at_from_mapping(get_colony_queryset(), request.query_params)
         ]
         return Response(data)
 
@@ -168,9 +173,7 @@ class ObjectTypeListAPIView(CommonDashboardBaseAPIView, generics.ListAPIView):
 
     @swagger_auto_schema(
         operation_summary="Object types list",
-        manual_parameters=[
-            openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
-        ],
+        manual_parameters=_LANG_CREATED_AT,
         responses={200: CommonReferenceSerializer(many=True)},
         tags=["GUIN Common Dashboard"],
     )
@@ -178,7 +181,9 @@ class ObjectTypeListAPIView(CommonDashboardBaseAPIView, generics.ListAPIView):
         language_code = self.get_language_code()
         data = [
             serialize_reference(object_type, language_code=language_code)
-            for object_type in get_object_type_queryset()
+            for object_type in apply_created_at_from_mapping(
+                get_object_type_queryset(), request.query_params
+            )
         ]
         return Response(data)
 
@@ -212,16 +217,15 @@ class ObjectListAPIView(CommonDashboardBaseAPIView, generics.ListAPIView):
 
     @swagger_auto_schema(
         operation_summary="Objects list",
-        manual_parameters=[
-            openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
-        ],
+        manual_parameters=_LANG_CREATED_AT,
         responses={200: CommonReferenceSerializer(many=True)},
         tags=["GUIN Common Dashboard"],
     )
     def get(self, request, *args, **kwargs):
         language_code = self.get_language_code()
         data = [
-            serialize_reference(obj, language_code=language_code) for obj in get_object_queryset()
+            serialize_reference(obj, language_code=language_code)
+            for obj in apply_created_at_from_mapping(get_object_queryset(), request.query_params)
         ]
         return Response(data)
 

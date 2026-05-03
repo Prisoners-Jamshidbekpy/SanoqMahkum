@@ -11,6 +11,7 @@ from apps.attendance.dashboard_services import (
     get_object_level_dashboard,
     get_prisoner_level_dashboard,
 )
+from apps.common.api.created_at_params import CREATED_AT_RANGE_OPENAPI_PARAMETERS
 
 _REFERENCE_SCHEMA = openapi.Schema(
     type=openapi.TYPE_OBJECT,
@@ -315,6 +316,7 @@ OBJECT_LEVEL_PARAMETERS = [
             "(majburiy sanoq) bo‘yicha."
         ),
     ),
+    *CREATED_AT_RANGE_OPENAPI_PARAMETERS,
 ]
 
 PRISONER_LEVEL_PARAMETERS = (

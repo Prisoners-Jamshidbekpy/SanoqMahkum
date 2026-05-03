@@ -95,7 +95,9 @@ def scope_queryset_for_model(qs, user, model):
         Prisoner,
         PrisonerArticle,
         PrisonerDisease,
+        PrisonerPropensity,
         PrisonerStatus,
+        Propensity,
         Sentence_Term,
     )
 
@@ -274,6 +276,22 @@ def scope_queryset_for_model(qs, user, model):
             return qs.filter(prisoners__place_object_id=user.object_id).distinct()
         return qs.none()
 
+    if model is Propensity:
+        if role in MINTAQA_ROLES:
+            if not user.region_id:
+                return qs.none()
+            return qs.filter(prisoners__region_id=user.region_id).distinct()
+        if role in COLONY_ROLES:
+            scoped = qs.filter(prisoners__colony_id=user.colony_id)
+            if user.object_id:
+                scoped = scoped.filter(prisoners__place_object_id=user.object_id)
+            return scoped.distinct()
+        if role == Role.INSPEKTOR:
+            if not user.object_id:
+                return qs.none()
+            return qs.filter(prisoners__place_object_id=user.object_id).distinct()
+        return qs.none()
+
     if model is CriminalArticle:
         if role in MINTAQA_ROLES:
             if not user.region_id:
@@ -290,7 +308,7 @@ def scope_queryset_for_model(qs, user, model):
             return qs.filter(prisoner_articles__prisoner__place_object_id=user.object_id).distinct()
         return qs.none()
 
-    if model in (PrisonerArticle, PrisonerDisease, Sentence_Term):
+    if model in (PrisonerArticle, PrisonerDisease, PrisonerPropensity, Sentence_Term):
         if role in MINTAQA_ROLES:
             if not user.region_id:
                 return qs.none()
@@ -527,7 +545,9 @@ def _register_scoped_models():
         Prisoner,
         PrisonerArticle,
         PrisonerDisease,
+        PrisonerPropensity,
         PrisonerStatus,
+        Propensity,
         Sentence_Term,
     )
 
@@ -542,10 +562,12 @@ def _register_scoped_models():
             PrisonerStatus,
             Disability,
             Disease,
+            Propensity,
             CriminalArticle,
             Prisoner,
             PrisonerArticle,
             PrisonerDisease,
+            PrisonerPropensity,
             Sentence_Term,
             FaceIDDevice,
             AttendenceTimeSlot,

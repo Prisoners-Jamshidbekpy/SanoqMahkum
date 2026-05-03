@@ -62,11 +62,16 @@ def ensure_camera_access(*, user, camera: CameraDevice):
         raise PermissionDenied("Sizga bu kamerani ko'rishga ruxsat berilmagan.")
 
 
-def serialize_camera(device: CameraDevice, *, request=None) -> dict:
+def serialize_camera(
+    device: CameraDevice,
+    *,
+    request=None,
+    stream_url_reverse_name: str = "live-camera-stream-url",
+) -> dict:
     stream_url_endpoint = None
     if request is not None:
         stream_url_endpoint = request.build_absolute_uri(
-            reverse("live-camera-stream-url", kwargs={"pk": device.pk})
+            reverse(stream_url_reverse_name, kwargs={"pk": device.pk})
         )
     return {
         "id": device.id,

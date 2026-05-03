@@ -17,7 +17,7 @@ from apps.common.models import Colony, Object, ObjectType, Province, Region
 from apps.prisoners.api.v1.GUINDash.serializers import PrisonerListSerializer
 from apps.prisoners.choices import Smena
 from apps.prisoners.filters.prisoner_filters import PrisonerFilter
-from apps.prisoners.models import Prisoner, PrisonerStatus
+from apps.prisoners.models import Prisoner, PrisonerPropensity, PrisonerStatus, Propensity
 
 
 class FakeResponse:
@@ -862,3 +862,27 @@ class PrisonerSmenaSerializerAndFilterTests(TestCase):
         )
 
         self.assertEqual(list(prisoner_filter.qs), [self.second_prisoner])
+
+    def test_prisoner_list_serializer_includes_propensities(self):
+        prop = Propensity.objects.create(
+            name="Aggressive",
+            degree="High",
+            description="Test",
+        )
+        PrisonerPropensity.objects.create(prisoner=self.first_prisoner, propensity=prop)
+        data = PrisonerListSerializer(self.first_prisoner).data
+
+        self.assertEqual(len(data["propensities"]), 1)
+        self.assertEqual(data["propensities"][0]["id"], prop.id)
+        self.assertEqual(data["propensities"][0]["name"], "Aggressive")
+        self.assertEqual(data["propensities"][0]["degree"], "High")
+
+    def test_prisoner_filter_filters_by_propensity_id(self):
+        prop = Propensity.objects.create(name="P1", degree="A")
+        PrisonerPropensity.objects.create(prisoner=self.first_prisoner, propensity=prop)
+
+        prisoner_filter = PrisonerFilter(
+            data={"propensity": str(prop.id)},
+            queryset=Prisoner.objects.all(),
+        )
+        self.assertEqual(list(prisoner_filter.qs), [self.first_prisoner])

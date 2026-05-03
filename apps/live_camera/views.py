@@ -8,6 +8,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.cameras.models import CameraDevice
+from apps.common.api.created_at_params import (
+    CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+    apply_created_at_params,
+)
 from apps.employes.permissions import (
     IsGuinOrSuperAdmin,
     IsManzilKoloniyaDashboardUser,
@@ -49,7 +53,7 @@ class BaseScopedCameraListAPIView(APIView):
         return CameraDevice.objects.none()
 
     def get(self, request, *args, **kwargs):
-        devices = self.get_queryset()
+        devices = apply_created_at_params(self.get_queryset(), request)
         return Response(
             {
                 "count": devices.count(),
@@ -61,12 +65,28 @@ class BaseScopedCameraListAPIView(APIView):
 class ObjectCameraListAPIView(BaseScopedCameraListAPIView):
     permission_classes: ClassVar = [IsAuthenticated, IsObjectDashboardUser]
 
+    @swagger_auto_schema(
+        operation_summary="Object dashboard: ko‘rinadigan kameralar ro‘yxati",
+        manual_parameters=CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+        tags=["Live Camera"],
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
         return get_visible_camera_queryset_for_user(self.request.user)
 
 
 class ManzilKoloniyaCameraListAPIView(BaseScopedCameraListAPIView):
     permission_classes: ClassVar = [IsAuthenticated, IsManzilKoloniyaDashboardUser]
+
+    @swagger_auto_schema(
+        operation_summary="Manzil koloniya dashboard: ko‘rinadigan kameralar ro‘yxati",
+        manual_parameters=CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+        tags=["Live Camera"],
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
         return get_visible_camera_queryset_for_user(self.request.user)
@@ -75,12 +95,28 @@ class ManzilKoloniyaCameraListAPIView(BaseScopedCameraListAPIView):
 class MintaqaCameraListAPIView(BaseScopedCameraListAPIView):
     permission_classes: ClassVar = [IsAuthenticated, IsMintaqaDashboardUser]
 
+    @swagger_auto_schema(
+        operation_summary="Mintaqa dashboard: ko‘rinadigan kameralar ro‘yxati",
+        manual_parameters=CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+        tags=["Live Camera"],
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
         return get_visible_camera_queryset_for_user(self.request.user)
 
 
 class GuinCameraListAPIView(BaseScopedCameraListAPIView):
     permission_classes: ClassVar = [IsAuthenticated, IsGuinOrSuperAdmin]
+
+    @swagger_auto_schema(
+        operation_summary="GUIN / superadmin: ko‘rinadigan kameralar ro‘yxati",
+        manual_parameters=CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+        tags=["Live Camera"],
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
         return get_visible_camera_queryset_for_user(self.request.user)

@@ -1,6 +1,7 @@
 from django.utils import timezone, translation
 from django.utils.dateparse import parse_date
 
+from apps.common.api.created_at_params import apply_created_at_from_mapping
 from apps.common.api.v1.GuinDashboard.services import (
     get_translated_attr,
     normalize_language_code,
@@ -76,6 +77,7 @@ def apply_dashboard_filters(queryset, params, *, object_field_prefix):
     requested_date = get_requested_dashboard_date(params)
     if requested_date is not None:
         queryset = queryset.filter(date=requested_date)
+    queryset = apply_created_at_from_mapping(queryset, params)
     return queryset
 
 

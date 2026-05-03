@@ -422,3 +422,55 @@ class ObjectTypePrisonerStatus(BaseModel):
 
     def __str__(self):
         return f"{self.prisoner_status} - {self.object_type}"
+
+
+class Propensity(BaseModel):
+    """Propensity / moyillik katalogi."""
+
+    name = models.CharField(max_length=255, verbose_name=_("Moyillik nomi"))
+    description = models.TextField(null=True, blank=True, verbose_name=_("Tavsif"))
+    degree = models.CharField(max_length=255, verbose_name=_("Moyillik darajasi"))
+    prisoners = models.ManyToManyField(
+        Prisoner,
+        related_name="propensities",
+        through="PrisonerPropensity",
+        blank=True,
+        verbose_name=_("Mahkumlar"),
+    )
+
+    class Meta:
+        verbose_name = _("Moyillik")
+        verbose_name_plural = _("Moyilliklar")
+
+    def __str__(self):
+        return self.name
+
+
+class PrisonerPropensity(BaseModel):
+    """Mahkum va moyillik bog‘lanishi."""
+
+    prisoner = models.ForeignKey(
+        Prisoner,
+        on_delete=models.CASCADE,
+        related_name="prisoner_propensities",
+        verbose_name=_("Mahkum"),
+    )
+    propensity = models.ForeignKey(
+        Propensity,
+        on_delete=models.CASCADE,
+        related_name="prisoner_propensities",
+        verbose_name=_("Moyillik"),
+    )
+
+    class Meta:
+        verbose_name = _("Mahkum moyilligi")
+        verbose_name_plural = _("Mahkum moyilliklari")
+        constraints = (
+            models.UniqueConstraint(
+                fields=("prisoner", "propensity"),
+                name="prisoners_prisonerpropensity_prisoner_propensity_uniq",
+            ),
+        )
+
+    def __str__(self):
+        return f"{self.prisoner} — {self.propensity}"

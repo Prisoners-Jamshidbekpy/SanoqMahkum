@@ -3,6 +3,7 @@ import django_filters
 from apps.prisoners.api.v1.GUINDash.services import (
     apply_prisoner_search,
     apply_reference_filter,
+    apply_translated_name_filter,
     get_current_language_code,
 )
 from apps.prisoners.models import Prisoner
@@ -16,10 +17,13 @@ class PrisonerFilter(django_filters.FilterSet):
     object_type = django_filters.CharFilter(method="filter_object_type")
     place_object = django_filters.CharFilter(method="filter_place_object")
     status = django_filters.CharFilter(method="filter_status")
+    propensity = django_filters.CharFilter(method="filter_propensity")
     gender = django_filters.CharFilter(field_name="gender")
     danger_level = django_filters.CharFilter(field_name="danger_level")
     smena = django_filters.CharFilter(field_name="smena")
     active_prisoner = django_filters.BooleanFilter(field_name="active_prisoner")
+    created_at_after = django_filters.IsoDateTimeFilter(field_name="created_at", lookup_expr="gte")
+    created_at_before = django_filters.IsoDateTimeFilter(field_name="created_at", lookup_expr="lte")
 
     class Meta:
         model = Prisoner
@@ -31,10 +35,13 @@ class PrisonerFilter(django_filters.FilterSet):
             "object_type",
             "place_object",
             "status",
+            "propensity",
             "gender",
             "danger_level",
             "smena",
             "active_prisoner",
+            "created_at_after",
+            "created_at_before",
         )
 
     def filter_search(self, queryset, _name, value):
@@ -87,3 +94,18 @@ class PrisonerFilter(django_filters.FilterSet):
             value=value,
             language_code=get_current_language_code(),
         )
+
+    def filter_propensity(self, queryset, _name, value):
+        cleaned_value = (value or "").strip()
+        if not cleaned_value:
+            return queryset
+        language_code = get_current_language_code()
+        if cleaned_value.isdigit():
+            return queryset.filter(propensities__id=int(cleaned_value)).distinct()
+        return apply_translated_name_filter(
+            queryset,
+            relation_path="propensities",
+            value=cleaned_value,
+            language_code=language_code,
+            field_name="name",
+        ).distinct()
