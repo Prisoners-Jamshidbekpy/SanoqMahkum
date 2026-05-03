@@ -429,7 +429,9 @@ class Propensity(BaseModel):
 
     name = models.CharField(max_length=255, verbose_name=_("Moyillik nomi"))
     description = models.TextField(null=True, blank=True, verbose_name=_("Tavsif"))
-    degree = models.CharField(max_length=255, verbose_name=_("Moyillik darajasi"))
+    degree = models.CharField(
+        max_length=255, null=True, blank=True, verbose_name=_("Moyillik darajasi")
+    )
     prisoners = models.ManyToManyField(
         Prisoner,
         related_name="propensities",
