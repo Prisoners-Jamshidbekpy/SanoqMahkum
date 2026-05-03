@@ -138,11 +138,11 @@ class PrisonerAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelA
             _("Shaxsiy ma'lumotlar"),
             {
                 "fields": (
+                    ("pinfl", "passport_id"),
                     "full_name",
                     ("first_name", "last_name", "father_name"),
                     ("gender", "birth_date"),
                     ("citizenship", "nationality"),
-                    ("pinfl", "passport_id"),
                     "birthplace",
                     "photo",
                     ("permanent_residence", "register_add", "last_add"),
