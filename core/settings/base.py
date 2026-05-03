@@ -22,6 +22,16 @@ def _env_flag(name: str, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _env_int(name: str, default: int) -> int:
+    raw = os.getenv(name)
+    if raw is None or str(raw).strip() == "":
+        return default
+    try:
+        return int(raw)
+    except ValueError:
+        return default
+
+
 LANG_INFO["uz-cyrl"] = {
     **LANG_INFO["uz"],
     "code": "uz-cyrl",
@@ -204,6 +214,19 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Admin multipart (mahkum rasmi / FaceID): default 2.5 MiB yetmay qoladi → RequestDataTooBig yoki
+# oldindan proxy (nginx default `client_max_body_size 1m`) → 413.
+# Ishlab chiqarishda nginx/apache limitini ham oshiring: `nginx/client_max_body_size.conf.example`.
+_UPLOAD_MAX_BYTES_DEFAULT = 25 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = _env_int(
+    "DATA_UPLOAD_MAX_MEMORY_SIZE",
+    _UPLOAD_MAX_BYTES_DEFAULT,
+)
+FILE_UPLOAD_MAX_MEMORY_SIZE = _env_int(
+    "FILE_UPLOAD_MAX_MEMORY_SIZE",
+    _UPLOAD_MAX_BYTES_DEFAULT,
+)
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
