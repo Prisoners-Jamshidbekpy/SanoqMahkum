@@ -7,7 +7,7 @@ from .api.v1.ObjectListEvent.views import ObjectHumanDetectionEventListView
 from .views import (
     CameraDeviceListAPIView,
     CameraEventWebhookAPIView,
-    HumanDetectionNotificationAPIView,
+    # HumanDetectionNotificationAPIView,
     RealHumanDetectionNotificationAPIView,
 )
 
@@ -30,13 +30,13 @@ urlpatterns = [
         name="camera-object-events-list",
     ),
     path("event/", CameraEventWebhookAPIView.as_view(), name="camera-event-webhook"),
+    # path(
+    #     "human-detection-events/unread/",
+    #     HumanDetectionNotificationAPIView.as_view(),
+    #     name="camera-human-detection-unread",
+    # ),
     path(
         "human-detection-events/unread/",
-        HumanDetectionNotificationAPIView.as_view(),
-        name="camera-human-detection-unread",
-    ),
-    path(
-        "human-detection-events/real/unread/",
         RealHumanDetectionNotificationAPIView.as_view(),
         name="camera-human-detection-real-unread",
     ),
