@@ -168,6 +168,11 @@ bo'ladi.
 
 `attendance_camera` app ham shu attendance oqimidan foydalanadi.
 
+**So‘rov formatlari** (hozirgi kod): `POST .../attendance-camera/compare/` — asosan JSON
+`{ "prisoner_id", "images" }` (har bir element HTTPS URL yoki `data:image/...;base64,...`),
+yoki eski `{ "<prisoner_id>": [ ...3+ url... ] }`, yoki `multipart/form-data` (`prisoner_id` + 3 ta fayl).
+Batafsil: `attendance_readme_papka/attendance_camera.md`.
+
 `mark_prisoner_present_via_mobile()`:
 
 1. prisoner uchun joriy `AttendanceObjectRecord` ni topadi

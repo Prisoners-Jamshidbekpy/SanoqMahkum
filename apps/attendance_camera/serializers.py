@@ -8,5 +8,8 @@ class AttendanceCameraCompareRequestSerializer(serializers.Serializer):
     images = serializers.ListField(
         child=serializers.CharField(),
         min_length=3,
-        help_text="Kamida 3 ta front image URL yuboriladi. Tizim birinchi 3 tasini ishlatadi.",
+        help_text=(
+            "Kamida 3 ta front image: HTTP(S) URL yoki `data:image/...;base64,...`. "
+            "Tizim birinchi 3 tasini ishlatadi."
+        ),
     )

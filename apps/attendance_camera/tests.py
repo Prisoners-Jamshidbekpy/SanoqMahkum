@@ -1,3 +1,4 @@
+import base64
 import json
 from datetime import date, datetime, time, timedelta
 from io import BytesIO
@@ -200,6 +201,87 @@ class AttendanceCameraCompareTests(TestCase):
         self.assertEqual(sent_payload["front_image1"], "https://mobile/front1.jpg")
         self.assertEqual(sent_payload["front_image2"], "https://mobile/front2.jpg")
         self.assertEqual(sent_payload["front_image3"], "https://mobile/front3.jpg")
+
+    def test_compare_accepts_multipart_three_images(self):
+        region, province, colony, place_object, _attendance_object = self._build_scope()
+        prisoner = Prisoner.objects.create(
+            first_name="Multi",
+            last_name="Part",
+            father_name="Testovich",
+            full_name="Multi Part Testovich",
+            gender=Gender.MALE,
+            birth_date=date(1995, 1, 1),
+            date_of_sentencing=date(2024, 1, 1),
+            region=region,
+            province=province,
+            colony=colony,
+            place_object=place_object,
+            phone="+998900000013",
+            face_employee_no="P-113",
+            faceid_photo=self._build_test_image("multipart-face.jpg"),
+        )
+
+        with patch(
+            "apps.attendance_camera.views.send_compare_request",
+            return_value={"user_id": str(prisoner.id), "matched": False},
+        ) as mocked_send:
+            response = self.client.post(
+                "/uz/api/v1/attendance-camera/compare/",
+                data={
+                    "prisoner_id": str(prisoner.id),
+                    "front_image1": self._build_test_image("a.jpg"),
+                    "front_image2": self._build_test_image("b.jpg"),
+                    "front_image3": self._build_test_image("c.jpg"),
+                },
+                format="multipart",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        sent_payload = mocked_send.call_args.args[0]
+        self.assertTrue(sent_payload["front_image1"].startswith("data:image/jpeg;base64,"))
+        self.assertTrue(sent_payload["front_image2"].startswith("data:image/jpeg;base64,"))
+        self.assertTrue(sent_payload["front_image3"].startswith("data:image/jpeg;base64,"))
+
+    def test_compare_accepts_json_data_url_images(self):
+        region, province, colony, place_object, _attendance_object = self._build_scope()
+        prisoner = Prisoner.objects.create(
+            first_name="Data",
+            last_name="Url",
+            father_name="Userovich",
+            full_name="Data Url Userovich",
+            gender=Gender.MALE,
+            birth_date=date(1995, 1, 1),
+            date_of_sentencing=date(2024, 1, 1),
+            region=region,
+            province=province,
+            colony=colony,
+            place_object=place_object,
+            phone="+998900000014",
+            face_employee_no="P-114",
+            faceid_photo=self._build_test_image("dataurl-face.jpg"),
+        )
+        buffer = BytesIO()
+        Image.new("RGB", (2, 2), color="gray").save(buffer, format="JPEG")
+        data_url = "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+        with patch(
+            "apps.attendance_camera.views.send_compare_request",
+            return_value={"user_id": str(prisoner.id), "matched": False},
+        ) as mocked_send:
+            response = self.client.post(
+                "/uz/api/v1/attendance-camera/compare/",
+                data=json.dumps(
+                    {
+                        "prisoner_id": str(prisoner.id),
+                        "images": [data_url, data_url, data_url],
+                    }
+                ),
+                content_type="application/json",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        sent_payload = mocked_send.call_args.args[0]
+        self.assertEqual(sent_payload["front_image1"], data_url)
 
     def test_compare_false_does_not_update_attendance(self):
         region, province, colony, place_object, _attendance_object = self._build_scope()

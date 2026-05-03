@@ -267,9 +267,12 @@ Mobile compare oqimi ham attendance result qatlamiga shu yer orqali ulanadi.
 
 Muhim servislar:
 
-- `build_compare_payload()`
+- `build_compare_payload()` — mobil `images` + bazadagi `faceid_photo`/`photo` URL ini bitta solishtirish payloadiga aylantiradi
+- `send_compare_request()` — aslida `compare_engine.compare_faces_payload()` ni chaqiradi (ichki yuz solishtirish, tashqi HTTP API emas)
 - `find_prisoner_attendance_target()`
 - `mark_prisoner_present_via_mobile()`
+
+Frontend rasmlar `https://` / `data:...;base64` (yoki multipart orqali server ichida shu ko‘rinishga o‘giriladi) qabul qilinadi; `compare_engine` har bir manba uchun rasmni yuklab yoki dekodlab oladi.
 
 Bu flow ham yakunda `upsert_present_attendance_record()` ni chaqiradi.
 
