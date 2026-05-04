@@ -1,6 +1,8 @@
 from typing import ClassVar
 
 from django.shortcuts import get_object_or_404
+from django.utils.decorators import method_decorator
+from django.views.decorators.clickjacking import xframe_options_exempt
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.permissions import IsAuthenticated
@@ -46,6 +48,7 @@ STOP_STREAM_RESPONSE_SCHEMA = openapi.Schema(
 )
 
 
+@method_decorator(xframe_options_exempt, name="dispatch")
 class BaseScopedCameraListAPIView(APIView):
     permission_classes: ClassVar = [IsAuthenticated]
 
@@ -122,6 +125,7 @@ class GuinCameraListAPIView(BaseScopedCameraListAPIView):
         return get_visible_camera_queryset_for_user(self.request.user)
 
 
+@method_decorator(xframe_options_exempt, name="dispatch")
 class CameraLiveURLAPIView(APIView):
     permission_classes: ClassVar = [IsAuthenticated]
 
@@ -163,6 +167,7 @@ class CameraLiveURLAPIView(APIView):
         )
 
 
+@method_decorator(xframe_options_exempt, name="dispatch")
 class StopCameraStreamAPIView(APIView):
     permission_classes: ClassVar = [IsAuthenticated]
 
