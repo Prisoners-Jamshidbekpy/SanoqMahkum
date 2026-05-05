@@ -236,7 +236,14 @@ def get_object_level_dashboard(user, params, *, now=None):
 
 def get_prisoner_level_dashboard(user, params, *, now=None):
     role = getattr(user, "role", None)
-    if role not in {"INSPEKTOR", "SUPERADMIN"}:
+    if role not in {
+        "INSPEKTOR",
+        "SUPERADMIN",
+        "MINTAQA",
+        "MINTAQA_ADMIN",
+        "MANZIL_KOLONIYA",
+        "KALONIYA_ADMIN",
+    }:
         return {"count": 0, "items": []}
 
     language_code = normalize_language_code(params.get("lang"))

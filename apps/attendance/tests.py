@@ -300,7 +300,7 @@ class AttendanceFlowTests(TestCase):
         )
         self.assertEqual(none_match["count"], 0)
 
-    def test_prisoner_level_dashboard_only_returns_for_inspector(self):
+    def test_prisoner_level_dashboard_returns_scoped_data_for_allowed_roles(self):
         object_record = self._create_active_record()
         assignment = AttendancePrisoner.objects.get(
             attendance_object=self.attendance_object,
@@ -316,14 +316,31 @@ class AttendanceFlowTests(TestCase):
         )
 
         inspector = SimpleNamespace(role="INSPEKTOR", object_id=self.place_object.id)
+        mintaqa = SimpleNamespace(role="MINTAQA", region_id=self.region.id)
+        manzil_koloniya = SimpleNamespace(
+            role="MANZIL_KOLONIYA",
+            colony_id=self.colony.id,
+            object_id=self.place_object.id,
+        )
         guin = SimpleNamespace(role="GUIN")
 
         inspector_data = get_prisoner_level_dashboard(inspector, {}, now=self._stable_now())
+        mintaqa_data = get_prisoner_level_dashboard(mintaqa, {}, now=self._stable_now())
+        manzil_koloniya_data = get_prisoner_level_dashboard(
+            manzil_koloniya, {}, now=self._stable_now()
+        )
         guin_data = get_prisoner_level_dashboard(guin, {}, now=self._stable_now())
 
         self.assertEqual(inspector_data["count"], 1)
         self.assertEqual(
             inspector_data["items"][0]["result_status"], AttendanceRecordStatus.PRESENT
+        )
+        self.assertEqual(mintaqa_data["count"], 1)
+        self.assertEqual(mintaqa_data["items"][0]["result_status"], AttendanceRecordStatus.PRESENT)
+        self.assertEqual(manzil_koloniya_data["count"], 1)
+        self.assertEqual(
+            manzil_koloniya_data["items"][0]["result_status"],
+            AttendanceRecordStatus.PRESENT,
         )
         self.assertEqual(guin_data, {"count": 0, "items": []})
 
