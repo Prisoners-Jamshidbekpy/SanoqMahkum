@@ -310,6 +310,47 @@ class CameraWebhookAPITests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(HumanDetectionEvent.objects.count(), 0)
 
+    def test_camera_event_webhook_accepts_unknown_image_key_as_fallback(self):
+        with TemporaryDirectory() as temp_dir:
+            camera = CameraDevice.objects.create(
+                name="Fallback kamera",
+                ipv4_address="10.20.30.41",
+                mac_address="aa:bb:cc:dd:ee:11",
+                port=80,
+                is_simulated=False,
+            )
+            xml_payload = """
+            <EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+                <ipAddress>10.20.30.41</ipAddress>
+                <portNo>443</portNo>
+                <protocol>HTTPS</protocol>
+                <macAddress>aa:bb:cc:dd:ee:11</macAddress>
+                <channelID>1</channelID>
+                <dateTime>2026-04-29T10:18:01+08:00</dateTime>
+                <eventType>fielddetection</eventType>
+                <eventState>active</eventState>
+                <DetectionRegionList>
+                    <DetectionRegionEntry>
+                        <detectionTarget>human</detectionTarget>
+                    </DetectionRegionEntry>
+                </DetectionRegionList>
+                <channelName>Camera 02</channelName>
+            </EventNotificationAlert>
+            """.strip()
+
+            with self.settings(MEDIA_ROOT=temp_dir):
+                response = self.client.post(
+                    reverse("camera-event-webhook"),
+                    data={
+                        "fielddetection": xml_payload,
+                        "alarmPicture": self._build_test_image(),
+                    },
+                )
+
+            self.assertEqual(response.status_code, 201)
+            event = HumanDetectionEvent.objects.get(camera_device=camera)
+            self.assertTrue(bool(event.image))
+
 
 class HumanDetectionEventImageFormatTests(TestCase):
     def test_save_normalizes_png_upload_to_jpeg_file_and_magic_bytes(self):

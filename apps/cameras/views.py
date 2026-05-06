@@ -123,6 +123,23 @@ class CameraEventWebhookAPIView(APIView):
     permission_classes: ClassVar = [AllowAny]
     parser_classes: ClassVar = [MultiPartParser, FormParser]
 
+    @staticmethod
+    def _extract_image_file(request):
+        explicit_file = request.FILES.get("intrusionImage") or request.FILES.get("image")
+        if explicit_file is not None:
+            return explicit_file
+
+        if request.FILES:
+            first_key = next(iter(request.FILES.keys()))
+            fallback_file = request.FILES.get(first_key)
+            logger.info(
+                "camera event webhook: fallback image file key=%s available_keys=%s",
+                first_key,
+                list(request.FILES.keys()),
+            )
+            return fallback_file
+        return None
+
     def post(self, request, *args, **kwargs):
         xml_source = (
             request.data.get("fielddetection")
@@ -138,7 +155,7 @@ class CameraEventWebhookAPIView(APIView):
                 if raw.startswith(b"<"):
                     xml_source = raw.decode("utf-8", errors="ignore")
 
-        image_file = request.FILES.get("intrusionImage") or request.FILES.get("image")
+        image_file = self._extract_image_file(request)
 
         try:
             event = create_real_human_detection_event(xml_source=xml_source, image_file=image_file)

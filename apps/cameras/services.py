@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import random
 from datetime import timedelta
@@ -14,6 +15,7 @@ from django_celery_beat.models import IntervalSchedule, PeriodicTask
 from .image_utils import raw_bytes_to_jpeg_content
 from .models import CameraDevice, HumanDetectionEvent
 
+logger = logging.getLogger(__name__)
 FAKE_HUMAN_DETECTION_TASK_NAME = "Cameras: generate fake human detection events"
 FAKE_CAMERA_IPS = (
     "192.168.88.230",
@@ -197,10 +199,28 @@ def create_real_human_detection_event(*, xml_source, image_file=None):
             try:
                 jpeg_file = raw_bytes_to_jpeg_content(image_content, original_name=hint)
             except ValueError:
+                logger.warning(
+                    (
+                        "camera event image decode failed: "
+                        "event_id=%s file_name=%s content_type=%s size=%s"
+                    ),
+                    event.id,
+                    getattr(image_file, "name", None),
+                    getattr(image_file, "content_type", None),
+                    len(image_content),
+                )
                 jpeg_file = None
             if jpeg_file is not None:
                 event.image.save(jpeg_file.name, jpeg_file, save=False)
                 event.save(update_fields=["image", "updated_at"])
+        else:
+            logger.warning(
+                "camera event image file is empty: event_id=%s file_name=%s",
+                event.id,
+                getattr(image_file, "name", None),
+            )
+    else:
+        logger.info("camera event webhook: no image file provided for event_id=%s", event.id)
 
     return event
 
