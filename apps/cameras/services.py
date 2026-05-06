@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import random
 from datetime import timedelta
 from xml.etree import ElementTree as ET
@@ -24,6 +25,23 @@ FAKE_CAMERA_IPS = (
     "192.168.88.4",
     "192.168.88.5",
 )
+
+
+def _env_flag(name: str, default: bool = False) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _env_int(name: str, default: int) -> int:
+    value = os.getenv(name)
+    if value is None or value == "":
+        return default
+    try:
+        return int(value)
+    except ValueError:
+        return default
 
 
 def get_human_detection_event_list_queryset():
@@ -189,7 +207,7 @@ def create_real_human_detection_event(*, xml_source, image_file=None):
 
 def get_or_create_fake_detection_periodic_task():
     interval, _created = IntervalSchedule.objects.get_or_create(
-        every=5,
+        every=_env_int("FAKE_HUMAN_DETECTION_INTERVAL_SECONDS", 5),
         period=IntervalSchedule.SECONDS,
     )
     task, _created = PeriodicTask.objects.get_or_create(
@@ -197,7 +215,7 @@ def get_or_create_fake_detection_periodic_task():
         defaults={
             "task": "apps.cameras.tasks.generate_fake_human_detection_event_task",
             "interval": interval,
-            "enabled": True,
+            "enabled": _env_flag("ENABLE_FAKE_HUMAN_DETECTION", default=True),
             "kwargs": "{}",
             "description": "Generate temporary fake motion events for mobile notifications.",
         },
@@ -205,6 +223,10 @@ def get_or_create_fake_detection_periodic_task():
     if task.interval_id != interval.id:
         task.interval = interval
         task.save(update_fields=["interval"])
+    desired_enabled = _env_flag("ENABLE_FAKE_HUMAN_DETECTION", default=True)
+    if task.enabled != desired_enabled:
+        task.enabled = desired_enabled
+        task.save(update_fields=["enabled"])
     return task
 
 
@@ -241,6 +263,18 @@ def seed_camera_devices():
     return created_or_updated_ids
 
 
+def ensure_fake_camera_devices_seeded():
+    existing_ips = set(
+        CameraDevice.objects.filter(ipv4_address__in=FAKE_CAMERA_IPS).values_list(
+            "ipv4_address",
+            flat=True,
+        )
+    )
+    if len(existing_ips) == len(FAKE_CAMERA_IPS):
+        return []
+    return seed_camera_devices()
+
+
 def initialize_camera_schedules(*, now=None):
     now = now or timezone.now()
     cameras = CameraDevice.objects.filter(is_active=True, is_simulated=True)
@@ -256,8 +290,11 @@ def initialize_camera_schedules(*, now=None):
 
 @transaction.atomic
 def generate_fake_human_detection_event(*, now=None):
+    if not _env_flag("ENABLE_FAKE_HUMAN_DETECTION", default=True):
+        return None
+
     now = now or timezone.now()
-    seed_camera_devices()
+    ensure_fake_camera_devices_seeded()
     initialize_camera_schedules(now=now)
 
     due_cameras = list(

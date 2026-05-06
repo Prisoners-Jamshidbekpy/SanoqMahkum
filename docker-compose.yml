@@ -8,8 +8,6 @@ services:
       sh -c "python manage.py migrate
       && python manage.py compilemessages
       && python manage.py collectstatic --noinput"
-    volumes:
-      - .:/code
     env_file:
       - .env
     depends_on:
@@ -28,12 +26,12 @@ services:
     command: >
       gunicorn core.wsgi:application
       --bind 0.0.0.0:8000
-      --workers 3
-      --threads 2
-      --timeout 120
+      --workers ${WEB_CONCURRENCY:-2}
+      --threads ${GUNICORN_THREADS:-2}
+      --timeout ${GUNICORN_TIMEOUT:-120}
+      --worker-tmp-dir /dev/shm
     restart: unless-stopped
     volumes:
-      - .:/code
       - insightface_models:/root/.insightface
     ports:
       - "8222:8000"
@@ -47,6 +45,7 @@ services:
     image: postgres:17
     container_name: postgres_db
     restart: unless-stopped
+    shm_size: 512mb
     env_file:
       - .env
     environment:
@@ -98,10 +97,13 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: celery_worker
-    command: celery -A core worker --loglevel=info
+    command: >
+      celery -A core worker
+      --loglevel=${CELERY_LOGLEVEL:-info}
+      --concurrency=${CELERY_WORKER_CONCURRENCY:-2}
     restart: unless-stopped
     volumes:
-      - .:/code
+      - insightface_models:/root/.insightface
     env_file:
       - .env
     depends_on:
@@ -113,10 +115,11 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: celery_beat
-    command: celery -A core beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    command: >
+      celery -A core beat
+      --loglevel=${CELERY_BEAT_LOGLEVEL:-info}
+      --scheduler django_celery_beat.schedulers:DatabaseScheduler
     restart: unless-stopped
-    volumes:
-      - .:/code
     env_file:
       - .env
     depends_on:

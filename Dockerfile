@@ -39,5 +39,5 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 COPY . .
 
-# ❗ runserverni olib tashlaymiz
-CMD ["gunicorn", "core.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--threads", "2"]
+# Production default; docker-compose can override worker/thread counts.
+CMD ["gunicorn", "core.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "2", "--worker-tmp-dir", "/dev/shm"]
