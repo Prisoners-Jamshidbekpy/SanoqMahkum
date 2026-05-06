@@ -26,6 +26,7 @@ from apps.attendance.models import (
 )
 from apps.attendance.services import (
     assign_object_prisoners_from_placement,
+    close_finished_sessions,
     extract_event_fields,
     generate_daily_attendance_occurrences,
     is_successful_face_event,
@@ -224,6 +225,34 @@ class AttendanceFlowTests(TestCase):
         object_record.refresh_from_db()
         self.assertEqual(record.status, AttendanceRecordStatus.MISSED)
         self.assertEqual(object_record.missed_count, 1)
+
+    def test_close_finished_sessions_skips_already_finished_records(self):
+        assign_object_prisoners_from_placement(self.attendance_object, target_date=self.today)
+        object_record = AttendanceObjectRecord.objects.create(
+            attendance_object=self.attendance_object,
+            time_slot=self.slot,
+            date=self.today,
+            started_at=self._stable_now() - timedelta(hours=1),
+            finished_at=self._stable_now() - timedelta(minutes=10),
+            status=AttendanceSessionStatus.FINISHED,
+            total_prisoners=1,
+        )
+        assignment = AttendancePrisoner.objects.get(
+            attendance_object=self.attendance_object,
+            prisoner=self.prisoner,
+            date=self.today,
+        )
+        AttendanceRecord.objects.create(
+            attendance_object_record=object_record,
+            attendance_prisoner=assignment,
+            prisoner=self.prisoner,
+            timestamp=object_record.finished_at,
+            status=AttendanceRecordStatus.MISSED,
+        )
+
+        updated = close_finished_sessions(now=self._stable_now())
+
+        self.assertEqual(updated, 0)
 
     def test_object_level_dashboard_returns_active_and_finished(self):
         self._create_active_record()

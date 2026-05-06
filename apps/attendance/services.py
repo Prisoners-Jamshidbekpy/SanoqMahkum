@@ -490,7 +490,14 @@ def close_finished_sessions(now=None):
     now = now or timezone.now()
     sync_attendance_windows(now=now)
     total = 0
-    for object_record in AttendanceObjectRecord.objects.filter(finished_at__lte=now):
+    closing_queryset = AttendanceObjectRecord.objects.filter(
+        finished_at__lte=now,
+        status__in=(
+            AttendanceSessionStatus.SCHEDULED,
+            AttendanceSessionStatus.ACTIVE,
+        ),
+    )
+    for object_record in closing_queryset:
         object_record.sync_status(now=now)
         object_record.save(update_fields=["status", "updated_at"])
         total += create_missed_records_for_finished_session(object_record)
