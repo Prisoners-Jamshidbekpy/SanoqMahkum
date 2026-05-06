@@ -126,17 +126,17 @@ services:
       migrate:
         condition: service_completed_successfully
 
-  flower:
-    image: mher/flower
-    container_name: flower
-    restart: unless-stopped
-    ports:
-      - "5555:5555"
-    environment:
-      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-amqp://user:1234@rabbitmq:5672//}
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
+  # flower:
+  #   image: mher/flower
+  #   container_name: flower
+  #   restart: unless-stopped
+  #   ports:
+  #     - "5555:5555"
+  #   environment:
+  #     CELERY_BROKER_URL: ${CELERY_BROKER_URL:-amqp://user:1234@rabbitmq:5672//}
+  #   depends_on:
+  #     rabbitmq:
+  #       condition: service_healthy
 
   # # Daphne ASGI server
   # daphne:
