@@ -123,30 +123,82 @@ class CameraEventWebhookAPIView(APIView):
     permission_classes: ClassVar = [AllowAny]
     parser_classes: ClassVar = [MultiPartParser, FormParser]
 
-    @staticmethod
-    def _extract_image_file(request):
-        explicit_file = request.FILES.get("intrusionImage") or request.FILES.get("image")
-        if explicit_file is not None:
-            return explicit_file
+    IMAGE_FILE_KEYS: ClassVar[tuple[str, ...]] = (
+        "intrusionImage",
+        "image",
+        "alarmPicture",
+        "detectionPicture",
+        "picture",
+        "photo",
+        "snapshot",
+    )
+    XML_KEYS: ClassVar[tuple[str, ...]] = ("fielddetection", "event_log", "Event_log", "xml")
+
+    @classmethod
+    def _extract_xml_source(cls, request):
+        for key in cls.XML_KEYS:
+            value = request.data.get(key)
+            if value:
+                return value
+
+        for key in cls.XML_KEYS:
+            xml_file = request.FILES.get(key)
+            if xml_file is None:
+                continue
+            raw = xml_file.read()
+            if hasattr(xml_file, "seek"):
+                xml_file.seek(0)
+            if raw:
+                logger.info(
+                    "camera event webhook: xml payload read from file key=%s content_type=%s",
+                    key,
+                    getattr(xml_file, "content_type", None),
+                )
+                return raw.decode("utf-8", errors="ignore")
+        return None
+
+    @classmethod
+    def _looks_like_image_file(cls, key, uploaded_file):
+        content_type = (getattr(uploaded_file, "content_type", "") or "").lower()
+        file_name = (getattr(uploaded_file, "name", "") or "").lower()
+        key_lower = (key or "").lower()
+        image_keys = {item.lower() for item in cls.IMAGE_FILE_KEYS}
+        xml_keys = {item.lower() for item in cls.XML_KEYS}
+
+        if key_lower in image_keys:
+            return True
+        if key_lower in xml_keys:
+            return False
+        if content_type.startswith("image/"):
+            return True
+        return file_name.endswith((".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif"))
+
+    @classmethod
+    def _extract_image_file(cls, request):
+        for key in cls.IMAGE_FILE_KEYS:
+            explicit_file = request.FILES.get(key)
+            if explicit_file is not None:
+                return explicit_file
 
         if request.FILES:
-            first_key = next(iter(request.FILES.keys()))
-            fallback_file = request.FILES.get(first_key)
-            logger.info(
-                "camera event webhook: fallback image file key=%s available_keys=%s",
-                first_key,
-                list(request.FILES.keys()),
-            )
-            return fallback_file
+            for key in request.FILES:
+                fallback_file = request.FILES.get(key)
+                if fallback_file is None or not cls._looks_like_image_file(key, fallback_file):
+                    continue
+                logger.info(
+                    (
+                        "camera event webhook: fallback image file "
+                        "key=%s content_type=%s available_keys=%s"
+                    ),
+                    key,
+                    getattr(fallback_file, "content_type", None),
+                    list(request.FILES.keys()),
+                )
+                return fallback_file
         return None
 
     def post(self, request, *args, **kwargs):
-        xml_source = (
-            request.data.get("fielddetection")
-            or request.data.get("event_log")
-            or request.data.get("Event_log")
-            or request.data.get("xml")
-        )
+        xml_source = self._extract_xml_source(request)
         # Ba'zi kameralar / proksilar to‘g‘ridan-to‘g‘ri XML body yuboradi (multipart emas)
         if xml_source is None and request.body:
             ct = (request.content_type or "").lower()
