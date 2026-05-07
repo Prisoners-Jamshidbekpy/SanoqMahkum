@@ -198,26 +198,34 @@ class CameraEventWebhookAPIView(APIView):
         return None
 
     def post(self, request, *args, **kwargs):
-        xml_source = self._extract_xml_source(request)
-        # Ba'zi kameralar / proksilar to‘g‘ridan-to‘g‘ri XML body yuboradi (multipart emas)
-        if xml_source is None and request.body:
-            ct = (request.content_type or "").lower()
-            if "multipart" not in ct:
-                raw = request.body.strip()
+        ct = (request.content_type or "").lower()
+        raw_body = b""
+        is_form_request = "multipart" in ct or "form" in ct
+
+        if is_form_request:
+            xml_source = self._extract_xml_source(request)
+            image_file = self._extract_image_file(request)
+        else:
+            xml_source = None
+            raw_body = request._request.body or b""
+            image_file = None
+            # Ba'zi kameralar / proksilar to‘g‘ridan-to‘g‘ri XML body yuboradi (multipart emas)
+            if raw_body:
+                raw = raw_body.strip()
                 if raw.startswith(b"<"):
                     xml_source = raw.decode("utf-8", errors="ignore")
-
-        image_file = self._extract_image_file(request)
 
         try:
             event = create_real_human_detection_event(xml_source=xml_source, image_file=image_file)
         except CameraEventParseError as exc:
+            data_keys = list(request.data.keys()) if is_form_request else []
+            file_keys = list(request.FILES.keys()) if is_form_request else []
             logger.warning(
                 "camera event webhook: %s content_type=%s data_keys=%s file_keys=%s",
                 exc,
                 request.content_type,
-                list(request.data.keys()),
-                list(request.FILES.keys()),
+                data_keys,
+                file_keys,
             )
             return Response(
                 {"detail": str(exc), "created": False},

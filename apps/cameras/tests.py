@@ -396,6 +396,44 @@ class CameraWebhookAPITests(TestCase):
             event = HumanDetectionEvent.objects.get(camera_device=camera)
             self.assertTrue(bool(event.image))
 
+    def test_camera_event_webhook_accepts_raw_xml_body(self):
+        camera = CameraDevice.objects.create(
+            name="Raw xml kamera",
+            ipv4_address="10.20.30.43",
+            mac_address="aa:bb:cc:dd:ee:13",
+            port=80,
+            is_simulated=False,
+        )
+        xml_payload = """
+        <EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+            <ipAddress>10.20.30.43</ipAddress>
+            <portNo>443</portNo>
+            <protocol>HTTPS</protocol>
+            <macAddress>aa:bb:cc:dd:ee:13</macAddress>
+            <channelID>1</channelID>
+            <dateTime>2026-04-29T10:18:01+08:00</dateTime>
+            <eventType>fielddetection</eventType>
+            <eventState>active</eventState>
+            <DetectionRegionList>
+                <DetectionRegionEntry>
+                    <detectionTarget>human</detectionTarget>
+                </DetectionRegionEntry>
+            </DetectionRegionList>
+            <channelName>Camera 04</channelName>
+        </EventNotificationAlert>
+        """.strip()
+
+        response = self.client.generic(
+            "POST",
+            reverse("camera-event-webhook"),
+            data=xml_payload.encode("utf-8"),
+            content_type="application/xml",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        event = HumanDetectionEvent.objects.get(camera_device=camera)
+        self.assertFalse(bool(event.image))
+
 
 class HumanDetectionEventImageFormatTests(TestCase):
     def test_save_normalizes_png_upload_to_jpeg_file_and_magic_bytes(self):
