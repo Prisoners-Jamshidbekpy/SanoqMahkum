@@ -285,7 +285,7 @@ class CameraWebhookAPITests(TestCase):
                 with event.image.open("rb") as f:
                     self.assertEqual(f.read(2), b"\xff\xd8")
 
-    def test_camera_event_webhook_rejects_non_human_event(self):
+    def test_camera_event_webhook_skips_non_human_event(self):
         xml_payload = """
         <EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
             <ipAddress>192.168.88.230</ipAddress>
@@ -307,7 +307,8 @@ class CameraWebhookAPITests(TestCase):
             data={"fielddetection": xml_payload},
         )
 
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["skipped"])
         self.assertEqual(HumanDetectionEvent.objects.count(), 0)
 
     def test_camera_event_webhook_accepts_unknown_image_key_as_fallback(self):
@@ -475,11 +476,11 @@ class CameraWebhookAPITests(TestCase):
             content_type="application/xml",
         )
 
-        self.assertEqual(response.status_code, 201)
-        event = HumanDetectionEvent.objects.get(camera_device=camera)
-        self.assertFalse(bool(event.image))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["skipped"])
+        self.assertEqual(HumanDetectionEvent.objects.filter(camera_device=camera).count(), 0)
 
-    def test_camera_event_webhook_accepts_vmd_motion_without_image(self):
+    def test_camera_event_webhook_skips_vmd_motion_without_image(self):
         camera = CameraDevice.objects.create(
             name="VMD kamera",
             ipv4_address="10.20.30.45",
@@ -515,11 +516,52 @@ class CameraWebhookAPITests(TestCase):
             },
         )
 
-        self.assertEqual(response.status_code, 201)
-        event = HumanDetectionEvent.objects.get(camera_device=camera)
-        self.assertEqual(event.event_type, "motion")
-        self.assertEqual(event.name, "Harakat aniqlandi")
-        self.assertFalse(bool(event.image))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["skipped"])
+        self.assertEqual(HumanDetectionEvent.objects.filter(camera_device=camera).count(), 0)
+
+    def test_camera_event_webhook_skips_invalid_image_payload(self):
+        camera = CameraDevice.objects.create(
+            name="Invalid image kamera",
+            ipv4_address="10.20.30.46",
+            mac_address="aa:bb:cc:dd:ee:16",
+            port=80,
+            is_simulated=False,
+        )
+        xml_payload = """
+        <EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+            <ipAddress>10.20.30.46</ipAddress>
+            <portNo>443</portNo>
+            <protocol>HTTPS</protocol>
+            <macAddress>aa:bb:cc:dd:ee:16</macAddress>
+            <channelID>1</channelID>
+            <dateTime>2026-04-29T10:18:01+08:00</dateTime>
+            <eventType>fielddetection</eventType>
+            <eventState>active</eventState>
+            <DetectionRegionList>
+                <DetectionRegionEntry>
+                    <detectionTarget>human</detectionTarget>
+                </DetectionRegionEntry>
+            </DetectionRegionList>
+            <channelName>Camera 06</channelName>
+        </EventNotificationAlert>
+        """.strip()
+
+        response = self.client.post(
+            reverse("camera-event-webhook"),
+            data={
+                "fielddetection": xml_payload,
+                "alarmPicture": SimpleUploadedFile(
+                    "broken.jpg",
+                    b"not-a-real-image",
+                    content_type="image/jpeg",
+                ),
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["skipped"])
+        self.assertEqual(HumanDetectionEvent.objects.filter(camera_device=camera).count(), 0)
 
 
 class HumanDetectionEventImageFormatTests(TestCase):

@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from .models import CameraDevice
 from .services import (
     CameraEventParseError,
+    CameraEventSkipError,
     create_real_human_detection_event,
     get_unread_detection_events,
     mark_detection_events_as_notified,
@@ -338,6 +339,20 @@ class CameraEventWebhookAPIView(APIView):
 
         try:
             event = create_real_human_detection_event(xml_source=xml_source, image_file=image_file)
+        except CameraEventSkipError as exc:
+            data_keys = list(request.data.keys()) if is_form_request else []
+            file_keys = list(request.FILES.keys()) if is_form_request else []
+            logger.warning(
+                "camera event webhook skipped: %s content_type=%s data_keys=%s file_keys=%s",
+                exc,
+                request.content_type,
+                data_keys,
+                file_keys,
+            )
+            return Response(
+                {"detail": str(exc), "created": False, "skipped": True},
+                status=status.HTTP_200_OK,
+            )
         except CameraEventParseError as exc:
             data_keys = list(request.data.keys()) if is_form_request else []
             file_keys = list(request.FILES.keys()) if is_form_request else []

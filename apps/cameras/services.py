@@ -27,10 +27,6 @@ FAKE_CAMERA_IPS = (
     "192.168.88.4",
     "192.168.88.5",
 )
-SUPPORTED_REAL_EVENT_TYPES = {
-    "fielddetection": "human",
-    "vmd": "motion",
-}
 
 
 def _env_flag(name: str, default: bool = False) -> bool:
@@ -82,6 +78,10 @@ def scope_human_detection_events_for_user(queryset, user):
 
 
 class CameraEventParseError(ValueError):
+    pass
+
+
+class CameraEventSkipError(ValueError):
     pass
 
 
@@ -139,24 +139,32 @@ def parse_human_detection_event(xml_source):
     event_type = (root.findtext("eventType") or "").strip()
     event_state = (root.findtext("eventState") or "").strip()
     detection_target = (root.findtext(".//detectionTarget") or "").strip().lower()
-    normalized_event_type = SUPPORTED_REAL_EVENT_TYPES.get(event_type.lower())
+    picture_trans_type = (root.findtext("detectionPictureTransType") or "").strip() or None
+    picture_count_raw = (root.findtext("detectionPicturesNumber") or "").strip()
+    try:
+        picture_count = int(picture_count_raw) if picture_count_raw else None
+    except ValueError:
+        picture_count = None
 
-    if normalized_event_type is None:
-        raise CameraEventParseError("Qo'llab-quvvatlanmagan event turi.")
+    if event_type.lower() != "fielddetection":
+        raise CameraEventSkipError("Faqat fielddetection human event saqlanadi.")
     if event_state and event_state != "active":
         raise CameraEventParseError("Event active holatda emas.")
-    if normalized_event_type == "human" and detection_target and detection_target != "human":
-        raise CameraEventParseError("Event target human emas.")
+    if detection_target != "human":
+        raise CameraEventSkipError("Faqat human target event saqlanadi.")
 
     logger.warning(
         (
             "camera event parsed: source_event_type=%s normalized_event_type=%s "
-            "event_state=%s detection_target=%s ip=%s mac=%s channel=%s"
+            "event_state=%s detection_target=%s picture_trans_type=%s picture_count=%s "
+            "ip=%s mac=%s channel=%s"
         ),
         event_type,
-        normalized_event_type,
+        "human",
         event_state or None,
         detection_target or None,
+        picture_trans_type,
+        picture_count,
         (root.findtext("ipAddress") or "").strip() or None,
         (root.findtext("macAddress") or "").strip() or None,
         (root.findtext("channelID") or "1").strip() or "1",
@@ -167,10 +175,12 @@ def parse_human_detection_event(xml_source):
         "mac_address": (root.findtext("macAddress") or "").strip() or None,
         "channel_id": int((root.findtext("channelID") or "1").strip() or "1"),
         "timestamp": _parse_event_timestamp((root.findtext("dateTime") or "").strip()),
-        "event_type": normalized_event_type,
+        "event_type": "human",
         "source_event_type": event_type,
         "event_state": event_state or None,
         "detection_target": detection_target or None,
+        "picture_trans_type": picture_trans_type,
+        "picture_count": picture_count,
         "channel_name": (root.findtext("channelName") or "").strip() or None,
         "raw_xml": xml_payload,
     }
@@ -189,6 +199,39 @@ def resolve_camera_device(*, ip_address=None, mac_address=None):
 
 def create_real_human_detection_event(*, xml_source, image_file=None):
     parsed_event = parse_human_detection_event(xml_source)
+    if image_file is None:
+        logger.warning(
+            (
+                "camera event skipped without image: source_event_type=%s "
+                "picture_trans_type=%s picture_count=%s"
+            ),
+            parsed_event["source_event_type"],
+            parsed_event["picture_trans_type"],
+            parsed_event["picture_count"],
+        )
+        raise CameraEventSkipError("Faqat rasm bilan kelgan human event saqlanadi.")
+    image_content = image_file.read()
+    if hasattr(image_file, "seek"):
+        image_file.seek(0)
+    if not image_content:
+        logger.warning(
+            "camera event image file is empty before create: file_name=%s",
+            getattr(image_file, "name", None),
+        )
+        raise CameraEventSkipError("Faqat yaroqli rasm bilan kelgan human event saqlanadi.")
+    hint = getattr(image_file, "name", "") or "camera-event.jpg"
+    try:
+        jpeg_file = raw_bytes_to_jpeg_content(image_content, original_name=hint)
+    except ValueError as exc:
+        logger.warning(
+            "camera event image decode failed before create: file_name=%s content_type=%s size=%s",
+            getattr(image_file, "name", None),
+            getattr(image_file, "content_type", None),
+            len(image_content),
+        )
+        raise CameraEventSkipError(
+            "Faqat yaroqli rasm bilan kelgan human event saqlanadi."
+        ) from exc
     camera = resolve_camera_device(
         ip_address=parsed_event["ip_address"],
         mac_address=parsed_event["mac_address"],
@@ -206,12 +249,8 @@ def create_real_human_detection_event(*, xml_source, image_file=None):
         if camera is not None
         else parsed_event["channel_name"] or parsed_event["ip_address"] or _("Noma'lum kamera")
     )
-    if parsed_event["event_type"] == "motion":
-        event_name = _("Harakat aniqlandi")
-        description = _("%(camera)s kamerasida harakat aniqlandi.") % {"camera": camera_label}
-    else:
-        event_name = _("Odam aniqlandi")
-        description = _("%(camera)s kamerasi odam aniqladi.") % {"camera": camera_label}
+    event_name = _("Odam aniqlandi")
+    description = _("%(camera)s kamerasi odam aniqladi.") % {"camera": camera_label}
 
     event = HumanDetectionEvent.objects.create(
         name=event_name,
@@ -226,47 +265,17 @@ def create_real_human_detection_event(*, xml_source, image_file=None):
         event.id,
         parsed_event["event_type"],
         parsed_event["source_event_type"],
-        image_file is not None,
+        True,
     )
 
-    if image_file:
-        image_content = image_file.read()
-        if hasattr(image_file, "seek"):
-            image_file.seek(0)
-        if image_content:
-            hint = getattr(image_file, "name", "") or f"camera-{event.id}.jpg"
-            try:
-                jpeg_file = raw_bytes_to_jpeg_content(image_content, original_name=hint)
-            except ValueError:
-                logger.warning(
-                    (
-                        "camera event image decode failed: "
-                        "event_id=%s file_name=%s content_type=%s size=%s"
-                    ),
-                    event.id,
-                    getattr(image_file, "name", None),
-                    getattr(image_file, "content_type", None),
-                    len(image_content),
-                )
-                jpeg_file = None
-            if jpeg_file is not None:
-                event.image.save(jpeg_file.name, jpeg_file, save=False)
-                event.save(update_fields=["image", "updated_at"])
-                logger.warning(
-                    "camera event image saved: event_id=%s stored_name=%s bytes=%s",
-                    event.id,
-                    event.image.name,
-                    len(image_content),
-                )
-        else:
-            logger.warning(
-                "camera event image file is empty: event_id=%s file_name=%s",
-                event.id,
-                getattr(image_file, "name", None),
-            )
-    else:
-        logger.warning("camera event webhook: no image file provided for event_id=%s", event.id)
-
+    event.image.save(jpeg_file.name, jpeg_file, save=False)
+    event.save(update_fields=["image", "updated_at"])
+    logger.warning(
+        "camera event image saved: event_id=%s stored_name=%s bytes=%s",
+        event.id,
+        event.image.name,
+        len(image_content),
+    )
     return event
 
 
