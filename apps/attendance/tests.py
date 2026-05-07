@@ -1,10 +1,13 @@
 from datetime import date, datetime, time, timedelta
 from types import SimpleNamespace
+from typing import ClassVar
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
+from kombu.exceptions import OperationalError
 
 from apps.attendance.choices import (
     AttendanceRecordStatus,
@@ -38,6 +41,8 @@ from apps.prisoners.models import Prisoner
 
 
 class FaceIDEventServiceTests(SimpleTestCase):
+    databases: ClassVar[set[str]] = {"default"}
+
     def test_successful_face_event_is_accepted(self):
         payload = {
             "dateTime": "2026-04-23T20:00:00+05:00",
@@ -62,6 +67,44 @@ class FaceIDEventServiceTests(SimpleTestCase):
         self.assertEqual(reason, "")
         self.assertEqual(details.employee_no, "P-100")
         self.assertEqual(details.sub_event_type, 76)
+
+    @patch("apps.attendance.api.v1.webhook.should_enqueue_payload")
+    @patch("apps.attendance.api.v1.webhook.process_faceid_event_task.delay")
+    def test_faceid_webhook_returns_503_when_broker_is_unavailable(
+        self,
+        delay_mock,
+        should_enqueue_mock,
+    ):
+        delay_mock.side_effect = OperationalError("broker down")
+        should_enqueue_mock.return_value = (True, "", SimpleNamespace(employee_no="P-100"))
+        payload = {
+            "dateTime": "2026-04-23T20:00:00+05:00",
+            "eventType": "AccessControllerEvent",
+            "eventState": "active",
+            "ipAddress": "10.0.0.10",
+            "channelID": 1,
+            "AccessControllerEvent": {
+                "majorEventType": 5,
+                "subEventType": 76,
+                "serialNo": 1001,
+                "verifyNo": 501,
+                "employeeNoString": "P-100",
+                "name": "Test Person",
+                "currentVerifyMode": "faceOrFpOrCardOrPw",
+                "statusValue": 0,
+            },
+        }
+
+        response = self.client.post(
+            reverse("attendance-faceid-events"),
+            data=payload,
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["detail"], "BROKER_UNAVAILABLE")
+        self.assertFalse(response.json()["queued"])
+        self.assertEqual(response.json()["employee_no"], "P-100")
 
 
 class AttendanceFlowTests(TestCase):
