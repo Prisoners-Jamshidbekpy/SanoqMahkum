@@ -135,10 +135,34 @@ class CameraEventWebhookAPIView(APIView):
     XML_KEYS: ClassVar[tuple[str, ...]] = ("fielddetection", "event_log", "Event_log", "xml")
 
     @classmethod
+    def _looks_like_xml_text(cls, value):
+        if not isinstance(value, str):
+            return False
+        stripped = value.lstrip()
+        return stripped.startswith("<?xml") or stripped.startswith("<EventNotificationAlert")
+
+    @classmethod
+    def _looks_like_xml_file(cls, key, uploaded_file):
+        content_type = (getattr(uploaded_file, "content_type", "") or "").lower()
+        file_name = (getattr(uploaded_file, "name", "") or key or "").lower()
+        key_lower = (key or "").lower()
+
+        if key_lower in {item.lower() for item in cls.XML_KEYS}:
+            return True
+        if "xml" in content_type:
+            return True
+        return file_name.endswith(".xml")
+
+    @classmethod
     def _extract_xml_source(cls, request):
         for key in cls.XML_KEYS:
             value = request.data.get(key)
             if value:
+                return value
+
+        for key, value in request.data.items():
+            if cls._looks_like_xml_text(value):
+                logger.info("camera event webhook: xml payload read from data key=%s", key)
                 return value
 
         for key in cls.XML_KEYS:
@@ -151,6 +175,24 @@ class CameraEventWebhookAPIView(APIView):
             if raw:
                 logger.info(
                     "camera event webhook: xml payload read from file key=%s content_type=%s",
+                    key,
+                    getattr(xml_file, "content_type", None),
+                )
+                return raw.decode("utf-8", errors="ignore")
+
+        for key in request.FILES:
+            xml_file = request.FILES.get(key)
+            if xml_file is None or not cls._looks_like_xml_file(key, xml_file):
+                continue
+            raw = xml_file.read()
+            if hasattr(xml_file, "seek"):
+                xml_file.seek(0)
+            if raw:
+                logger.info(
+                    (
+                        "camera event webhook: xml payload read from fallback file "
+                        "key=%s content_type=%s"
+                    ),
                     key,
                     getattr(xml_file, "content_type", None),
                 )
