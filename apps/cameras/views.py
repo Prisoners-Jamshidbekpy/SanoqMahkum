@@ -174,7 +174,7 @@ class CameraEventWebhookAPIView(APIView):
     def _log_request_diagnostics(cls, request, *, is_form_request, raw_body=b""):
         client_ip = request.META.get("REMOTE_ADDR")
         content_length = request.META.get("CONTENT_LENGTH")
-        logger.info(
+        logger.warning(
             (
                 "camera event webhook request: client_ip=%s "
                 "content_type=%s content_length=%s is_form=%s"
@@ -189,19 +189,19 @@ class CameraEventWebhookAPIView(APIView):
             for key, value in request.data.items():
                 if hasattr(value, "read"):
                     continue
-                logger.info(
+                logger.warning(
                     "camera event webhook data field: key=%s type=%s preview=%s",
                     key,
                     type(value).__name__,
                     cls._truncate_text(value),
                 )
             for key in request.FILES:
-                logger.info(
+                logger.warning(
                     "camera event webhook file field: %s",
                     cls._uploaded_file_debug_info(key, request.FILES.get(key)),
                 )
         elif raw_body:
-            logger.info(
+            logger.warning(
                 "camera event webhook raw body: size=%s hex_preview=%s text_preview=%s",
                 len(raw_body),
                 binascii.hexlify(raw_body[:48]).decode("ascii"),
@@ -232,7 +232,7 @@ class CameraEventWebhookAPIView(APIView):
         for key in cls.XML_KEYS:
             value = request.data.get(key)
             if value:
-                logger.info(
+                logger.warning(
                     "camera event webhook: xml payload selected from known data key=%s",
                     key,
                 )
@@ -240,7 +240,7 @@ class CameraEventWebhookAPIView(APIView):
 
         for key, value in request.data.items():
             if cls._looks_like_xml_text(value):
-                logger.info("camera event webhook: xml payload read from data key=%s", key)
+                logger.warning("camera event webhook: xml payload read from data key=%s", key)
                 return value
 
         for key in cls.XML_KEYS:
@@ -251,7 +251,7 @@ class CameraEventWebhookAPIView(APIView):
             if hasattr(xml_file, "seek"):
                 xml_file.seek(0)
             if raw:
-                logger.info(
+                logger.warning(
                     "camera event webhook: xml payload read from file key=%s info=%s",
                     key,
                     cls._uploaded_file_debug_info(key, xml_file),
@@ -266,7 +266,7 @@ class CameraEventWebhookAPIView(APIView):
             if hasattr(xml_file, "seek"):
                 xml_file.seek(0)
             if raw:
-                logger.info(
+                logger.warning(
                     ("camera event webhook: xml payload read from fallback file key=%s info=%s"),
                     key,
                     cls._uploaded_file_debug_info(key, xml_file),
@@ -295,7 +295,7 @@ class CameraEventWebhookAPIView(APIView):
         for key in cls.IMAGE_FILE_KEYS:
             explicit_file = request.FILES.get(key)
             if explicit_file is not None:
-                logger.info(
+                logger.warning(
                     "camera event webhook: explicit image file selected key=%s info=%s",
                     key,
                     cls._uploaded_file_debug_info(key, explicit_file),
@@ -307,7 +307,7 @@ class CameraEventWebhookAPIView(APIView):
                 fallback_file = request.FILES.get(key)
                 if fallback_file is None or not cls._looks_like_image_file(key, fallback_file):
                     continue
-                logger.info(
+                logger.warning(
                     ("camera event webhook: fallback image file key=%s available_keys=%s info=%s"),
                     key,
                     list(request.FILES.keys()),

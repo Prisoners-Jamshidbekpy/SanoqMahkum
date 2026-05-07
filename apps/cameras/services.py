@@ -148,7 +148,7 @@ def parse_human_detection_event(xml_source):
     if normalized_event_type == "human" and detection_target and detection_target != "human":
         raise CameraEventParseError("Event target human emas.")
 
-    logger.info(
+    logger.warning(
         (
             "camera event parsed: source_event_type=%s normalized_event_type=%s "
             "event_state=%s detection_target=%s ip=%s mac=%s channel=%s"
@@ -193,7 +193,7 @@ def create_real_human_detection_event(*, xml_source, image_file=None):
         ip_address=parsed_event["ip_address"],
         mac_address=parsed_event["mac_address"],
     )
-    logger.info(
+    logger.warning(
         "camera event resolved device: ip=%s mac=%s camera_id=%s camera_name=%s",
         parsed_event["ip_address"],
         parsed_event["mac_address"],
@@ -221,7 +221,7 @@ def create_real_human_detection_event(*, xml_source, image_file=None):
         event_type=parsed_event["event_type"],
         is_simulated=False,
     )
-    logger.info(
+    logger.warning(
         "camera event created: event_id=%s event_type=%s source_event_type=%s has_image_input=%s",
         event.id,
         parsed_event["event_type"],
@@ -252,7 +252,7 @@ def create_real_human_detection_event(*, xml_source, image_file=None):
             if jpeg_file is not None:
                 event.image.save(jpeg_file.name, jpeg_file, save=False)
                 event.save(update_fields=["image", "updated_at"])
-                logger.info(
+                logger.warning(
                     "camera event image saved: event_id=%s stored_name=%s bytes=%s",
                     event.id,
                     event.image.name,
@@ -265,7 +265,7 @@ def create_real_human_detection_event(*, xml_source, image_file=None):
                 getattr(image_file, "name", None),
             )
     else:
-        logger.info("camera event webhook: no image file provided for event_id=%s", event.id)
+        logger.warning("camera event webhook: no image file provided for event_id=%s", event.id)
 
     return event
 
