@@ -148,6 +148,20 @@ def parse_human_detection_event(xml_source):
     if normalized_event_type == "human" and detection_target and detection_target != "human":
         raise CameraEventParseError("Event target human emas.")
 
+    logger.info(
+        (
+            "camera event parsed: source_event_type=%s normalized_event_type=%s "
+            "event_state=%s detection_target=%s ip=%s mac=%s channel=%s"
+        ),
+        event_type,
+        normalized_event_type,
+        event_state or None,
+        detection_target or None,
+        (root.findtext("ipAddress") or "").strip() or None,
+        (root.findtext("macAddress") or "").strip() or None,
+        (root.findtext("channelID") or "1").strip() or "1",
+    )
+
     return {
         "ip_address": (root.findtext("ipAddress") or "").strip() or None,
         "mac_address": (root.findtext("macAddress") or "").strip() or None,
@@ -179,6 +193,13 @@ def create_real_human_detection_event(*, xml_source, image_file=None):
         ip_address=parsed_event["ip_address"],
         mac_address=parsed_event["mac_address"],
     )
+    logger.info(
+        "camera event resolved device: ip=%s mac=%s camera_id=%s camera_name=%s",
+        parsed_event["ip_address"],
+        parsed_event["mac_address"],
+        getattr(camera, "id", None),
+        getattr(camera, "name", None),
+    )
 
     camera_label = (
         camera.name
@@ -199,6 +220,13 @@ def create_real_human_detection_event(*, xml_source, image_file=None):
         timestamp=parsed_event["timestamp"],
         event_type=parsed_event["event_type"],
         is_simulated=False,
+    )
+    logger.info(
+        "camera event created: event_id=%s event_type=%s source_event_type=%s has_image_input=%s",
+        event.id,
+        parsed_event["event_type"],
+        parsed_event["source_event_type"],
+        image_file is not None,
     )
 
     if image_file:
@@ -224,6 +252,12 @@ def create_real_human_detection_event(*, xml_source, image_file=None):
             if jpeg_file is not None:
                 event.image.save(jpeg_file.name, jpeg_file, save=False)
                 event.save(update_fields=["image", "updated_at"])
+                logger.info(
+                    "camera event image saved: event_id=%s stored_name=%s bytes=%s",
+                    event.id,
+                    event.image.name,
+                    len(image_content),
+                )
         else:
             logger.warning(
                 "camera event image file is empty: event_id=%s file_name=%s",
