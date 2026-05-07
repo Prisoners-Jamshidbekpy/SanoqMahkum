@@ -27,6 +27,10 @@ FAKE_CAMERA_IPS = (
     "192.168.88.4",
     "192.168.88.5",
 )
+SUPPORTED_REAL_EVENT_TYPES = {
+    "fielddetection": "human",
+    "vmd": "motion",
+}
 
 
 def _env_flag(name: str, default: bool = False) -> bool:
@@ -135,12 +139,13 @@ def parse_human_detection_event(xml_source):
     event_type = (root.findtext("eventType") or "").strip()
     event_state = (root.findtext("eventState") or "").strip()
     detection_target = (root.findtext(".//detectionTarget") or "").strip().lower()
+    normalized_event_type = SUPPORTED_REAL_EVENT_TYPES.get(event_type.lower())
 
-    if event_type != "fielddetection":
+    if normalized_event_type is None:
         raise CameraEventParseError("Qo'llab-quvvatlanmagan event turi.")
     if event_state and event_state != "active":
         raise CameraEventParseError("Event active holatda emas.")
-    if detection_target and detection_target != "human":
+    if normalized_event_type == "human" and detection_target and detection_target != "human":
         raise CameraEventParseError("Event target human emas.")
 
     return {
@@ -148,7 +153,8 @@ def parse_human_detection_event(xml_source):
         "mac_address": (root.findtext("macAddress") or "").strip() or None,
         "channel_id": int((root.findtext("channelID") or "1").strip() or "1"),
         "timestamp": _parse_event_timestamp((root.findtext("dateTime") or "").strip()),
-        "event_type": event_type,
+        "event_type": normalized_event_type,
+        "source_event_type": event_type,
         "event_state": event_state or None,
         "detection_target": detection_target or None,
         "channel_name": (root.findtext("channelName") or "").strip() or None,
@@ -179,14 +185,19 @@ def create_real_human_detection_event(*, xml_source, image_file=None):
         if camera is not None
         else parsed_event["channel_name"] or parsed_event["ip_address"] or _("Noma'lum kamera")
     )
-    description = _("%(camera)s kamerasi odam aniqladi.") % {"camera": camera_label}
+    if parsed_event["event_type"] == "motion":
+        event_name = _("Harakat aniqlandi")
+        description = _("%(camera)s kamerasida harakat aniqlandi.") % {"camera": camera_label}
+    else:
+        event_name = _("Odam aniqlandi")
+        description = _("%(camera)s kamerasi odam aniqladi.") % {"camera": camera_label}
 
     event = HumanDetectionEvent.objects.create(
-        name=_("Odam aniqlandi"),
+        name=event_name,
         description=description,
         camera_device=camera,
         timestamp=parsed_event["timestamp"],
-        event_type="human",
+        event_type=parsed_event["event_type"],
         is_simulated=False,
     )
 

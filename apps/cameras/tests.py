@@ -479,6 +479,48 @@ class CameraWebhookAPITests(TestCase):
         event = HumanDetectionEvent.objects.get(camera_device=camera)
         self.assertFalse(bool(event.image))
 
+    def test_camera_event_webhook_accepts_vmd_motion_without_image(self):
+        camera = CameraDevice.objects.create(
+            name="VMD kamera",
+            ipv4_address="10.20.30.45",
+            mac_address="aa:bb:cc:dd:ee:15",
+            port=8222,
+            is_simulated=False,
+        )
+        xml_payload = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
+            <ipAddress>10.20.30.45</ipAddress>
+            <portNo>8222</portNo>
+            <protocol>HTTP</protocol>
+            <macAddress>aa:bb:cc:dd:ee:15</macAddress>
+            <channelID>1</channelID>
+            <dateTime>2026-05-07T08:39:37+08:00</dateTime>
+            <activePostCount>1</activePostCount>
+            <eventType>VMD</eventType>
+            <eventState>active</eventState>
+            <eventDescription>Motion alarm</eventDescription>
+            <channelName>Camera 01</channelName>
+        </EventNotificationAlert>
+        """.strip()
+
+        response = self.client.post(
+            reverse("camera-event-webhook"),
+            data={
+                "MoveDetection.xml": SimpleUploadedFile(
+                    "MoveDetection.xml",
+                    xml_payload.encode("utf-8"),
+                    content_type="application/xml",
+                )
+            },
+        )
+
+        self.assertEqual(response.status_code, 201)
+        event = HumanDetectionEvent.objects.get(camera_device=camera)
+        self.assertEqual(event.event_type, "motion")
+        self.assertEqual(event.name, "Harakat aniqlandi")
+        self.assertFalse(bool(event.image))
+
 
 class HumanDetectionEventImageFormatTests(TestCase):
     def test_save_normalizes_png_upload_to_jpeg_file_and_magic_bytes(self):
