@@ -61,9 +61,9 @@ def _parse_optional_bool(value):
     return None
 
 
-def get_requested_dashboard_date(params):
+def get_requested_dashboard_date(params, *, default_to_today=True):
     requested_date = parse_date(params.get("date")) if params.get("date") else None
-    if requested_date is None and not params.get("attendance_time"):
+    if requested_date is None and default_to_today and not params.get("attendance_time"):
         requested_date = timezone.localdate()
     return requested_date
 
@@ -84,7 +84,7 @@ def apply_role_scope(queryset, user, *, object_field_prefix):
     return queryset.none()
 
 
-def apply_dashboard_filters(queryset, params, *, object_field_prefix):
+def apply_dashboard_filters(queryset, params, *, object_field_prefix, default_to_today=True):
     if params.get("region"):
         queryset = queryset.filter(**{f"{object_field_prefix}region_id": params["region"]})
     if params.get("colony"):
@@ -104,7 +104,7 @@ def apply_dashboard_filters(queryset, params, *, object_field_prefix):
     if requirement_check is not None:
         queryset = queryset.filter(time_slot__requirement_check=requirement_check)
 
-    requested_date = get_requested_dashboard_date(params)
+    requested_date = get_requested_dashboard_date(params, default_to_today=default_to_today)
     if requested_date is not None:
         queryset = queryset.filter(date=requested_date)
     queryset = apply_created_at_from_mapping(queryset, params)
@@ -168,23 +168,42 @@ def _include_session_by_status(display_status, requested_status):
     }
 
 
-def build_object_record_queryset(user, params, *, now=None):
+def should_default_object_dashboard_to_today(user):
+    return getattr(user, "role", None) not in {
+        "GUIN",
+        "SUPERADMIN",
+        "MANZIL_KOLONIYA",
+        "KALONIYA_ADMIN",
+    }
+
+
+def build_object_record_queryset(user, params, *, now=None, default_to_today=True):
     now = now or timezone.now()
-    requested_date = get_requested_dashboard_date(params)
+    requested_date = get_requested_dashboard_date(params, default_to_today=default_to_today)
     if requested_date is not None:
         generate_daily_attendance_occurrences(requested_date)
     sync_attendance_windows(now=now)
 
     queryset = AttendanceObjectRecord.objects.select_related(*OBJECT_RECORD_SELECT_RELATED)
     queryset = apply_role_scope(queryset, user, object_field_prefix="attendance_object__")
-    queryset = apply_dashboard_filters(queryset, params, object_field_prefix="attendance_object__")
+    queryset = apply_dashboard_filters(
+        queryset,
+        params,
+        object_field_prefix="attendance_object__",
+        default_to_today=default_to_today,
+    )
     return queryset.order_by("date", "started_at", "attendance_object__region_id")
 
 
 def get_object_level_dashboard(user, params, *, now=None):
     language_code = normalize_language_code(params.get("lang"))
     now = now or timezone.now()
-    queryset = build_object_record_queryset(user, params, now=now)
+    queryset = build_object_record_queryset(
+        user,
+        params,
+        now=now,
+        default_to_today=should_default_object_dashboard_to_today(user),
+    )
     requested_status = params.get("session_status")
 
     items = []
@@ -272,6 +291,7 @@ def get_prisoner_level_dashboard(user, params, *, now=None):
     role = getattr(user, "role", None)
     if role not in {
         "INSPEKTOR",
+        "GUIN",
         "SUPERADMIN",
         "MINTAQA",
         "MINTAQA_ADMIN",
@@ -284,7 +304,12 @@ def get_prisoner_level_dashboard(user, params, *, now=None):
     now = now or timezone.now()
     requested_result_status = params.get("result_status")
     requested_status = params.get("session_status")
-    object_records = build_object_record_queryset(user, params, now=now)
+    object_records = build_object_record_queryset(
+        user,
+        params,
+        now=now,
+        default_to_today=should_default_object_dashboard_to_today(user),
+    )
 
     visible_records = []
     attendance_object_ids = set()
