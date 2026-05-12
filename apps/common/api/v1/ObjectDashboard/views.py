@@ -6,6 +6,10 @@ from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.common.api.created_at_params import (
+    CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+    apply_created_at_from_mapping,
+)
 from apps.common.api.v1.GuinDashboard.serializers import (
     ColonyDetailSerializer,
     CommonReferenceSerializer,
@@ -22,6 +26,11 @@ from apps.common.api.v1.GuinDashboard.services import (
     serialize_reference,
 )
 from apps.employes.permissions import IsObjectDashboardUser
+
+_LANG_CREATED_AT = [
+    openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
+    *CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+]
 
 
 class ObjectCommonDashboardBaseAPIView(generics.GenericAPIView):
@@ -46,7 +55,7 @@ class ObjectDashboardColonyAPIView(ObjectCommonDashboardBaseAPIView, generics.Re
 
     @swagger_auto_schema(
         operation_summary="Current object colony detail",
-        manual_parameters=[openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING)],
+        manual_parameters=_LANG_CREATED_AT,
         responses={200: ColonyDetailSerializer},
         tags=["Object Common Dashboard"],
     )
@@ -57,7 +66,9 @@ class ObjectDashboardColonyAPIView(ObjectCommonDashboardBaseAPIView, generics.Re
                 **build_colony_detail(colony, language_code=self.get_language_code()),
                 "objects": [
                     serialize_reference(obj, language_code=self.get_language_code())
-                    for obj in self.get_object_queryset()
+                    for obj in apply_created_at_from_mapping(
+                        self.get_object_queryset(), request.query_params
+                    )
                 ],
             }
         )
@@ -72,7 +83,7 @@ class ObjectDashboardObjectTypeListAPIView(
 
     @swagger_auto_schema(
         operation_summary="Current object object types",
-        manual_parameters=[openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING)],
+        manual_parameters=_LANG_CREATED_AT,
         responses={200: CommonReferenceSerializer(many=True)},
         tags=["Object Common Dashboard"],
     )
@@ -81,7 +92,9 @@ class ObjectDashboardObjectTypeListAPIView(
         return Response(
             [
                 serialize_reference(object_type, language_code=language_code)
-                for object_type in self.get_object_type_queryset()
+                for object_type in apply_created_at_from_mapping(
+                    self.get_object_type_queryset(), request.query_params
+                )
             ]
         )
 
@@ -97,7 +110,7 @@ class ObjectDashboardObjectTypeRetrieveAPIView(
 
     @swagger_auto_schema(
         operation_summary="Current object object type detail",
-        manual_parameters=[openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING)],
+        manual_parameters=_LANG_CREATED_AT,
         responses={200: ObjectTypeDetailSerializer},
         tags=["Object Common Dashboard"],
     )
@@ -108,7 +121,10 @@ class ObjectDashboardObjectTypeRetrieveAPIView(
                 **build_object_type_detail(object_type, language_code=self.get_language_code()),
                 "objects": [
                     serialize_reference(obj, language_code=self.get_language_code())
-                    for obj in self.get_object_queryset().filter(object_type_id=object_type.id)
+                    for obj in apply_created_at_from_mapping(
+                        self.get_object_queryset().filter(object_type_id=object_type.id),
+                        request.query_params,
+                    )
                 ],
             }
         )
@@ -123,7 +139,7 @@ class ObjectDashboardObjectListAPIView(
 
     @swagger_auto_schema(
         operation_summary="Current object scope objects",
-        manual_parameters=[openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING)],
+        manual_parameters=_LANG_CREATED_AT,
         responses={200: CommonReferenceSerializer(many=True)},
         tags=["Object Common Dashboard"],
     )
@@ -132,7 +148,9 @@ class ObjectDashboardObjectListAPIView(
         return Response(
             [
                 serialize_reference(obj, language_code=language_code)
-                for obj in self.get_object_queryset()
+                for obj in apply_created_at_from_mapping(
+                    self.get_object_queryset(), request.query_params
+                )
             ]
         )
 

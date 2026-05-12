@@ -1,3 +1,4 @@
+import base64
 import json
 from datetime import date, datetime, time, timedelta
 from io import BytesIO
@@ -23,6 +24,7 @@ from apps.attendance.models import (
     AttendenceTimeSlot,
 )
 from apps.attendance.services import assign_object_prisoners_from_placement
+from apps.attendance_camera.compare_engine import CompareEngineError
 from apps.base.choices import Gender
 from apps.common.models import Colony, Object, ObjectType, Province, Region
 from apps.prisoners.models import Prisoner
@@ -154,6 +156,133 @@ class AttendanceCameraCompareTests(TestCase):
             self.assertEqual(missed_record.status, AttendanceRecordStatus.PRESENT)
             self.assertIn("Mobil kamera compare-faces", missed_record.note)
 
+    def test_compare_accepts_swagger_friendly_payload(self):
+        region, province, colony, place_object, _attendance_object = self._build_scope()
+        prisoner = Prisoner.objects.create(
+            first_name="Vali",
+            last_name="Karimov",
+            father_name="Sobirovich",
+            full_name="Vali Karimov Sobirovich",
+            gender=Gender.MALE,
+            birth_date=date(1995, 1, 1),
+            date_of_sentencing=date(2024, 1, 1),
+            region=region,
+            province=province,
+            colony=colony,
+            place_object=place_object,
+            phone="+998900000012",
+            face_employee_no="P-112",
+            faceid_photo=self._build_test_image("swagger-face.jpg"),
+        )
+
+        with patch(
+            "apps.attendance_camera.views.send_compare_request",
+            return_value={"user_id": str(prisoner.id), "matched": False},
+        ) as mocked_send:
+            response = self.client.post(
+                "/uz/api/v1/attendance-camera/compare/",
+                data=json.dumps(
+                    {
+                        "prisoner_id": str(prisoner.id),
+                        "images": [
+                            "https://mobile/front1.jpg",
+                            "https://mobile/front2.jpg",
+                            "https://mobile/front3.jpg",
+                        ],
+                    }
+                ),
+                content_type="application/json",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"user_id": str(prisoner.id), "matched": False})
+        sent_payload = mocked_send.call_args.args[0]
+        self.assertEqual(sent_payload["user_id"], str(prisoner.id))
+        self.assertEqual(sent_payload["front_image1"], "https://mobile/front1.jpg")
+        self.assertEqual(sent_payload["front_image2"], "https://mobile/front2.jpg")
+        self.assertEqual(sent_payload["front_image3"], "https://mobile/front3.jpg")
+
+    def test_compare_accepts_multipart_three_images(self):
+        region, province, colony, place_object, _attendance_object = self._build_scope()
+        prisoner = Prisoner.objects.create(
+            first_name="Multi",
+            last_name="Part",
+            father_name="Testovich",
+            full_name="Multi Part Testovich",
+            gender=Gender.MALE,
+            birth_date=date(1995, 1, 1),
+            date_of_sentencing=date(2024, 1, 1),
+            region=region,
+            province=province,
+            colony=colony,
+            place_object=place_object,
+            phone="+998900000013",
+            face_employee_no="P-113",
+            faceid_photo=self._build_test_image("multipart-face.jpg"),
+        )
+
+        with patch(
+            "apps.attendance_camera.views.send_compare_request",
+            return_value={"user_id": str(prisoner.id), "matched": False},
+        ) as mocked_send:
+            response = self.client.post(
+                "/uz/api/v1/attendance-camera/compare/",
+                data={
+                    "prisoner_id": str(prisoner.id),
+                    "front_image1": self._build_test_image("a.jpg"),
+                    "front_image2": self._build_test_image("b.jpg"),
+                    "front_image3": self._build_test_image("c.jpg"),
+                },
+                format="multipart",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        sent_payload = mocked_send.call_args.args[0]
+        self.assertTrue(sent_payload["front_image1"].startswith("data:image/jpeg;base64,"))
+        self.assertTrue(sent_payload["front_image2"].startswith("data:image/jpeg;base64,"))
+        self.assertTrue(sent_payload["front_image3"].startswith("data:image/jpeg;base64,"))
+
+    def test_compare_accepts_json_data_url_images(self):
+        region, province, colony, place_object, _attendance_object = self._build_scope()
+        prisoner = Prisoner.objects.create(
+            first_name="Data",
+            last_name="Url",
+            father_name="Userovich",
+            full_name="Data Url Userovich",
+            gender=Gender.MALE,
+            birth_date=date(1995, 1, 1),
+            date_of_sentencing=date(2024, 1, 1),
+            region=region,
+            province=province,
+            colony=colony,
+            place_object=place_object,
+            phone="+998900000014",
+            face_employee_no="P-114",
+            faceid_photo=self._build_test_image("dataurl-face.jpg"),
+        )
+        buffer = BytesIO()
+        Image.new("RGB", (2, 2), color="gray").save(buffer, format="JPEG")
+        data_url = "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+        with patch(
+            "apps.attendance_camera.views.send_compare_request",
+            return_value={"user_id": str(prisoner.id), "matched": False},
+        ) as mocked_send:
+            response = self.client.post(
+                "/uz/api/v1/attendance-camera/compare/",
+                data=json.dumps(
+                    {
+                        "prisoner_id": str(prisoner.id),
+                        "images": [data_url, data_url, data_url],
+                    }
+                ),
+                content_type="application/json",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        sent_payload = mocked_send.call_args.args[0]
+        self.assertEqual(sent_payload["front_image1"], data_url)
+
     def test_compare_false_does_not_update_attendance(self):
         region, province, colony, place_object, _attendance_object = self._build_scope()
         prisoner = Prisoner.objects.create(
@@ -278,6 +407,102 @@ class AttendanceCameraCompareTests(TestCase):
         self.assertEqual(sent_payload["front_image1"], "https://mobile/front1.jpg")
         self.assertEqual(sent_payload["front_image2"], "https://mobile/front2.jpg")
         self.assertEqual(sent_payload["front_image3"], "https://mobile/front3.jpg")
+
+    def test_compare_unknown_prisoner_returns_matched_false(self):
+        response = self.client.post(
+            "/uz/api/v1/attendance-camera/compare/",
+            data=json.dumps(
+                {
+                    "999001": [
+                        "https://mobile/front1.jpg",
+                        "https://mobile/front2.jpg",
+                        "https://mobile/front3.jpg",
+                    ]
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"user_id": "999001", "matched": False})
+
+    def test_compare_without_reference_photo_skips_engine_and_matched_false(self):
+        region, province, colony, place_object, _attendance_object = self._build_scope()
+        prisoner = Prisoner.objects.create(
+            first_name="No",
+            last_name="Photo",
+            father_name="X",
+            full_name="No Photo X",
+            gender=Gender.MALE,
+            birth_date=date(1995, 1, 1),
+            date_of_sentencing=date(2024, 1, 1),
+            region=region,
+            province=province,
+            colony=colony,
+            place_object=place_object,
+            phone="+998900000077",
+            face_employee_no="P-NOPHOTO",
+        )
+        self.assertFalse(prisoner.faceid_photo)
+        self.assertFalse(prisoner.photo)
+
+        with patch("apps.attendance_camera.views.send_compare_request") as mocked_send:
+            response = self.client.post(
+                "/uz/api/v1/attendance-camera/compare/",
+                data=json.dumps(
+                    {
+                        str(prisoner.id): [
+                            "https://mobile/front1.jpg",
+                            "https://mobile/front2.jpg",
+                            "https://mobile/front3.jpg",
+                        ]
+                    }
+                ),
+                content_type="application/json",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"user_id": str(prisoner.id), "matched": False})
+        mocked_send.assert_not_called()
+
+    def test_compare_engine_error_returns_matched_false(self):
+        region, province, colony, place_object, _attendance_object = self._build_scope()
+        prisoner = Prisoner.objects.create(
+            first_name="Err",
+            last_name="Case",
+            father_name="Y",
+            full_name="Err Case Y",
+            gender=Gender.MALE,
+            birth_date=date(1995, 1, 1),
+            date_of_sentencing=date(2024, 1, 1),
+            region=region,
+            province=province,
+            colony=colony,
+            place_object=place_object,
+            phone="+998900000088",
+            face_employee_no="P-ERR",
+            faceid_photo=self._build_test_image("e.jpg"),
+        )
+
+        with patch(
+            "apps.attendance_camera.views.send_compare_request",
+            side_effect=CompareEngineError("down"),
+        ):
+            response = self.client.post(
+                "/uz/api/v1/attendance-camera/compare/",
+                data=json.dumps(
+                    {
+                        str(prisoner.id): [
+                            "https://mobile/front1.jpg",
+                            "https://mobile/front2.jpg",
+                            "https://mobile/front3.jpg",
+                        ]
+                    }
+                ),
+                content_type="application/json",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"user_id": str(prisoner.id), "matched": False})
 
     def test_compare_marks_only_current_open_session_not_old_closed_one(self):
         with TemporaryDirectory() as temp_dir, override_settings(MEDIA_ROOT=temp_dir):

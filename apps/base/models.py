@@ -1,3 +1,5 @@
+import os
+
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -7,7 +9,9 @@ from .utils import generate_uuid
 
 
 def media_upload_to(_instance, filename):
-    return timezone.now().strftime(f"photos/%Y/%m/%d/{filename}")
+    # Faqat fayl nomi — aks holda upload_to ikki marta qo'shiladi yoki path ichida path bo'ladi
+    safe = os.path.basename(filename) or "upload.jpg"
+    return timezone.now().strftime("photos/%Y/%m/%d/") + safe
 
 
 def generate_passport_id() -> str:

@@ -12,7 +12,7 @@ from PIL import Image
 from apps.base.models import BaseModel, BaseUser, media_upload_to
 from apps.common.models import Colony, Object, ObjectType, Province, Region
 
-from .choices import DangerLevel
+from .choices import DangerLevel, Smena
 
 # Create your models here.
 
@@ -73,14 +73,14 @@ class Prisoner(BaseUser):
 
     # place object
     region = models.ForeignKey(
-        Region, on_delete=models.RESTRICT, null=True, blank=True, verbose_name=_("Viloyat")
+        Region, on_delete=models.RESTRICT, null=True, blank=True, verbose_name=_("Mintaqa")
     )
     province = models.ForeignKey(
         Province,
         on_delete=models.RESTRICT,
         null=True,
         blank=True,
-        verbose_name=_("Tuman"),
+        verbose_name=_("Viloyat"),
     )
     colony = models.ForeignKey(
         Colony,
@@ -125,6 +125,13 @@ class Prisoner(BaseUser):
         help_text=_("FaceID uchun rasm. Yuzni aniq ko'rsatadigan sifatli rasm bo'lishi kerak."),
     )
 
+    smena = models.CharField(
+        max_length=10,
+        choices=Smena.choices,
+        default=Smena.FIRST,
+        verbose_name=_("Smena"),
+    )
+
     face_employee_no = models.CharField(
         max_length=255,
         null=True,
@@ -159,11 +166,11 @@ class Prisoner(BaseUser):
     def clean(self):
         super().clean()
         if self.province_id and self.region_id and self.province.region_id != self.region_id:
-            raise ValidationError({"province": _("Tuman tanlangan viloyatga mos emas.")})
+            raise ValidationError({"province": _("Viloyat tanlangan mintaqaga mos emas.")})
         if self.colony_id and self.province_id and self.colony.province_id != self.province_id:
-            raise ValidationError({"colony": _("Koloniya tanlangan tumanga mos emas.")})
-        if self.colony_id and self.region_id and self.colony.province.region_id != self.region_id:
             raise ValidationError({"colony": _("Koloniya tanlangan viloyatga mos emas.")})
+        if self.colony_id and self.region_id and self.colony.province.region_id != self.region_id:
+            raise ValidationError({"colony": _("Koloniya tanlangan mintaqaga mos emas.")})
         if (
             self.place_object_id
             and self.colony_id
@@ -175,13 +182,13 @@ class Prisoner(BaseUser):
             and self.province_id
             and self.place_object.colony.province_id != self.province_id
         ):
-            raise ValidationError({"place_object": _("Obyekt tanlangan tumanga mos emas.")})
+            raise ValidationError({"place_object": _("Obyekt tanlangan viloyatga mos emas.")})
         if (
             self.place_object_id
             and self.region_id
             and self.place_object.colony.province.region_id != self.region_id
         ):
-            raise ValidationError({"place_object": _("Obyekt tanlangan viloyatga mos emas.")})
+            raise ValidationError({"place_object": _("Obyekt tanlangan mintaqaga mos emas.")})
 
     def save(self, *args, **kwargs):
         if self.faceid_photo:
@@ -223,10 +230,17 @@ class Prisoner(BaseUser):
                 output = BytesIO()
                 img.save(output, format="JPEG", quality=70, optimize=True)
 
-            # filename
-            filename = os.path.splitext(self.faceid_photo.name)[0] + ".jpg"
-
-            self.faceid_photo.save(filename, ContentFile(output.getvalue()), save=False)
+            jpeg = ContentFile(output.getvalue())
+            # Yangi yuklash: upload_to qo'llanadi. Mavjud fayl: xuddi shu yo'lga
+            # yozamiz (object update).
+            committed = getattr(self.faceid_photo, "_committed", False)
+            existing = (self.faceid_photo.name or "").strip()
+            if committed and existing:
+                self.faceid_photo.storage.save(existing, jpeg)
+            else:
+                base_name = os.path.basename(existing) or "faceid"
+                stem = os.path.splitext(base_name)[0] or "faceid"
+                self.faceid_photo.save(f"{stem}.jpg", jpeg, save=False)
 
         super().save(*args, **kwargs)
 
@@ -408,3 +422,57 @@ class ObjectTypePrisonerStatus(BaseModel):
 
     def __str__(self):
         return f"{self.prisoner_status} - {self.object_type}"
+
+
+class Propensity(BaseModel):
+    """Propensity / moyillik katalogi."""
+
+    name = models.CharField(max_length=255, verbose_name=_("Moyillik nomi"))
+    description = models.TextField(null=True, blank=True, verbose_name=_("Tavsif"))
+    degree = models.CharField(
+        max_length=255, null=True, blank=True, verbose_name=_("Moyillik darajasi")
+    )
+    prisoners = models.ManyToManyField(
+        Prisoner,
+        related_name="propensities",
+        through="PrisonerPropensity",
+        blank=True,
+        verbose_name=_("Mahkumlar"),
+    )
+
+    class Meta:
+        verbose_name = _("Moyillik")
+        verbose_name_plural = _("Moyilliklar")
+
+    def __str__(self):
+        return self.name
+
+
+class PrisonerPropensity(BaseModel):
+    """Mahkum va moyillik bog‘lanishi."""
+
+    prisoner = models.ForeignKey(
+        Prisoner,
+        on_delete=models.CASCADE,
+        related_name="prisoner_propensities",
+        verbose_name=_("Mahkum"),
+    )
+    propensity = models.ForeignKey(
+        Propensity,
+        on_delete=models.CASCADE,
+        related_name="prisoner_propensities",
+        verbose_name=_("Moyillik"),
+    )
+
+    class Meta:
+        verbose_name = _("Mahkum moyilligi")
+        verbose_name_plural = _("Mahkum moyilliklari")
+        constraints = (
+            models.UniqueConstraint(
+                fields=("prisoner", "propensity"),
+                name="prisoners_prisonerpropensity_prisoner_propensity_uniq",
+            ),
+        )
+
+    def __str__(self):
+        return f"{self.prisoner} — {self.propensity}"

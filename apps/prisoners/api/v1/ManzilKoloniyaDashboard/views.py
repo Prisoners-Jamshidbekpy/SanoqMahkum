@@ -33,6 +33,7 @@ COLONY_SCOPED_PARAMETERS = [
     openapi.Parameter("status", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("gender", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("danger_level", openapi.IN_QUERY, type=openapi.TYPE_STRING),
+    openapi.Parameter("smena", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("active_prisoner", openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN),
 ]
 

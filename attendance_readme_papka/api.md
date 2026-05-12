@@ -494,3 +494,14 @@ apps/attendance/api/v1/
 ├── dashboard_base.py
 └── webhook.py
 ```
+
+## 6. Mobil compare (attendance camera)
+
+`attendance` app ichida emas, alohida prefix:
+
+```text
+POST /{til}/api/v1/attendance-camera/compare/
+```
+
+Mobil yuz solishtirish va `present` belgilash — batafsil shartlar, JSON/multipart va xatolik matnlari:
+`attendance_readme_papka/attendance_camera.md`.

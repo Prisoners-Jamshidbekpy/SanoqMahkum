@@ -29,6 +29,7 @@ urlpatterns = [
 
 urlpatterns += i18n_patterns(
     path("admin/", admin.site.urls),
+    path("autocomplete/", include("apps.common.autocomplete.urls")),
     path("rosetta/", include("rosetta.urls")),
     # API endpoints v1
     path("api/v1/attendance/", include("apps.attendance.urls")),
@@ -43,6 +44,9 @@ urlpatterns += i18n_patterns(
 
 urlpatterns += swagger_urlpatterns
 
+# This deployment exposes Django/Gunicorn directly, so uploaded media must stay
+# reachable even when DEBUG=False.
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

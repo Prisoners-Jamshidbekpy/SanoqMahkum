@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-25 11:38+0500\n"
+"POT-Creation-Date: 2026-05-03 05:58+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,111 +16,108 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
+"(n%100>=11 && n%100<=14)? 2 : 3);\n"
 
-msgid "Oyna holati"
-msgstr "Состояние окна"
+msgid "Shu obyektga biriktirilgan mahkumlarni bugungi sanoqqa sinxronlash"
+msgstr ""
 
-msgid "Hozir faol"
-msgstr "Активно сейчас"
-
-msgid "Kutilmoqda"
-msgstr "Ожидается"
-
-msgid "Yopilgan"
-msgstr "Закрыто"
-
-msgid "Bog'lanish holati"
-msgstr "Состояние привязки"
-
-msgid "Yo'qlama oynasi topilgan"
-msgstr "Окно переклички найдено"
-
-msgid "Oynaga tushmagan"
-msgstr "В окно не попало"
-
-msgid "Mahkum bilan bog'langan"
-msgstr "Связано с заключённым"
-
-msgid "Mahkum topilmagan"
-msgstr "Заключённый не найден"
-
-msgid "Manbasi"
-msgstr "Источник"
-
-msgid "FaceID orqali"
-msgstr "Через FaceID"
-
-msgid "Kelmagan deb yopilgan"
-msgstr "Закрыто как отсутствующий"
-
-msgid "Izoh bilan yozilgan"
-msgstr "С записью комментария"
-
-msgid "Qurilma holati"
-msgstr "Состояние устройства"
-
-msgid "Yaqinda signal bergan"
-msgstr "Недавно присылало сигнал"
-
-msgid "Ancha vaqtdan beri jim"
-msgstr "Давно без сигнала"
-
-msgid "Hali event kelmagan"
-msgstr "Событий еще не было"
-
-msgid "Asosiy"
-msgstr "Основное"
-
-msgid "Ruxsatlar"
-msgstr "Разрешения"
-
-msgid "Tizim"
-msgstr "Система"
-
-msgid "Tanlangan qurilmalarni faollashtirish"
-msgstr "Активировать выбранные устройства"
-
-#, python-format
-msgid "Faollashtirilgan qurilmalar soni: %(count)s"
+#, fuzzy, python-format
+#| msgid "Faollashtirilgan qurilmalar soni: %(count)s"
+msgid "Qo'shilgan mahkum sanoqlari soni: %(count)s"
 msgstr "Количество активированных устройств: %(count)s"
 
-msgid "Tanlangan qurilmalarni nofaol qilish"
-msgstr "Деактивировать выбранные устройства"
-
-#, python-format
-msgid "Nofaol qilingan qurilmalar soni: %(count)s"
-msgstr "Количество деактивированных устройств: %(count)s"
-
-msgid "Tugash vaqti"
-msgstr "Время окончания"
-
-msgid "Tanlangan yo'qlama oynalari statusini sinxronlash"
+#, fuzzy
+#| msgid "Tanlangan yo'qlama oynalari statusini sinxronlash"
+msgid "Tanlangan yo'qlamalarni yakunlash"
 msgstr "Синхронизировать статус выбранных окон переклички"
 
-#, python-format
-msgid "Yangilangan attendance oynalari soni: %(count)s"
-msgstr "Количество обновлённых окон переклички: %(count)s"
+#, fuzzy, python-format
+#| msgid "Nofaol qilingan qurilmalar soni: %(count)s"
+msgid "Yakunlangan yo'qlamalar soni: %(count)s"
+msgstr "Количество деактивированных устройств: %(count)s"
 
-msgid "Tanlangan yo'qlama oynalarini yakunlash va kelmaganlarni yozish"
-msgstr "Завершить выбранные окна переклички и отметить отсутствующих"
+#, fuzzy
+#| msgid "Yo'qlama turi"
+msgid "Yo'qlama obyekti"
+msgstr "Тип переклички"
 
-#, python-format
 msgid ""
-"Yakunlangan oynalar: %(sessions)s. Yaratilgan kelmagan natijalar: "
-"%(records)s"
+"Viloyat / koloniya / obyekt bo‘yicha qisqa ma’lumot (serialize_reference)."
 msgstr ""
-"Завершённые окна: %(sessions)s. Создано записей об отсутствующих: "
-"%(records)s"
 
-msgid "Joylashuv va obyektlar"
-msgstr "Размещение и объекты"
+msgid "Faqat obyekt (Object) uchun — bog‘langan ObjectType."
+msgstr ""
 
-msgid "Mahkumlar"
-msgstr "Заключённые"
+msgid "scheduled | active | finished | canceled"
+msgstr ""
 
-msgid "Yo'qlama vaqtlari"
+msgid "day | night"
+msgstr ""
+
+msgid "AttendenceTimeSlot: favqulodda sanoqmi."
+msgstr ""
+
+msgid "AttendenceTimeSlot: majburiy sanoqmi."
+msgstr ""
+
+msgid "Frontend monitor holati: active | finished"
+msgstr ""
+
+msgid "present | missed | pending"
+msgstr ""
+
+msgid ""
+"scheduled | active | finished | canceled. Default: scheduled yashiriladi."
+msgstr ""
+
+msgid ""
+"true / false — faqat shu `AttendenceTimeSlot.emergency_check` bo‘yicha "
+"yozuvlar."
+msgstr ""
+
+msgid ""
+"true / false — faqat shu `AttendenceTimeSlot.requirement_check` (majburiy "
+"sanoq) bo‘yicha."
+msgstr ""
+
+msgid "Yo'qlama object-level dashboard"
+msgstr ""
+
+msgid "Har bir yo‘qlama vaqti + obyekt bo‘yicha jami mahkumlar, "
+msgstr ""
+
+msgid "qatnashgan, kutilayotgan va kelmaganlar "
+msgstr ""
+
+msgid "soni hamda foizdagi progress."
+msgstr ""
+
+msgid "Hisobot ro‘yxati"
+msgstr ""
+
+#, fuzzy
+#| msgid "Yo'qlama vaqtlari"
+msgid "Yo'qlama dashboardi"
 msgstr "Времена переклички"
+
+msgid "Yo'qlama prisoner-level dashboard"
+msgstr ""
+
+msgid "Har bir faol tayinlangan mahkum uchun yo‘qlama natijasi "
+msgstr ""
+
+msgid "(present / missed / pending) va "
+msgstr ""
+
+msgid "`result_status` query parametri bilan filtrlash mumkin."
+msgstr ""
+
+#, fuzzy
+#| msgid "Mahkumlar va Jinoyat moddalari"
+msgid "Mahkumlar bo‘yicha qatorlar"
+msgstr "Заключённые и статьи преступления"
 
 msgid "Yo'qlama"
 msgstr "Перекличка"
@@ -137,7 +134,9 @@ msgstr "Запланировано"
 msgid "Faol"
 msgstr "Активен"
 
-msgid "Tugatilgan"
+#, fuzzy
+#| msgid "Tugatilgan"
+msgid "Tugallangan"
 msgstr "Завершено"
 
 msgid "Bekor qilingan"
@@ -170,7 +169,7 @@ msgstr "Регион"
 msgid "Koloniya"
 msgstr "Колония"
 
-msgid "Ob'ekti"
+msgid "Obyekt"
 msgstr "Объект"
 
 msgid "Nomi"
@@ -191,9 +190,6 @@ msgstr "ID канала"
 msgid "Unikal kalit"
 msgstr "Уникальный ключ"
 
-msgid "IP + kanal bo'yicha device ni aniq topish uchun"
-msgstr "Для точного определения устройства по IP и каналу"
-
 msgid "Foydalanuvchi nomi"
 msgstr "Имя пользователя"
 
@@ -209,7 +205,9 @@ msgstr "MAC адрес"
 msgid "Faolmi?"
 msgstr "Активно?"
 
-msgid "Callback URL"
+#, fuzzy
+#| msgid "Callback URL"
+msgid "Callback URL manzili"
 msgstr "Callback URL"
 
 msgid "Seriya raqami"
@@ -227,10 +225,14 @@ msgstr "Время последнего события"
 msgid "Onlaynmi?"
 msgstr "Онлайн?"
 
-msgid "FaceID Qurilmasi"
+#, fuzzy
+#| msgid "FaceID Qurilmasi"
+msgid "FaceID qurilmasi"
 msgstr "Устройство FaceID"
 
-msgid "FaceID Qurilmalari"
+#, fuzzy
+#| msgid "FaceID Qurilmalari"
+msgid "FaceID qurilmalari"
 msgstr "Устройства FaceID"
 
 msgid "Obyekt tanlangan koloniyaga mos emas."
@@ -239,105 +241,138 @@ msgstr "Объект не соответствует выбранной коло
 msgid "Koloniya tanlangan mintaqaga mos emas."
 msgstr "Колония не соответствует выбранному региону."
 
-msgid "Object yo'qlama"
-msgstr "Перекличка объекта"
-
 #, fuzzy
-#| msgid "Boshlanish vaqti"
-msgid "Boshlanish soati"
-msgstr "Время начала"
-
-#, fuzzy
-#| msgid "Yo'qlama shu vaqtda boshlanadi"
-msgid "Har kuni yo'qlama shu vaqtda boshlanadi"
-msgstr "Перекличка начинается в это время"
-
-msgid "Davomiyligi (daqiqada)"
-msgstr "Длительность (в минутах)"
-
-msgid "Yo'qlama turi"
-msgstr "Тип переклички"
-
-#, fuzzy
-#| msgid "Yo'qlama turi"
-msgid "Yo'qlama sloti"
-msgstr "Тип переклички"
-
-#, fuzzy
-#| msgid "Yo'qlama vaqtlari"
-msgid "Yo'qlama slotlari"
-msgstr "Времена переклички"
-
-msgid "Davomiylik 0 dan katta bo'lishi kerak."
-msgstr "Длительность должна быть больше 0."
-
-msgid "Occurrence sanasi"
-msgstr ""
+#| msgid "Event turi"
+msgid "Vaqt turi"
+msgstr "Тип события"
 
 msgid "Boshlanish vaqti"
 msgstr "Время начала"
 
-msgid "Yo'qlama shu vaqtda boshlanadi"
-msgstr "Перекличка начинается в это время"
+msgid "Davomiylik"
+msgstr ""
 
-msgid "Bo'sh bo'lsa boshlanish vaqtidan 1 soat keyin avtomatik qo'yiladi"
-msgstr "Если пусто, автоматически ставится через 1 час после начала"
+msgid "Favqulotda sanoqmi?"
+msgstr ""
 
-msgid "Holati"
-msgstr "Состояние"
+msgid "Majburiy sanoqmi?"
+msgstr ""
 
-msgid "Amalda boshlangan vaqti"
-msgstr "Фактическое время начала"
-
-msgid "Amalda tugagan vaqti"
-msgstr "Фактическое время завершения"
-
-msgid "Yo'qlama vaqti"
+#, fuzzy
+#| msgid "Yo'qlama vaqti"
+msgid "Yo'qlama vaqt sloti"
 msgstr "Время переклички"
 
-msgid "Tugash vaqti boshlanish vaqtidan keyin bo'lishi kerak."
-msgstr "Время окончания должно быть позже времени начала."
+#, fuzzy
+#| msgid "Yo'qlama vaqtlari"
+msgid "Yo'qlama vaqt slotlari"
+msgstr "Времена переклички"
 
-msgid "Ob'ekt holati"
-msgstr "Статус объекта"
+#, fuzzy
+#| msgid "Yo'qlama turi"
+msgid "Yo'qlama nomi"
+msgstr "Тип переклички"
 
-msgid "Object yo'qlamalari"
-msgstr "Переклички объектов"
+#, fuzzy
+#| msgid "Yo'qlama vaqtlari"
+msgid "Yo'qlama obyektlari"
+msgstr "Времена переклички"
 
-msgid "Yo'qlama vaqti - Ob'ekt"
-msgstr "Время переклички - объект"
+msgid "Vaqt sloti"
+msgstr ""
 
-msgid "Yo'qlama vaqti - Ob'ektlar"
-msgstr "Время переклички - объекты"
+#, fuzzy
+#| msgid "Yo'qlama turi"
+msgid "Yo'qlama obyekti-vaqt sloti"
+msgstr "Тип переклички"
+
+#, fuzzy
+#| msgid "Yo'qlama vaqtlari"
+msgid "Yo'qlama obyekti-vaqt slotlari"
+msgstr "Времена переклички"
+
+msgid "Sana"
+msgstr ""
+
+#, fuzzy
+#| msgid "Belgilangan vaqt"
+msgid "Boshlangan vaqt"
+msgstr "Время фиксации"
+
+msgid "Tugash vaqti"
+msgstr "Время окончания"
+
+#, fuzzy
+#| msgid "Yo'qlama turi"
+msgid "Yo'qlama holati"
+msgstr "Тип переклички"
+
+#, fuzzy
+#| msgid "Mahkumlar"
+msgid "Jami mahkumlar"
+msgstr "Заключённые"
+
+#, fuzzy
+#| msgid "Qatnashdi"
+msgid "Qatnashganlar"
+msgstr "Присутствовал"
+
+msgid "Qatnashmaganlar"
+msgstr ""
+
+#, fuzzy
+#| msgid "Yo'qlama turi"
+msgid "Yo'qlama obyekt yozuvi"
+msgstr "Тип переклички"
+
+#, fuzzy
+#| msgid "Yo'qlama vaqtlari"
+msgid "Yo'qlama obyekt yozuvlari"
+msgstr "Времена переклички"
 
 msgid "Mahkum"
 msgstr "Заключённый"
 
-msgid "FaceID identifikatori"
-msgstr "Идентификатор FaceID"
+#, fuzzy
+#| msgid "Yo'qlama turi"
+msgid "Yo'qlama mahkumi"
+msgstr "Тип переклички"
 
-msgid "Qurilmadan keladigan employeeNo yoki boshqa identifikator"
-msgstr "employeeNo или другой идентификатор, приходящий с устройства"
+#, fuzzy
+#| msgid "Yo'qlama vaqtlari"
+msgid "Yo'qlama mahkumlari"
+msgstr "Времена переклички"
 
-msgid "Mahkum holati yo'qlama"
-msgstr "Статус заключённого в перекличке"
+msgid "Vaqt"
+msgstr ""
 
-msgid "Mahkum yo'qlama"
-msgstr "Перекличка заключённого"
+msgid "Izoh"
+msgstr ""
 
-msgid "Mahkum yo'qlamalari"
-msgstr "Переклички заключённых"
+#, fuzzy
+#| msgid "Yo'qlama turi"
+msgid "Yo'qlama mahkum yozuvi"
+msgstr "Тип переклички"
 
-msgid "Yo'qlama vaqti - Mahkum"
-msgstr "Время переклички - заключённый"
-
-msgid "Yo'qlama vaqti - Mahkumlar"
+#, fuzzy
+#| msgid "Yo'qlama vaqti - Mahkumlar"
+msgid "Yo'qlama mahkum yozuvlari"
 msgstr "Время переклички - заключённые"
+
+#, fuzzy
+#| msgid "Obyekt"
+msgid "Obyekt yo'q"
+msgstr "Объект"
 
 #, fuzzy
 #| msgid "Qurilma ID"
 msgid "Qurilma"
 msgstr "ID устройства"
+
+#, fuzzy
+#| msgid "Qaror qabul qilingan sana"
+msgid "Qabul qilingan vaqt"
+msgstr "Дата вынесения решения"
 
 msgid "Event vaqti"
 msgstr "Время события"
@@ -362,50 +397,93 @@ msgstr "Серийный номер"
 msgid "Verify raqami"
 msgstr "Номер проверки"
 
-msgid "Employee No"
-msgstr ""
+#, fuzzy
+#| msgid "Telefon raqami"
+msgid "Employee raqami"
+msgstr "Номер телефона"
 
 msgid "Ism"
 msgstr "Имя"
 
-msgid "Joriy verifikatsiya rejimi"
-msgstr "Текущий режим верификации"
+#, fuzzy
+#| msgid "Verify raqami"
+msgid "Verify rejimi"
+msgstr "Номер проверки"
 
-msgid "Attendance status"
-msgstr "Статус attendance"
+#, fuzzy
+#| msgid "Event holati"
+msgid "Davomat holati"
+msgstr "Состояние события"
 
-msgid "Face eventmi?"
-msgstr "Face event?"
+#, fuzzy
+#| msgid "Status nomi"
+msgid "Status qiymati"
+msgstr "Название статуса"
 
-msgid "Muvaffaqiyatlimi?"
-msgstr "Успешно?"
+#, fuzzy
+#| msgid "IPv4 manzili"
+msgid "IP manzil"
+msgstr "IPv4 адрес"
 
-msgid "Qayta ishlash holati"
-msgstr "Статус обработки"
+#, fuzzy
+#| msgid "Qurilma ID"
+msgid "Event qurilma ID"
+msgstr "ID устройства"
 
-msgid "Izoh"
-msgstr ""
-
-msgid "Xom payload"
+#, fuzzy
+#| msgid "Xom payload"
+msgid "Xom JSON payload"
 msgstr "Сырой payload"
 
-msgid "FaceID event"
+#, fuzzy
+#| msgid "FaceID event"
+msgid "FaceID event jurnali"
 msgstr "Событие FaceID"
 
-msgid "FaceID eventlar"
+#, fuzzy
+#| msgid "FaceID eventlar"
+msgid "FaceID event jurnallari"
 msgstr "События FaceID"
 
-msgid "Natija"
-msgstr "Результат"
+msgid "AccessControllerEvent emas"
+msgstr ""
 
-msgid "Belgilangan vaqt"
-msgstr "Время фиксации"
+#, fuzzy
+#| msgid "Event vaqti"
+msgid "Event active emas"
+msgstr "Время события"
 
-msgid "Attendance natijasi"
-msgstr "Результат посещаемости"
+msgid "Access control success major event emas"
+msgstr ""
 
-msgid "Attendance natijalari"
-msgstr "Результаты посещаемости"
+msgid "Face orqali muvaffaqiyatli o'tish emas"
+msgstr ""
+
+msgid "Tasdiqlash rejimi noto'g'ri"
+msgstr ""
+
+msgid "Status qiymati qo'llab-quvvatlanmadi"
+msgstr ""
+
+msgid "EmployeeNo yo'q."
+msgstr ""
+
+msgid "Bazadagi mahkumning face_employee_no maydoni bilan mos kelmadi."
+msgstr ""
+
+msgid "Qurilma topilmadi yoki nofaol."
+msgstr ""
+
+#, fuzzy
+#| msgid "Yo'qlama shu vaqtda boshlanadi"
+msgid "Yo'qlama tugaguncha attendance belgilanmadi."
+msgstr "Перекличка начинается в это время"
+
+msgid "Muvaffaqiyatli FaceID event orqali attendance belgilandi."
+msgstr ""
+
+msgid "Mobil kamera compare-faces orqali attendance belgilandi."
+msgstr ""
 
 msgid "GUIN"
 msgstr "ГУИН"
@@ -476,14 +554,189 @@ msgstr "Сведения о членах семьи"
 msgid "Favqulodda aloqada bo'ladigan shaxs"
 msgstr "Контакт для экстренной связи"
 
+#, fuzzy
+#| msgid "Yopilgan"
+msgid "Yoqilgan"
+msgstr "Закрыто"
+
+msgid "O'chirilgan"
+msgstr ""
+
+msgid "Motion  yoqildi."
+msgstr ""
+
+msgid "Motion to'xtatildi."
+msgstr ""
+
+msgid "Rasm preview"
+msgstr ""
+
+#, fuzzy
+#| msgid "Kasallik nomi"
+msgid "Kamera nomi"
+msgstr "Название болезни"
+
+#, fuzzy
+#| msgid "IPv4 manzili"
+msgid "IPv4 manzil"
+msgstr "IPv4 адрес"
+
+#, fuzzy
+#| msgid "IPv6 manzili"
+msgid "IPv6 manzil"
+msgstr "IPv6 адрес"
+
+#, fuzzy
+#| msgid "IPv4 manzili"
+msgid "MAC manzil"
+msgstr "IPv4 адрес"
+
+msgid "Port"
+msgstr ""
+
+msgid "Login"
+msgstr ""
+
+#, fuzzy
+#| msgid "Faolmi?"
+msgid "Faolmi"
+msgstr "Активно?"
+
+#, fuzzy
+#| msgid "Face eventmi?"
+msgid "eventmi"
+msgstr "Face event?"
+
+#, fuzzy
+#| msgid "Event vaqti"
+msgid "event vaqti"
+msgstr "Время события"
+
+#, fuzzy
+#| msgid "FaceID Qurilmasi"
+msgid "Kamera qurilmasi"
+msgstr "Устройство FaceID"
+
+#, fuzzy
+#| msgid "FaceID Qurilmalari"
+msgid "Kamera qurilmalari"
+msgstr "Устройства FaceID"
+
+msgid "Odam aniqlandi"
+msgstr ""
+
+#, fuzzy
+#| msgid "Event holati"
+msgid "Event nomi"
+msgstr "Состояние события"
+
+#, fuzzy
+#| msgid "Event turi"
+msgid "Event tavsifi"
+msgstr "Тип события"
+
+#, fuzzy
+#| msgid "Yangilangan vaqti"
+msgid "Aniqlangan vaqt"
+msgstr "Дата обновления"
+
+msgid "Mobil ko'rdimi"
+msgstr ""
+
+#, fuzzy
+#| msgid "Oxirgi ko'rilgan vaqti"
+msgid "Mobilga yuborilgan vaqt"
+msgstr "Время последнего соединения"
+
+msgid "Odam aniqlash eventi"
+msgstr ""
+
+msgid "Odam aniqlash eventlari"
+msgstr ""
+
+msgid "Noma'lum kamera"
+msgstr ""
+
+#, python-format
+msgid "%(camera)s kamerasi odam aniqladi."
+msgstr ""
+
+#, python-format
+msgid "Kamera %(number)s"
+msgstr ""
+
+#, python-format
+msgid "%(camera)s kamerasi motion orqali odam aniqladi."
+msgstr ""
+
+msgid "Viloyat"
+msgstr "Область"
+
 msgid "Viloyatlar"
 msgstr "Области"
 
-msgid "Mintaqa nomi"
-msgstr "Название региона"
+#, fuzzy
+#| msgid "Koloniya"
+msgid "Koloniyalar"
+msgstr "Колония"
+
+#, fuzzy
+#| msgid "Obyekt"
+msgid "Obyektlar"
+msgstr "Объект"
+
+#, fuzzy
+#| msgid "Mahkum statusi"
+msgid "Bog'liq mahkum statusi"
+msgstr "Статус заключённого"
+
+#, fuzzy
+#| msgid "Mahkum statuslar"
+msgid "Bog'liq mahkum statuslari"
+msgstr "Статусы заключённых"
+
+msgid "Bu statusdagi mahkumlar"
+msgstr ""
+
+#, fuzzy
+#| msgid "Viloyatlar"
+msgid "Viloyatlar soni"
+msgstr "Области"
+
+#, fuzzy
+#| msgid "Koloniya"
+msgid "Koloniyalar soni"
+msgstr "Колония"
+
+msgid "Obyektlar soni"
+msgstr "Количество объектов"
+
+msgid "Umumiy sig'im"
+msgstr ""
+
+#, fuzzy
+#| msgid "Obyekt turi"
+msgid "Bog'liq obyekt turi"
+msgstr "Тип объекта"
+
+#, fuzzy
+#| msgid "Obyekt turlari"
+msgid "Bog'liq obyekt turlari"
+msgstr "Типы объектов"
+
+#, fuzzy
+#| msgid "Mahkumlar"
+msgid "Mahkumlar soni"
+msgstr "Заключённые"
 
 msgid "Qo'shimcha ma'lumot"
 msgstr "Дополнительная информация"
+
+msgid "Joylashuv va obyektlar"
+msgstr "Размещение и объекты"
+
+msgid "Mintaqa nomi"
+msgstr "Название региона"
 
 msgid "GUIN turi"
 msgstr "Тип ГУИН"
@@ -496,9 +749,6 @@ msgstr "Регионы"
 
 msgid "Viloyat nomi"
 msgstr "Название области"
-
-msgid "Viloyat"
-msgstr "Область"
 
 msgid "Manzil koloniya nomi"
 msgstr "Название колонии-поселения"
@@ -517,9 +767,6 @@ msgstr "Тип объекта по договору"
 
 msgid "Shartnoma obyekt turlari"
 msgstr "Типы объектов по договору"
-
-msgid "Obyektlar soni"
-msgstr "Количество объектов"
 
 msgid "Shartnoma obyekti nomi"
 msgstr "Название объекта по договору"
@@ -574,6 +821,9 @@ msgstr ""
 
 msgid "Biometrik"
 msgstr "Биометрия"
+
+msgid "Ruxsatlar"
+msgstr "Разрешения"
 
 msgid "Muhim sanalar"
 msgstr "Важные даты"
@@ -665,6 +915,18 @@ msgstr "Выбрана недопустимая роль."
 msgid "Invalid title selected."
 msgstr "Выбрано недопустимое звание."
 
+msgid "Viloyat tanlangan mintaqaga mos emas."
+msgstr "Область не соответствует выбранному региону."
+
+msgid "Koloniya tanlangan viloyatga mos emas."
+msgstr "Колония не соответствует выбранной области."
+
+msgid "Obyekt tanlangan viloyatga mos emas."
+msgstr "Объект не соответствует выбранной области."
+
+msgid "Obyekt tanlangan mintaqaga mos emas."
+msgstr "Объект не соответствует выбранному региону."
+
 msgid "Guruh"
 msgstr "Группа"
 
@@ -674,14 +936,55 @@ msgstr "Перевод группы"
 msgid "Guruh tarjimalari"
 msgstr "Переводы групп"
 
+#, fuzzy
+#| msgid "Foydalanuvchi nomi"
+msgid "Foydalanuvchi"
+msgstr "Имя пользователя"
+
+#, fuzzy
+#| msgid "Yangilangan vaqti"
+msgid "Tanlangan rol"
+msgstr "Дата обновления"
+
+#, fuzzy
+#| msgid "Shartnoma obyekt"
+msgid "Tanlangan obyekt"
+msgstr "Объект по договору"
+
+#, fuzzy
+#| msgid "Inspektor"
+msgid "Inspektor sessiyasi"
+msgstr "Инспектор"
+
+#, fuzzy
+#| msgid "Inspektor"
+msgid "Inspektor sessiyalari"
+msgstr "Инспектор"
+
+msgid "Obyekt faqat inspektor roli tanlanganda berilishi mumkin."
+msgstr ""
+
+#, fuzzy
+#| msgid "Obyekt tanlangan koloniyaga mos emas."
+msgid "Tanlangan obyekt foydalanuvchi koloniyasiga tegishli emas."
+msgstr "Объект не соответствует выбранной колонии."
+
+#, fuzzy
+#| msgid "Kelmagan"
+msgid "Tanlanmagan"
+msgstr "Отсутствовал"
+
 msgid "Joylashuv"
 msgstr ""
 
 msgid "Jazo / xavflilik"
 msgstr "Наказание / опасность"
 
-msgid "Obyekt turlari"
-msgstr "Типы объектов"
+msgid "Tizim"
+msgstr "Система"
+
+msgid "Mahkumlar"
+msgstr "Заключённые"
 
 msgid "Past"
 msgstr "Низкий"
@@ -691,6 +994,15 @@ msgstr "Средний"
 
 msgid "Yuqori"
 msgstr "Высокий"
+
+msgid "Birinchi (8:00-16:00)"
+msgstr ""
+
+msgid "Ikkinchi (16:00-24:00)"
+msgstr ""
+
+msgid "Uchinchi (24:00-8:00)"
+msgstr ""
 
 msgid "Nogironlik turi"
 msgstr "Тип инвалидности"
@@ -716,14 +1028,11 @@ msgstr "Уровень опасности"
 msgid "Psixologik baholash natijalari"
 msgstr "Результаты психологической оценки"
 
-msgid "Tuman"
-msgstr "Район"
-
-msgid "Obyekt"
-msgstr "Объект"
-
 msgid "Mahkum statusi"
 msgstr "Статус заключённого"
+
+msgid "Holati"
+msgstr "Состояние"
 
 msgid ""
 "Agar mahkum faol bo'lsa, bu maydon belgilangan bo'lishi kerak. Agar mahkum "
@@ -740,6 +1049,9 @@ msgstr "Устройство FaceID"
 
 msgid ""
 "FaceID uchun rasm. Yuzni aniq ko'rsatadigan sifatli rasm bo'lishi kerak."
+msgstr ""
+
+msgid "Smena"
 msgstr ""
 
 msgid "FaceID uchun mahkum raqami"
@@ -831,6 +1143,34 @@ msgstr "Статус заключённого и тип объекта"
 msgid "Mahkum statuslari va Shartnoma obyekt turlari"
 msgstr "Статусы заключённых и типы объектов"
 
+#, fuzzy
+#| msgid "Kasallik nomi"
+msgid "Moyillik nomi"
+msgstr "Название болезни"
+
+#, fuzzy
+#| msgid "Xavf darajasi"
+msgid "Moyillik darajasi"
+msgstr "Уровень опасности"
+
+msgid "Moyillik"
+msgstr ""
+
+#, fuzzy
+#| msgid "Nogironliklar"
+msgid "Moyilliklar"
+msgstr "Инвалидности"
+
+#, fuzzy
+#| msgid "Mahkum topilmagan"
+msgid "Mahkum moyilligi"
+msgstr "Заключённый не найден"
+
+#, fuzzy
+#| msgid "Mahkum yo'qlamalari"
+msgid "Mahkum moyilliklari"
+msgstr "Переклички заключённых"
+
 msgid "Sanoq Mahkum"
 msgstr "Sanoq Mahkum"
 
@@ -848,6 +1188,9 @@ msgstr "Узбекский (кириллица)"
 
 msgid "Русский"
 msgstr "Русский"
+
+msgid "Shu obyektga biriktirilgan barcha mahkumlarni qo'shish"
+msgstr ""
 
 msgid "Search"
 msgstr ""
@@ -884,3 +1227,160 @@ msgstr ""
 
 msgid "Close"
 msgstr ""
+
+#~ msgid "Oyna holati"
+#~ msgstr "Состояние окна"
+
+#~ msgid "Hozir faol"
+#~ msgstr "Активно сейчас"
+
+#~ msgid "Kutilmoqda"
+#~ msgstr "Ожидается"
+
+#~ msgid "Bog'lanish holati"
+#~ msgstr "Состояние привязки"
+
+#~ msgid "Yo'qlama oynasi topilgan"
+#~ msgstr "Окно переклички найдено"
+
+#~ msgid "Oynaga tushmagan"
+#~ msgstr "В окно не попало"
+
+#~ msgid "Mahkum bilan bog'langan"
+#~ msgstr "Связано с заключённым"
+
+#~ msgid "Manbasi"
+#~ msgstr "Источник"
+
+#~ msgid "FaceID orqali"
+#~ msgstr "Через FaceID"
+
+#~ msgid "Kelmagan deb yopilgan"
+#~ msgstr "Закрыто как отсутствующий"
+
+#~ msgid "Izoh bilan yozilgan"
+#~ msgstr "С записью комментария"
+
+#~ msgid "Qurilma holati"
+#~ msgstr "Состояние устройства"
+
+#~ msgid "Yaqinda signal bergan"
+#~ msgstr "Недавно присылало сигнал"
+
+#~ msgid "Ancha vaqtdan beri jim"
+#~ msgstr "Давно без сигнала"
+
+#~ msgid "Hali event kelmagan"
+#~ msgstr "Событий еще не было"
+
+#~ msgid "Asosiy"
+#~ msgstr "Основное"
+
+#~ msgid "Tanlangan qurilmalarni faollashtirish"
+#~ msgstr "Активировать выбранные устройства"
+
+#~ msgid "Tanlangan qurilmalarni nofaol qilish"
+#~ msgstr "Деактивировать выбранные устройства"
+
+#, python-format
+#~ msgid "Yangilangan attendance oynalari soni: %(count)s"
+#~ msgstr "Количество обновлённых окон переклички: %(count)s"
+
+#~ msgid "Tanlangan yo'qlama oynalarini yakunlash va kelmaganlarni yozish"
+#~ msgstr "Завершить выбранные окна переклички и отметить отсутствующих"
+
+#, python-format
+#~ msgid ""
+#~ "Yakunlangan oynalar: %(sessions)s. Yaratilgan kelmagan natijalar: "
+#~ "%(records)s"
+#~ msgstr ""
+#~ "Завершённые окна: %(sessions)s. Создано записей об отсутствующих: "
+#~ "%(records)s"
+
+#~ msgid "Ob'ekti"
+#~ msgstr "Объект"
+
+#~ msgid "IP + kanal bo'yicha device ni aniq topish uchun"
+#~ msgstr "Для точного определения устройства по IP и каналу"
+
+#~ msgid "Object yo'qlama"
+#~ msgstr "Перекличка объекта"
+
+#, fuzzy
+#~| msgid "Boshlanish vaqti"
+#~ msgid "Boshlanish soati"
+#~ msgstr "Время начала"
+
+#, fuzzy
+#~| msgid "Yo'qlama shu vaqtda boshlanadi"
+#~ msgid "Har kuni yo'qlama shu vaqtda boshlanadi"
+#~ msgstr "Перекличка начинается в это время"
+
+#~ msgid "Davomiyligi (daqiqada)"
+#~ msgstr "Длительность (в минутах)"
+
+#~ msgid "Davomiylik 0 dan katta bo'lishi kerak."
+#~ msgstr "Длительность должна быть больше 0."
+
+#~ msgid "Bo'sh bo'lsa boshlanish vaqtidan 1 soat keyin avtomatik qo'yiladi"
+#~ msgstr "Если пусто, автоматически ставится через 1 час после начала"
+
+#~ msgid "Amalda boshlangan vaqti"
+#~ msgstr "Фактическое время начала"
+
+#~ msgid "Amalda tugagan vaqti"
+#~ msgstr "Фактическое время завершения"
+
+#~ msgid "Tugash vaqti boshlanish vaqtidan keyin bo'lishi kerak."
+#~ msgstr "Время окончания должно быть позже времени начала."
+
+#~ msgid "Ob'ekt holati"
+#~ msgstr "Статус объекта"
+
+#~ msgid "Object yo'qlamalari"
+#~ msgstr "Переклички объектов"
+
+#~ msgid "Yo'qlama vaqti - Ob'ekt"
+#~ msgstr "Время переклички - объект"
+
+#~ msgid "Yo'qlama vaqti - Ob'ektlar"
+#~ msgstr "Время переклички - объекты"
+
+#~ msgid "FaceID identifikatori"
+#~ msgstr "Идентификатор FaceID"
+
+#~ msgid "Qurilmadan keladigan employeeNo yoki boshqa identifikator"
+#~ msgstr "employeeNo или другой идентификатор, приходящий с устройства"
+
+#~ msgid "Mahkum holati yo'qlama"
+#~ msgstr "Статус заключённого в перекличке"
+
+#~ msgid "Mahkum yo'qlama"
+#~ msgstr "Перекличка заключённого"
+
+#~ msgid "Yo'qlama vaqti - Mahkum"
+#~ msgstr "Время переклички - заключённый"
+
+#~ msgid "Joriy verifikatsiya rejimi"
+#~ msgstr "Текущий режим верификации"
+
+#~ msgid "Attendance status"
+#~ msgstr "Статус attendance"
+
+#~ msgid "Muvaffaqiyatlimi?"
+#~ msgstr "Успешно?"
+
+#~ msgid "Qayta ishlash holati"
+#~ msgstr "Статус обработки"
+
+#~ msgid "Natija"
+#~ msgstr "Результат"
+
+#~ msgid "Attendance natijasi"
+#~ msgstr "Результат посещаемости"
+
+#~ msgid "Attendance natijalari"
+#~ msgstr "Результаты посещаемости"
+
+#~ msgid "Tuman"
+#~ msgstr "Район"

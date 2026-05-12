@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import os
 import threading
 from dataclasses import dataclass
@@ -162,7 +163,17 @@ def _validate_content_length(content_length: str | None) -> None:
         raise ImageDownloadError("image_too_large")
 
 
-def download_image(url: str) -> Any:
+def _bytes_to_cv_image(data: bytes) -> Any:
+    if len(data) > MAX_IMAGE_BYTES:
+        raise ImageDownloadError("image_too_large")
+    image_array = np.frombuffer(data, dtype=np.uint8)
+    image = cv2.imdecode(image_array, cv2.IMREAD_COLOR)
+    if image is None:
+        raise ImageDownloadError("invalid_image")
+    return image
+
+
+def _download_image_http(url: str) -> Any:
     ensure_model_dependencies()
 
     try:
@@ -189,15 +200,43 @@ def download_image(url: str) -> Any:
     if len(data) > MAX_IMAGE_BYTES:
         raise ImageDownloadError("image_too_large")
 
-    image_array = np.frombuffer(bytes(data), dtype=np.uint8)
-    image = cv2.imdecode(image_array, cv2.IMREAD_COLOR)
-    if image is None:
-        raise ImageDownloadError("invalid_image")
-    return image
+    return _bytes_to_cv_image(bytes(data))
 
 
-def _extract_face_from_url(url: str) -> ExtractedFace:
-    image = download_image(url)
+def load_image(source: str) -> Any:
+    """HTTP(S) manzil yoki `data:image/...;base64,...` dan OpenCV tasvir."""
+    ensure_model_dependencies()
+    raw = (source or "").strip()
+    if not raw:
+        raise ImageDownloadError("empty_source")
+
+    lower = raw.lower()
+    if lower.startswith("data:"):
+        try:
+            _meta, b64_part = raw.split(",", 1)
+        except ValueError as exc:
+            raise ImageDownloadError("invalid_data_url") from exc
+        if "base64" not in _meta.lower():
+            raise ImageDownloadError("data_url_must_be_base64")
+        try:
+            binary = base64.b64decode(b64_part.strip(), validate=False)
+        except (ValueError, TypeError) as exc:
+            raise ImageDownloadError("invalid_base64") from exc
+        return _bytes_to_cv_image(binary)
+
+    if lower.startswith("http://") or lower.startswith("https://"):
+        return _download_image_http(raw)
+
+    raise ImageDownloadError("unsupported_image_source")
+
+
+def download_image(url: str) -> Any:
+    """Eski nom: faqat HTTP(S) URL (testlar / tashqi chaqiriqlar uchun)."""
+    return _download_image_http((url or "").strip())
+
+
+def _extract_face_from_source(source: str) -> ExtractedFace:
+    image = load_image(source)
     return face_analyzer.extract_main_face(image)
 
 
@@ -249,14 +288,14 @@ def compare_faces_payload(payload: dict) -> dict:
     threshold = _normalize_threshold(payload.get("threshold"))
     required_matches = _normalize_min_matches(payload.get("min_matches"))
 
-    back_face = _extract_face_from_url(back_image)
+    back_face = _extract_face_from_source(back_image)
     matches_count = 0
 
     for front_image in front_images:
         if not front_image:
             continue
         try:
-            front_face = _extract_face_from_url(front_image)
+            front_face = _extract_face_from_source(front_image)
         except (ImageDownloadError, FaceExtractionError):
             continue
 

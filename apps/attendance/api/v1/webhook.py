@@ -1,5 +1,6 @@
 from typing import ClassVar
 
+from kombu.exceptions import OperationalError
 from rest_framework import status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
@@ -29,7 +30,18 @@ class FaceIDEventWebhookAPIView(APIView):
                 status=status.HTTP_200_OK,
             )
 
-        task = process_faceid_event_task.delay(payload)
+        try:
+            task = process_faceid_event_task.delay(payload)
+        except OperationalError:
+            return Response(
+                {
+                    "detail": "BROKER_UNAVAILABLE",
+                    "queued": False,
+                    "reason": "celery_broker_unavailable",
+                    "employee_no": extracted.employee_no,
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         return Response(
             {
                 "detail": "OK",

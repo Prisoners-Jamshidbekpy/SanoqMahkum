@@ -1,14 +1,20 @@
 from django.contrib import admin, messages
 from django.shortcuts import redirect
 from django.urls import path, reverse
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
+from apps.employes.admin_role_scope import RoleScopedAdminMixin
+
 from .models import CameraDevice, HumanDetectionEvent
-from .services import is_fake_detection_generator_enabled, set_fake_detection_generator_enabled
+from .services import (
+    is_fake_detection_generator_enabled,
+    set_fake_detection_generator_enabled,
+)
 
 
 @admin.register(CameraDevice)
-class CameraDeviceAdmin(admin.ModelAdmin):
+class CameraDeviceAdmin(RoleScopedAdminMixin, admin.ModelAdmin):
     list_display = (
         "id",
         "name",
@@ -23,21 +29,38 @@ class CameraDeviceAdmin(admin.ModelAdmin):
 
 
 @admin.register(HumanDetectionEvent)
-class HumanDetectionEventAdmin(admin.ModelAdmin):
+class HumanDetectionEventAdmin(RoleScopedAdminMixin, admin.ModelAdmin):
     change_list_template = "admin/cameras/humandetectionevent/change_list.html"
+    ordering = ("-id",)
     list_display = (
         "id",
         "name",
+        "image_preview",
         "camera_device",
         "event_type",
         "timestamp",
-        "is_simulated",
         "is_read",
         "notified_at",
-        # "generator_state",
     )
-    list_filter = ("event_type", "is_simulated", "is_read")
-    search_fields = ("name", "description", "camera_device__name", "camera_device__ipv4_address")
+    list_filter = ("event_type", "is_read")
+    search_fields = (
+        "name",
+        "description",
+        "camera_device__name",
+        "camera_device__ipv4_address",
+    )
+    readonly_fields = ("image_preview_large",)
+    fields = (
+        "name",
+        "description",
+        "camera_device",
+        "timestamp",
+        "event_type",
+        "is_read",
+        "notified_at",
+        "image",
+        "image_preview_large",
+    )
 
     def get_urls(self):
         urls = super().get_urls()
@@ -66,3 +89,31 @@ class HumanDetectionEventAdmin(admin.ModelAdmin):
         message = _("Motion  yoqildi.") if enabled else _("Motion to'xtatildi.")
         self.message_user(request, message, level=messages.SUCCESS)
         return redirect("admin:cameras_humandetectionevent_changelist")
+
+    @admin.display(description=_("Rasm"))
+    def image_preview(self, obj):
+        if not obj.image:
+            return "—"
+        preview_style = "height:48px; width:72px; object-fit:cover; border-radius:6px;"
+        return format_html(
+            '<a href="{url}" target="_blank" rel="noopener noreferrer">'
+            '<img src="{url}" alt="{name}" style="{style}" />'
+            "</a>",
+            url=obj.image.url,
+            name=obj.name or "event-image",
+            style=preview_style,
+        )
+
+    @admin.display(description=_("Rasm preview"))
+    def image_preview_large(self, obj):
+        if not obj or not obj.image:
+            return "—"
+        preview_style = "max-height:320px; max-width:100%; border-radius:8px;"
+        return format_html(
+            '<a href="{url}" target="_blank" rel="noopener noreferrer">'
+            '<img src="{url}" alt="{name}" style="{style}" />'
+            "</a>",
+            url=obj.image.url,
+            name=obj.name or "event-image",
+            style=preview_style,
+        )

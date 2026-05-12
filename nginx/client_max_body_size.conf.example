@@ -1,0 +1,2 @@
+# Django tarafida: core/settings/base.py → DATA_UPLOAD_MAX_MEMORY_SIZE (default ~25 MiB).
+client_max_body_size 32m;

@@ -1,6 +1,9 @@
+from collections import defaultdict
+
 from django.utils import timezone, translation
 from django.utils.dateparse import parse_date
 
+from apps.common.api.created_at_params import apply_created_at_from_mapping
 from apps.common.api.v1.GuinDashboard.services import (
     get_translated_attr,
     normalize_language_code,
@@ -15,10 +18,52 @@ from .services import (
     sync_attendance_windows,
 )
 
+OBJECT_RECORD_SELECT_RELATED = (
+    "attendance_object",
+    "attendance_object__region",
+    "attendance_object__colony",
+    "attendance_object__colony__province",
+    "attendance_object__colony__province__region",
+    "attendance_object__object",
+    "attendance_object__object__colony",
+    "attendance_object__object__colony__province",
+    "attendance_object__object__colony__province__region",
+    "attendance_object__object__object_type",
+    "time_slot",
+)
 
-def get_requested_dashboard_date(params):
+ASSIGNMENT_SELECT_RELATED = (
+    "prisoner",
+    "attendance_object",
+    "attendance_object__region",
+    "attendance_object__colony",
+    "attendance_object__colony__province",
+    "attendance_object__colony__province__region",
+    "attendance_object__object",
+    "attendance_object__object__colony",
+    "attendance_object__object__colony__province",
+    "attendance_object__object__colony__province__region",
+    "attendance_object__object__object_type",
+)
+
+
+def _parse_optional_bool(value):
+    """Query stringdan ixtiyoriy boolean (berilmasa None)."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool):
+        return value
+    s = str(value).lower().strip()
+    if s in ("1", "true", "yes", "on"):
+        return True
+    if s in ("0", "false", "no", "off"):
+        return False
+    return None
+
+
+def get_requested_dashboard_date(params, *, default_to_today=True):
     requested_date = parse_date(params.get("date")) if params.get("date") else None
-    if requested_date is None and not params.get("attendance_time"):
+    if requested_date is None and default_to_today and not params.get("attendance_time"):
         requested_date = timezone.localdate()
     return requested_date
 
@@ -39,7 +84,7 @@ def apply_role_scope(queryset, user, *, object_field_prefix):
     return queryset.none()
 
 
-def apply_dashboard_filters(queryset, params, *, object_field_prefix):
+def apply_dashboard_filters(queryset, params, *, object_field_prefix, default_to_today=True):
     if params.get("region"):
         queryset = queryset.filter(**{f"{object_field_prefix}region_id": params["region"]})
     if params.get("colony"):
@@ -52,10 +97,17 @@ def apply_dashboard_filters(queryset, params, *, object_field_prefix):
         queryset = queryset.filter(status=params["session_status"])
     if params.get("time_type"):
         queryset = queryset.filter(time_slot__time_type=params["time_type"])
+    emergency_check = _parse_optional_bool(params.get("emergency_check"))
+    if emergency_check is not None:
+        queryset = queryset.filter(time_slot__emergency_check=emergency_check)
+    requirement_check = _parse_optional_bool(params.get("requirement_check"))
+    if requirement_check is not None:
+        queryset = queryset.filter(time_slot__requirement_check=requirement_check)
 
-    requested_date = get_requested_dashboard_date(params)
+    requested_date = get_requested_dashboard_date(params, default_to_today=default_to_today)
     if requested_date is not None:
         queryset = queryset.filter(date=requested_date)
+    queryset = apply_created_at_from_mapping(queryset, params)
     return queryset
 
 
@@ -107,36 +159,59 @@ def get_status_label(display_status, *, language_code=None):
     return labels.get(display_status)
 
 
-def build_object_record_queryset(user, params, *, now=None):
+def _include_session_by_status(display_status, requested_status):
+    if requested_status:
+        return requested_status == display_status
+    return display_status in {
+        AttendanceSessionStatus.ACTIVE,
+        AttendanceSessionStatus.FINISHED,
+    }
+
+
+def should_default_object_dashboard_to_today(user):
+    return getattr(user, "role", None) not in {
+        "GUIN",
+        "SUPERADMIN",
+        "MANZIL_KOLONIYA",
+        "KALONIYA_ADMIN",
+    }
+
+
+def build_object_record_queryset(user, params, *, now=None, default_to_today=True):
     now = now or timezone.now()
-    requested_date = get_requested_dashboard_date(params)
+    requested_date = get_requested_dashboard_date(params, default_to_today=default_to_today)
     if requested_date is not None:
         generate_daily_attendance_occurrences(requested_date)
     sync_attendance_windows(now=now)
 
-    queryset = AttendanceObjectRecord.objects.select_related(
-        "attendance_object",
-        "attendance_object__region",
-        "attendance_object__colony",
-        "attendance_object__object",
-        "time_slot",
-    )
+    queryset = AttendanceObjectRecord.objects.select_related(*OBJECT_RECORD_SELECT_RELATED)
     queryset = apply_role_scope(queryset, user, object_field_prefix="attendance_object__")
-    queryset = apply_dashboard_filters(queryset, params, object_field_prefix="attendance_object__")
+    queryset = apply_dashboard_filters(
+        queryset,
+        params,
+        object_field_prefix="attendance_object__",
+        default_to_today=default_to_today,
+    )
     return queryset.order_by("date", "started_at", "attendance_object__region_id")
 
 
 def get_object_level_dashboard(user, params, *, now=None):
     language_code = normalize_language_code(params.get("lang"))
     now = now or timezone.now()
-    queryset = build_object_record_queryset(user, params, now=now)
+    queryset = build_object_record_queryset(
+        user,
+        params,
+        now=now,
+        default_to_today=should_default_object_dashboard_to_today(user),
+    )
+    requested_status = params.get("session_status")
 
     items = []
     active_sessions_count = 0
     finished_sessions_count = 0
     for row in queryset:
         display_status = get_session_display_status(row, now=now)
-        if not should_include_session(row, params, now=now):
+        if not _include_session_by_status(display_status, requested_status):
             continue
 
         if display_status == AttendanceSessionStatus.ACTIVE:
@@ -153,6 +228,8 @@ def get_object_level_dashboard(user, params, *, now=None):
                     "ends_at": row.finished_at,
                     "status": row.status,
                     "time_type": row.time_slot.time_type,
+                    "emergency_check": row.time_slot.emergency_check,
+                    "requirement_check": row.time_slot.requirement_check,
                 },
                 "display_status": display_status,
                 "status_label": get_status_label(display_status, language_code=language_code),
@@ -212,34 +289,65 @@ def get_object_level_dashboard(user, params, *, now=None):
 
 def get_prisoner_level_dashboard(user, params, *, now=None):
     role = getattr(user, "role", None)
-    if role not in {"INSPEKTOR", "SUPERADMIN"}:
+    if role not in {
+        "INSPEKTOR",
+        "GUIN",
+        "SUPERADMIN",
+        "MINTAQA",
+        "MINTAQA_ADMIN",
+        "MANZIL_KOLONIYA",
+        "KALONIYA_ADMIN",
+    }:
         return {"count": 0, "items": []}
 
     language_code = normalize_language_code(params.get("lang"))
     now = now or timezone.now()
     requested_result_status = params.get("result_status")
-    object_records = build_object_record_queryset(user, params, now=now)
+    requested_status = params.get("session_status")
+    object_records = build_object_record_queryset(
+        user,
+        params,
+        now=now,
+        default_to_today=should_default_object_dashboard_to_today(user),
+    )
+
+    visible_records = []
+    attendance_object_ids = set()
+    object_record_ids = []
+    requested_dates = set()
+    for object_record in object_records:
+        display_status = get_session_display_status(object_record, now=now)
+        if not _include_session_by_status(display_status, requested_status):
+            continue
+        visible_records.append((object_record, display_status))
+        attendance_object_ids.add(object_record.attendance_object_id)
+        object_record_ids.append(object_record.id)
+        requested_dates.add(object_record.date)
+
+    if not visible_records:
+        return {"count": 0, "items": []}
+
+    assignments_by_scope = defaultdict(list)
+    assignments = AttendancePrisoner.objects.select_related(*ASSIGNMENT_SELECT_RELATED).filter(
+        attendance_object_id__in=attendance_object_ids,
+        date__in=requested_dates,
+        prisoner__active_prisoner=True,
+    )
+    for assignment in assignments:
+        assignments_by_scope[(assignment.attendance_object_id, assignment.date)].append(assignment)
+
+    records_by_object_record_id = defaultdict(dict)
+    records = AttendanceRecord.objects.filter(attendance_object_record_id__in=object_record_ids)
+    for record in records:
+        records_by_object_record_id[record.attendance_object_record_id][
+            record.attendance_prisoner_id
+        ] = record
 
     items = []
-    for object_record in object_records:
-        if not should_include_session(object_record, params, now=now):
-            continue
-
-        assignments = AttendancePrisoner.objects.select_related(
-            "prisoner",
-            "attendance_object",
-            "attendance_object__region",
-            "attendance_object__colony",
-            "attendance_object__object",
-        ).filter(
-            attendance_object=object_record.attendance_object,
-            date=object_record.date,
-            prisoner__active_prisoner=True,
-        )
-        record_map = {
-            record.attendance_prisoner_id: record
-            for record in AttendanceRecord.objects.filter(attendance_object_record=object_record)
-        }
+    for object_record, display_status in visible_records:
+        assignments = assignments_by_scope[(object_record.attendance_object_id, object_record.date)]
+        record_map = records_by_object_record_id[object_record.id]
+        status_label = get_status_label(display_status, language_code=language_code)
         for assignment in assignments:
             record = record_map.get(assignment.id)
             computed_status = compute_result_status(
@@ -262,12 +370,11 @@ def get_prisoner_level_dashboard(user, params, *, now=None):
                         "ends_at": object_record.finished_at,
                         "status": object_record.status,
                         "time_type": object_record.time_slot.time_type,
+                        "emergency_check": object_record.time_slot.emergency_check,
+                        "requirement_check": object_record.time_slot.requirement_check,
                     },
-                    "display_status": get_session_display_status(object_record, now=now),
-                    "status_label": get_status_label(
-                        get_session_display_status(object_record, now=now),
-                        language_code=language_code,
-                    ),
+                    "display_status": display_status,
+                    "status_label": status_label,
                     "date": format_dashboard_date(object_record),
                     "time_range": format_dashboard_time_range(object_record),
                     "attendance_object_id": assignment.attendance_object_id,

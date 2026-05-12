@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
+from apps.employes.admin_role_scope import RoleScopedAdminMixin
 from apps.prisoners.models import ObjectTypePrisonerStatus, Prisoner, PrisonerStatus
 
 from .models import Colony, Object, ObjectType, Province, Region
@@ -13,7 +14,7 @@ from .models import Colony, Object, ObjectType, Province, Region
 # ═══════════════════════════════════════════════════════
 
 
-class ProvinceInline(admin.TabularInline):
+class ProvinceInline(RoleScopedAdminMixin, admin.TabularInline):
     model = Province
     extra = 1
     fields = ("name", "unique_id")
@@ -21,7 +22,7 @@ class ProvinceInline(admin.TabularInline):
     verbose_name_plural = _("Viloyatlar")
 
 
-class ColonyInline(admin.TabularInline):
+class ColonyInline(RoleScopedAdminMixin, admin.TabularInline):
     model = Colony
     extra = 1
     fields = ("name", "unique_id")
@@ -29,7 +30,7 @@ class ColonyInline(admin.TabularInline):
     verbose_name_plural = _("Koloniyalar")
 
 
-class ObjectInline(admin.TabularInline):
+class ObjectInline(RoleScopedAdminMixin, admin.TabularInline):
     model = Object
     extra = 1
     fields = ("name", "object_type", "capacity", "unique_id")
@@ -38,7 +39,7 @@ class ObjectInline(admin.TabularInline):
     autocomplete_fields = ("object_type",)
 
 
-class ObjectTypePrisonerStatusInline(admin.TabularInline):
+class ObjectTypePrisonerStatusInline(RoleScopedAdminMixin, admin.TabularInline):
     """
     ObjectType sahifasida — u bilan bog'liq PrisonerStatus'larni ko'rsatadi.
     """
@@ -51,14 +52,15 @@ class ObjectTypePrisonerStatusInline(admin.TabularInline):
     autocomplete_fields = ("prisoner_status",)
 
 
-class PrisonerInline(admin.TabularInline):
+class PrisonerInline(RoleScopedAdminMixin, admin.TabularInline):
     """
     PrisonerStatus sahifasida — shu statusga ega mahkumlarni ko'rsatadi.
     """
+
     model = Prisoner
-    extra = 0                          # bo'sh qator kerak emas — faqat mavjudlarni ko'rish
-    can_delete = False                 # bu yerdan o'chirmaslik uchun
-    show_change_link = True            # mahkum sahifasiga o'tish uchun havola
+    extra = 0  # bo'sh qator kerak emas — faqat mavjudlarni ko'rish
+    can_delete = False  # bu yerdan o'chirmaslik uchun
+    show_change_link = True  # mahkum sahifasiga o'tish uchun havola
     verbose_name = _("Mahkum")
     verbose_name_plural = _("Bu statusdagi mahkumlar")
 
@@ -73,7 +75,7 @@ class PrisonerInline(admin.TabularInline):
 
 
 @admin.register(Region)
-class RegionAdmin(admin.ModelAdmin):
+class RegionAdmin(RoleScopedAdminMixin, admin.ModelAdmin):
     list_display = ("name", "unique_id", "get_provinces_count", "get_provinces_names")
     search_fields = ("name", "unique_id")
     inlines = (ProvinceInline,)
@@ -96,7 +98,7 @@ class RegionAdmin(admin.ModelAdmin):
 
 
 @admin.register(Province)
-class ProvinceAdmin(admin.ModelAdmin):
+class ProvinceAdmin(RoleScopedAdminMixin, admin.ModelAdmin):
     list_display = ("name", "region", "unique_id", "get_colonies_count", "get_colonies_names")
     search_fields = ("name", "region__name", "unique_id")
     list_filter = ("region",)
@@ -120,7 +122,7 @@ class ProvinceAdmin(admin.ModelAdmin):
 
 
 @admin.register(Colony)
-class ColonyAdmin(admin.ModelAdmin):
+class ColonyAdmin(RoleScopedAdminMixin, admin.ModelAdmin):
     list_display = ("name", "province", "unique_id", "get_objects_count", "get_total_capacity")
     search_fields = ("name", "province__name", "unique_id")
     list_filter = ("province__region", "province")
@@ -146,7 +148,7 @@ class ColonyAdmin(admin.ModelAdmin):
 
 
 @admin.register(ObjectType)
-class ObjectTypeAdmin(admin.ModelAdmin):
+class ObjectTypeAdmin(RoleScopedAdminMixin, admin.ModelAdmin):
     list_display = ("name", "objects_count", "get_linked_statuses")
     search_fields = ("name",)  # autocomplete uchun SHART
     inlines = (ObjectTypePrisonerStatusInline,)
@@ -171,7 +173,7 @@ class ObjectTypeAdmin(admin.ModelAdmin):
 
 
 @admin.register(Object)
-class ObjectAdmin(admin.ModelAdmin):
+class ObjectAdmin(RoleScopedAdminMixin, admin.ModelAdmin):
     list_display = ("name", "object_type", "colony", "unique_id", "capacity")
     search_fields = ("name", "colony__name", "unique_id")
     list_filter = ("object_type", "colony__province__region")
@@ -184,7 +186,7 @@ class ObjectAdmin(admin.ModelAdmin):
 # ═══════════════════════════════════════════════════════
 
 
-class PrisonerStatusObjectTypeInline(admin.TabularInline):
+class PrisonerStatusObjectTypeInline(RoleScopedAdminMixin, admin.TabularInline):
     """
     PrisonerStatus sahifasida — u bilan bog'liq ObjectType'larni ko'rsatadi.
     """
@@ -198,7 +200,7 @@ class PrisonerStatusObjectTypeInline(admin.TabularInline):
 
 
 @admin.register(PrisonerStatus)
-class PrisonerStatusAdmin(admin.ModelAdmin):
+class PrisonerStatusAdmin(RoleScopedAdminMixin, admin.ModelAdmin):
     list_display = ("name", "get_object_types", "get_prisoners_count", "additional_info_short")
     search_fields = ("name",)  # autocomplete uchun SHART
     inlines = (PrisonerStatusObjectTypeInline, PrisonerInline)
@@ -215,13 +217,11 @@ class PrisonerStatusAdmin(admin.ModelAdmin):
             for name in names
         )
         return format_html(badges)
-    
+
     @admin.display(description=_("Mahkumlar soni"))
     def get_prisoners_count(self, obj):
         count = obj.prisoner_set.count()
-        return format_html(
-            '<span style="font-weight:600;color:#D85A30">{}</span>', count
-        )
+        return format_html('<span style="font-weight:600;color:#D85A30">{}</span>', count)
 
     @admin.display(description=_("Qo'shimcha ma'lumot"))
     def additional_info_short(self, obj):
@@ -237,7 +237,7 @@ class PrisonerStatusAdmin(admin.ModelAdmin):
 
 
 @admin.register(ObjectTypePrisonerStatus)
-class ObjectTypePrisonerStatusAdmin(admin.ModelAdmin):
+class ObjectTypePrisonerStatusAdmin(RoleScopedAdminMixin, admin.ModelAdmin):
     list_display = ("prisoner_status", "object_type")
     list_filter = ("object_type",)
     search_fields = ("prisoner_status__name", "object_type__name")

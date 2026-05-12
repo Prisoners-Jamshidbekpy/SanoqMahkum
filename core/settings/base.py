@@ -22,6 +22,16 @@ def _env_flag(name: str, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _env_int(name: str, default: int) -> int:
+    raw = os.getenv(name)
+    if raw is None or str(raw).strip() == "":
+        return default
+    try:
+        return int(raw)
+    except ValueError:
+        return default
+
+
 LANG_INFO["uz-cyrl"] = {
     **LANG_INFO["uz"],
     "code": "uz-cyrl",
@@ -92,6 +102,8 @@ MODULE_APPS = [
     "corsheaders",
     "django_celery_beat",
     "django_filters",
+    "dal",
+    "dal_select2",
 ]
 
 if _env_flag("ENABLE_QUERY_COUNTER", default=False):
@@ -203,6 +215,19 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Admin multipart (mahkum rasmi / FaceID): default 2.5 MiB yetmay qoladi → RequestDataTooBig yoki
+# oldindan proxy (nginx default `client_max_body_size 1m`) → 413.
+# Ishlab chiqarishda nginx/apache limitini ham oshiring: `nginx/client_max_body_size.conf.example`.
+_UPLOAD_MAX_BYTES_DEFAULT = 25 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = _env_int(
+    "DATA_UPLOAD_MAX_MEMORY_SIZE",
+    _UPLOAD_MAX_BYTES_DEFAULT,
+)
+FILE_UPLOAD_MAX_MEMORY_SIZE = _env_int(
+    "FILE_UPLOAD_MAX_MEMORY_SIZE",
+    _UPLOAD_MAX_BYTES_DEFAULT,
+)
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
@@ -232,6 +257,10 @@ SWAGGER_SETTINGS = {
 
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL")
 CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND")
+CELERY_WORKER_PREFETCH_MULTIPLIER = _env_int("CELERY_WORKER_PREFETCH_MULTIPLIER", 1)
+CELERY_WORKER_MAX_TASKS_PER_CHILD = _env_int("CELERY_WORKER_MAX_TASKS_PER_CHILD", 200)
+CELERY_BROKER_POOL_LIMIT = _env_int("CELERY_BROKER_POOL_LIMIT", 10)
+CELERY_TASK_TRACK_STARTED = _env_flag("CELERY_TASK_TRACK_STARTED", default=False)
 
 AUTH_USER_MODEL = "employes.Employe"
 

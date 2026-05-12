@@ -8,11 +8,17 @@ from django.apps import apps as django_apps
 from django.contrib import admin
 from django.contrib.auth.admin import GroupAdmin as DjangoGroupAdmin
 from django.contrib.auth.admin import UserAdmin
-from django.contrib.auth.forms import UserChangeForm, UserCreationForm
+from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import Group, Permission
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
+from apps.common.autocomplete.forms import (
+    EmployeAutocompleteChangeForm,
+    widgets_region_province_colony_object,
+)
+
+from .admin_role_scope import RoleScopedAdminMixin
 from .models import Employe, GroupTranslation
 
 with suppress(admin.sites.NotRegistered):
@@ -23,12 +29,7 @@ class EmployeCreationForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = Employe
         fields = ("phone",)
-
-
-class EmployeChangeForm(UserChangeForm):
-    class Meta(UserChangeForm.Meta):
-        model = Employe
-        fields = "__all__"
+        widgets = widgets_region_province_colony_object(object_field="object")
 
 
 class PermissionSelectWidget(forms.CheckboxSelectMultiple):
@@ -132,9 +133,9 @@ class GroupAdminForm(forms.ModelForm):
 
 
 @admin.register(Employe)
-class EmployeAdmin(UserAdmin):
+class EmployeAdmin(RoleScopedAdminMixin, UserAdmin):
     add_form = EmployeCreationForm
-    form = EmployeChangeForm
+    form = EmployeAutocompleteChangeForm
     model = Employe
 
     list_display = (
@@ -258,7 +259,7 @@ class EmployeAdmin(UserAdmin):
 
 
 @admin.register(Group)
-class GroupAdmin(DjangoGroupAdmin):
+class GroupAdmin(RoleScopedAdminMixin, DjangoGroupAdmin):
     form = GroupAdminForm
     list_display = ("localized_name", "name")
     search_fields = ("name", "translation__name_uz_cyrl", "translation__name_ru")

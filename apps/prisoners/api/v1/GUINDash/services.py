@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from django.conf import settings
-from django.db.models import Count, Q, QuerySet
+from django.db.models import Count, Prefetch, Q, QuerySet
 from django.utils.translation import get_language
 
 from apps.base.choices import Gender
-from apps.prisoners.models import Prisoner
+from apps.prisoners.models import Prisoner, Propensity
 
 LANGUAGE_FIELD_SUFFIXES = {
     "uz": "uz",
@@ -52,6 +52,9 @@ def get_prisoner_list_queryset() -> QuerySet[Prisoner]:
             "place_object__object_type",
             "status",
             "disability",
+        )
+        .prefetch_related(
+            Prefetch("propensities", queryset=Propensity.objects.order_by("id")),
         )
         .order_by("-id")
     )

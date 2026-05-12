@@ -2,6 +2,12 @@ from django.contrib import admin, messages
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from apps.common.autocomplete.forms import (
+    AttendanceObjectAutocompleteForm,
+    FaceIDDeviceAutocompleteForm,
+)
+from apps.employes.admin_role_scope import RoleScopedAdminMixin
+
 from .models import (
     AttendanceObject,
     AttendanceObjectRecord,
@@ -20,7 +26,8 @@ class CreatedUpdatedAdminMixin:
 
 
 @admin.register(FaceIDDevice)
-class FaceIDDeviceAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+class FaceIDDeviceAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
+    form = FaceIDDeviceAutocompleteForm
     list_display = (
         "id",
         "device_name",
@@ -44,21 +51,30 @@ class FaceIDDeviceAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(AttendenceTimeSlot)
-class AttendenceTimeSlotAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
-    list_display = ("id", "time_type", "start_time", "finish_time", "is_active")
-    list_filter = ("time_type", "is_active")
-    search_fields = ("time_type",)
+class AttendenceTimeSlotAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
+    list_display = (
+        "id",
+        "time_type",
+        "start_time",
+        "finish_time",
+        "is_active",
+        "emergency_check",
+        "requirement_check",
+    )
+    list_filter = ("time_type", "is_active", "emergency_check", "requirement_check")
+    search_fields = ("time_type", "start_time", "finish_time")
     ordering = ("time_type", "start_time")
 
 
-class AttendanceObjectTimeSlotInline(admin.TabularInline):
+class AttendanceObjectTimeSlotInline(RoleScopedAdminMixin, admin.TabularInline):
     model = AttendanceObjectTimeSlot
     extra = 0
     autocomplete_fields = ("time_slot",)
 
 
 @admin.register(AttendanceObject)
-class AttendanceObjectAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+class AttendanceObjectAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
+    form = AttendanceObjectAutocompleteForm
     list_display = ("id", "name", "region", "colony", "object", "is_active")
     list_filter = ("is_active", "region", "colony")
     search_fields = ("name", "object__name", "region__name", "colony__name")
@@ -80,7 +96,7 @@ class AttendanceObjectAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(AttendanceObjectRecord)
-class AttendanceObjectRecordAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+class AttendanceObjectRecordAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = (
         "id",
         "attendance_object",
@@ -110,7 +126,7 @@ class AttendanceObjectRecordAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(AttendancePrisoner)
-class AttendancePrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+class AttendancePrisonerAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = ("id", "prisoner", "attendance_object", "date", "status")
     list_filter = ("status", "date", "attendance_object__region", "attendance_object__colony")
     search_fields = ("prisoner__full_name", "prisoner__face_employee_no", "attendance_object__name")
@@ -118,7 +134,7 @@ class AttendancePrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(AttendanceRecord)
-class AttendanceRecordAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+class AttendanceRecordAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = (
         "id",
         "prisoner",
@@ -141,7 +157,7 @@ class AttendanceRecordAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(FaceIDEvent)
-class FaceIDEventAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+class FaceIDEventAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = ("id", "event_time", "employee_no", "person_name", "device")
     list_filter = ("event_type", "device")
     search_fields = ("employee_no", "person_name", "device__device_name", "device__ipv4")

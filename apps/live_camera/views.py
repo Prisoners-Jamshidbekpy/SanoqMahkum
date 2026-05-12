@@ -1,6 +1,8 @@
 from typing import ClassVar
 
 from django.shortcuts import get_object_or_404
+from django.utils.decorators import method_decorator
+from django.views.decorators.clickjacking import xframe_options_exempt
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.permissions import IsAuthenticated
@@ -8,6 +10,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.cameras.models import CameraDevice
+from apps.common.api.created_at_params import (
+    CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+    apply_created_at_params,
+)
 from apps.employes.permissions import (
     IsGuinOrSuperAdmin,
     IsManzilKoloniyaDashboardUser,
@@ -42,6 +48,7 @@ STOP_STREAM_RESPONSE_SCHEMA = openapi.Schema(
 )
 
 
+@method_decorator(xframe_options_exempt, name="dispatch")
 class BaseScopedCameraListAPIView(APIView):
     permission_classes: ClassVar = [IsAuthenticated]
 
@@ -49,7 +56,7 @@ class BaseScopedCameraListAPIView(APIView):
         return CameraDevice.objects.none()
 
     def get(self, request, *args, **kwargs):
-        devices = self.get_queryset()
+        devices = apply_created_at_params(self.get_queryset(), request)
         return Response(
             {
                 "count": devices.count(),
@@ -61,12 +68,28 @@ class BaseScopedCameraListAPIView(APIView):
 class ObjectCameraListAPIView(BaseScopedCameraListAPIView):
     permission_classes: ClassVar = [IsAuthenticated, IsObjectDashboardUser]
 
+    @swagger_auto_schema(
+        operation_summary="Object dashboard: ko‘rinadigan kameralar ro‘yxati",
+        manual_parameters=CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+        tags=["Live Camera"],
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
         return get_visible_camera_queryset_for_user(self.request.user)
 
 
 class ManzilKoloniyaCameraListAPIView(BaseScopedCameraListAPIView):
     permission_classes: ClassVar = [IsAuthenticated, IsManzilKoloniyaDashboardUser]
+
+    @swagger_auto_schema(
+        operation_summary="Manzil koloniya dashboard: ko‘rinadigan kameralar ro‘yxati",
+        manual_parameters=CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+        tags=["Live Camera"],
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
         return get_visible_camera_queryset_for_user(self.request.user)
@@ -75,6 +98,14 @@ class ManzilKoloniyaCameraListAPIView(BaseScopedCameraListAPIView):
 class MintaqaCameraListAPIView(BaseScopedCameraListAPIView):
     permission_classes: ClassVar = [IsAuthenticated, IsMintaqaDashboardUser]
 
+    @swagger_auto_schema(
+        operation_summary="Mintaqa dashboard: ko‘rinadigan kameralar ro‘yxati",
+        manual_parameters=CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+        tags=["Live Camera"],
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
         return get_visible_camera_queryset_for_user(self.request.user)
 
@@ -82,10 +113,19 @@ class MintaqaCameraListAPIView(BaseScopedCameraListAPIView):
 class GuinCameraListAPIView(BaseScopedCameraListAPIView):
     permission_classes: ClassVar = [IsAuthenticated, IsGuinOrSuperAdmin]
 
+    @swagger_auto_schema(
+        operation_summary="GUIN / superadmin: ko‘rinadigan kameralar ro‘yxati",
+        manual_parameters=CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+        tags=["Live Camera"],
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
         return get_visible_camera_queryset_for_user(self.request.user)
 
 
+@method_decorator(xframe_options_exempt, name="dispatch")
 class CameraLiveURLAPIView(APIView):
     permission_classes: ClassVar = [IsAuthenticated]
 
@@ -127,6 +167,7 @@ class CameraLiveURLAPIView(APIView):
         )
 
 
+@method_decorator(xframe_options_exempt, name="dispatch")
 class StopCameraStreamAPIView(APIView):
     permission_classes: ClassVar = [IsAuthenticated]
 

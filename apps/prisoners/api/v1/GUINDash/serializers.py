@@ -7,12 +7,14 @@ from apps.prisoners.models import Prisoner
 class PrisonerListSerializer(serializers.ModelSerializer):
     gender_label = serializers.CharField(source="get_gender_display", read_only=True)
     danger_level_label = serializers.CharField(source="get_danger_level_display", read_only=True)
+    smena_label = serializers.CharField(source="get_smena_display", read_only=True)
     disability = serializers.SerializerMethodField()
     region = serializers.SerializerMethodField()
     province = serializers.SerializerMethodField()
     colony = serializers.SerializerMethodField()
     place_object = serializers.SerializerMethodField()
     status = serializers.SerializerMethodField()
+    propensities = serializers.SerializerMethodField()
     sentence_end_date = serializers.DateField(source="exp_date_of_sentence", read_only=True)
 
     class Meta:
@@ -47,6 +49,8 @@ class PrisonerListSerializer(serializers.ModelSerializer):
             "escape_attempts",
             "danger_level",
             "danger_level_label",
+            "smena",
+            "smena_label",
             "psychological_evaluation",
             "active_prisoner",
             "disability",
@@ -55,6 +59,7 @@ class PrisonerListSerializer(serializers.ModelSerializer):
             "colony",
             "place_object",
             "status",
+            "propensities",
         )
 
     def get_disability(self, obj: Prisoner):
@@ -89,6 +94,17 @@ class PrisonerListSerializer(serializers.ModelSerializer):
 
     def get_status(self, obj: Prisoner):
         return self._build_named_reference(obj.status, include_unique_id=False)
+
+    def get_propensities(self, obj: Prisoner):
+        return [
+            {
+                "id": item.id,
+                "name": get_translated_attr(item, "name"),
+                "degree": item.degree,
+                "description": item.description or "",
+            }
+            for item in obj.propensities.all()
+        ]
 
     def _build_named_reference(self, instance, *, include_unique_id: bool = True):
         if instance is None:

@@ -6,6 +6,10 @@ from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.common.api.created_at_params import (
+    CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+    apply_created_at_from_mapping,
+)
 from apps.common.api.v1.GuinDashboard.serializers import (
     ColonyDetailSerializer,
     CommonReferenceSerializer,
@@ -22,6 +26,11 @@ from apps.common.api.v1.GuinDashboard.services import (
     serialize_reference,
 )
 from apps.employes.permissions import IsManzilKoloniyaDashboardUser
+
+_LANG_CREATED_AT = [
+    openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
+    *CREATED_AT_RANGE_OPENAPI_PARAMETERS,
+]
 
 
 class ManzilKoloniyaCommonDashboardBaseAPIView(generics.GenericAPIView):
@@ -55,7 +64,7 @@ class ManzilKoloniyaColonyAPIView(
 
     @swagger_auto_schema(
         operation_summary="Current colony detail",
-        manual_parameters=[openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING)],
+        manual_parameters=_LANG_CREATED_AT,
         responses={200: ColonyDetailSerializer},
         tags=["Manzil Koloniya Common Dashboard"],
     )
@@ -66,7 +75,9 @@ class ManzilKoloniyaColonyAPIView(
                 **build_colony_detail(colony, language_code=self.get_language_code()),
                 "objects": [
                     serialize_reference(obj, language_code=self.get_language_code())
-                    for obj in self.get_object_queryset()
+                    for obj in apply_created_at_from_mapping(
+                        self.get_object_queryset(), request.query_params
+                    )
                 ],
             }
         )
@@ -81,7 +92,7 @@ class ManzilKoloniyaObjectTypeListAPIView(
 
     @swagger_auto_schema(
         operation_summary="Current colony object types",
-        manual_parameters=[openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING)],
+        manual_parameters=_LANG_CREATED_AT,
         responses={200: CommonReferenceSerializer(many=True)},
         tags=["Manzil Koloniya Common Dashboard"],
     )
@@ -90,7 +101,9 @@ class ManzilKoloniyaObjectTypeListAPIView(
         return Response(
             [
                 serialize_reference(object_type, language_code=language_code)
-                for object_type in self.get_object_type_queryset()
+                for object_type in apply_created_at_from_mapping(
+                    self.get_object_type_queryset(), request.query_params
+                )
             ]
         )
 
@@ -106,7 +119,7 @@ class ManzilKoloniyaObjectTypeRetrieveAPIView(
 
     @swagger_auto_schema(
         operation_summary="Current colony object type detail",
-        manual_parameters=[openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING)],
+        manual_parameters=_LANG_CREATED_AT,
         responses={200: ObjectTypeDetailSerializer},
         tags=["Manzil Koloniya Common Dashboard"],
     )
@@ -117,7 +130,10 @@ class ManzilKoloniyaObjectTypeRetrieveAPIView(
                 **build_object_type_detail(object_type, language_code=self.get_language_code()),
                 "objects": [
                     serialize_reference(obj, language_code=self.get_language_code())
-                    for obj in self.get_object_queryset().filter(object_type_id=object_type.id)
+                    for obj in apply_created_at_from_mapping(
+                        self.get_object_queryset().filter(object_type_id=object_type.id),
+                        request.query_params,
+                    )
                 ],
             }
         )
@@ -132,7 +148,7 @@ class ManzilKoloniyaObjectListAPIView(
 
     @swagger_auto_schema(
         operation_summary="Current colony objects",
-        manual_parameters=[openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING)],
+        manual_parameters=_LANG_CREATED_AT,
         responses={200: CommonReferenceSerializer(many=True)},
         tags=["Manzil Koloniya Common Dashboard"],
     )
@@ -141,7 +157,9 @@ class ManzilKoloniyaObjectListAPIView(
         return Response(
             [
                 serialize_reference(obj, language_code=language_code)
-                for obj in self.get_object_queryset()
+                for obj in apply_created_at_from_mapping(
+                    self.get_object_queryset(), request.query_params
+                )
             ]
         )
 

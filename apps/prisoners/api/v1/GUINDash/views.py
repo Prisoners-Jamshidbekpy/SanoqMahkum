@@ -8,7 +8,9 @@ from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.common.api.created_at_params import CREATED_AT_RANGE_OPENAPI_PARAMETERS
 from apps.employes.permissions import IsGuinOrSuperAdmin
+from apps.prisoners.api.v1.prisoner_list_base import PROPENSITY_QUERY_PARAMETER
 from apps.prisoners.filters.prisoner_filters import PrisonerFilter
 
 from .serializers import PrisonerListSerializer
@@ -59,11 +61,13 @@ class GUINPrisonerListAPIView(APILanguageMixin, generics.ListAPIView):
             openapi.Parameter("place_object", openapi.IN_QUERY, type=openapi.TYPE_STRING),
             openapi.Parameter("object_type", openapi.IN_QUERY, type=openapi.TYPE_STRING),
             openapi.Parameter("status", openapi.IN_QUERY, type=openapi.TYPE_STRING),
+            PROPENSITY_QUERY_PARAMETER,
             openapi.Parameter("gender", openapi.IN_QUERY, type=openapi.TYPE_STRING),
             openapi.Parameter("danger_level", openapi.IN_QUERY, type=openapi.TYPE_STRING),
-            # openapi.Parameter("active_prisoner", openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN),
+            openapi.Parameter("smena", openapi.IN_QUERY, type=openapi.TYPE_STRING),
             openapi.Parameter("limit", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
             openapi.Parameter("offset", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
+            *CREATED_AT_RANGE_OPENAPI_PARAMETERS,
         ],
         tags=["GUIN Dashboard"],
     )

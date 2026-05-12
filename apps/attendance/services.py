@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from django.db import transaction
+from django.db.models import Prefetch
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
@@ -15,11 +16,17 @@ from .models import (
     AttendanceObjectRecord,
     AttendancePrisoner,
     AttendanceRecord,
+    AttendenceTimeSlot,
     FaceIDDevice,
     FaceIDEvent,
 )
 
 SUCCESS_FACE_SUB_EVENT_TYPES = {75, 76}
+ACTIVE_TIME_SLOT_PREFETCH = Prefetch(
+    "attendance_times_slots",
+    queryset=AttendenceTimeSlot.objects.filter(is_active=True).order_by("time_type", "start_time"),
+    to_attr="active_attendance_times_slots",
+)
 
 
 @dataclass
@@ -79,6 +86,12 @@ def to_local_date(value=None):
     if timezone.is_naive(value):
         value = timezone.make_aware(value, timezone.get_current_timezone())
     return timezone.localtime(value).date()
+
+
+def get_sync_window_dates(now=None):
+    now = now or timezone.now()
+    local_today = to_local_date(now)
+    return tuple(local_today + timedelta(days=offset) for offset in (-1, 0, 1))
 
 
 def get_session_display_status(session, *, now=None):
@@ -340,10 +353,10 @@ def generate_daily_attendance_occurrences(target_date=None):
     target_date = target_date or timezone.localdate()
     created_count = 0
     queryset = AttendanceObject.objects.filter(is_active=True).prefetch_related(
-        "attendance_times_slots"
+        ACTIVE_TIME_SLOT_PREFETCH
     )
     for attendance_object in queryset:
-        for time_slot in attendance_object.attendance_times_slots.filter(is_active=True):
+        for time_slot in attendance_object.active_attendance_times_slots:
             _, created = AttendanceObjectRecord.objects.get_or_create(
                 attendance_object=attendance_object,
                 time_slot=time_slot,
@@ -360,29 +373,35 @@ def generate_daily_attendance_occurrences(target_date=None):
 
 def sync_attendance_object_occurrences(attendance_object_id, *, target_date=None):
     target_date = target_date or timezone.localdate()
-    attendance_object = AttendanceObject.objects.filter(
-        id=attendance_object_id,
-        is_active=True,
-    ).first()
+    attendance_object = (
+        AttendanceObject.objects.filter(
+            id=attendance_object_id,
+            is_active=True,
+        )
+        .prefetch_related(ACTIVE_TIME_SLOT_PREFETCH)
+        .first()
+    )
     if attendance_object is None:
         return
 
     sync_attendance_prisoners(attendance_object, target_date=target_date)
-    for time_slot in attendance_object.attendance_times_slots.filter(is_active=True):
+    for time_slot in attendance_object.active_attendance_times_slots:
         ensure_object_record(attendance_object, time_slot, target_date=target_date)
 
 
 def sync_attendance_windows(now=None):
     now = now or timezone.now()
-    for offset in (-1, 0, 1):
-        generate_daily_attendance_occurrences(
-            target_date=to_local_date(now) + timedelta(days=offset)
-        )
+    target_dates = get_sync_window_dates(now)
+    for target_date in target_dates:
+        generate_daily_attendance_occurrences(target_date=target_date)
 
     for object_record in AttendanceObjectRecord.objects.select_related(
         "attendance_object",
         "time_slot",
-    ).filter(attendance_object__is_active=True):
+    ).filter(
+        attendance_object__is_active=True,
+        date__in=target_dates,
+    ):
         ensure_object_record(
             object_record.attendance_object,
             object_record.time_slot,
@@ -471,7 +490,14 @@ def close_finished_sessions(now=None):
     now = now or timezone.now()
     sync_attendance_windows(now=now)
     total = 0
-    for object_record in AttendanceObjectRecord.objects.filter(finished_at__lte=now):
+    closing_queryset = AttendanceObjectRecord.objects.filter(
+        finished_at__lte=now,
+        status__in=(
+            AttendanceSessionStatus.SCHEDULED,
+            AttendanceSessionStatus.ACTIVE,
+        ),
+    )
+    for object_record in closing_queryset:
         object_record.sync_status(now=now)
         object_record.save(update_fields=["status", "updated_at"])
         total += create_missed_records_for_finished_session(object_record)

@@ -7,6 +7,8 @@ from django.utils.translation import gettext_lazy as _
 from apps.base.models import BaseModel
 from apps.common.models import Object
 
+from .image_utils import human_detection_event_image_upload_to, uploaded_file_to_jpeg_content
+
 
 class CameraDevice(BaseModel):
     object = models.ForeignKey(
@@ -73,7 +75,7 @@ class HumanDetectionEvent(BaseModel):
     )
     timestamp = models.DateTimeField(default=timezone.now, verbose_name=_("Aniqlangan vaqt"))
     image = models.ImageField(
-        upload_to="detection_events/",
+        upload_to=human_detection_event_image_upload_to,
         null=True,
         blank=True,
         verbose_name=_("Rasm"),
@@ -95,6 +97,11 @@ class HumanDetectionEvent(BaseModel):
         verbose_name = _("Odam aniqlash eventi")
         verbose_name_plural = _("Odam aniqlash eventlari")
         ordering: ClassVar[list[str]] = ["-timestamp", "-id"]
+
+    def save(self, *args, **kwargs):
+        if self.image and getattr(self.image, "_committed", True) is False:
+            self.image = uploaded_file_to_jpeg_content(self.image)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         camera_name = self.camera_device.name if self.camera_device_id else _("Noma'lum kamera")

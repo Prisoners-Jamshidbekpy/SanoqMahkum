@@ -33,6 +33,11 @@ pyproject.toml        Dependencies (project metadata)
 uv.lock               Locked dependency versions for uv
 ```
 
+## Extra documentation
+
+Attendance module and mobile face-compare API notes: `attendance_readme_papka/` — start with
+[`attendance_readme_papka/attendance_camera.md`](attendance_readme_papka/attendance_camera.md).
+
 ## Configuration (.env)
 
 Copy `.env.example` to `.env` and adjust values.

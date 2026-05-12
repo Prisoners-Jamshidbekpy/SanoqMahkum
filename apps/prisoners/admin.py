@@ -3,6 +3,9 @@ from __future__ import annotations
 from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 
+from apps.common.autocomplete.forms import PrisonerAutocompleteForm
+from apps.employes.admin_role_scope import RoleScopedAdminMixin
+
 from .models import (
     CriminalArticle,
     Disability,
@@ -11,6 +14,8 @@ from .models import (
     Prisoner,
     PrisonerArticle,
     PrisonerDisease,
+    PrisonerPropensity,
+    Propensity,
     Sentence_Term,
 )
 
@@ -19,35 +24,43 @@ class CreatedUpdatedAdminMixin:
     readonly_fields = ("created_at", "updated_at")
 
 
-class PrisonerArticleInline(admin.TabularInline):
+class PrisonerArticleInline(RoleScopedAdminMixin, admin.TabularInline):
     model = PrisonerArticle
     extra = 0
     autocomplete_fields = ("criminal_article",)
     show_change_link = True
 
 
-class PrisonerDiseaseInline(admin.TabularInline):
+class PrisonerDiseaseInline(RoleScopedAdminMixin, admin.TabularInline):
     model = PrisonerDisease
     extra = 0
     autocomplete_fields = ("disease",)
     show_change_link = True
 
 
-class SentenceTermInline(admin.TabularInline):
+class SentenceTermInline(RoleScopedAdminMixin, admin.TabularInline):
     model = Sentence_Term
     extra = 0
     show_change_link = True
 
 
+class PrisonerPropensityInline(RoleScopedAdminMixin, admin.TabularInline):
+    model = PrisonerPropensity
+    extra = 0
+    autocomplete_fields = ("propensity",)
+    show_change_link = True
+
+
 @admin.register(Disability)
-class DisabilityAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+class DisabilityAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = ("id", "type_name", "created_at", "updated_at")
     search_fields = ("type_name",)
     ordering = ("type_name",)
 
 
 @admin.register(Prisoner)
-class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+class PrisonerAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
+    form = PrisonerAutocompleteForm
     list_display = (
         "id",
         "full_name",
@@ -56,6 +69,7 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "region",
         "province",
         "colony",
+        "smena",
         "place_object",
         "status",
         "gender",
@@ -66,8 +80,10 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "disability",
         "created_at",
     )
-    list_display_links = ('id', 'full_name')
-    list_editable = ('status', 'gender')
+
+    list_display_links = ("id", "full_name")
+    list_editable = ("status", "smena")
+    
     list_filter = (
         "active_prisoner",
         "danger_level",
@@ -78,7 +94,9 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "place_object",
         "status",
         "disability",
+        "propensities",
         "date_of_sentencing",
+        "smena",
     )
     search_fields = (
         "full_name",
@@ -88,19 +106,26 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
         "phone",
         "face_employee_no",
         "pinfl",
+        "smena",
         "passport_id",
         "region__name",
         "province__name",
         "colony__name",
         "place_object__name",
         "status__name",
+        "propensities__name",
     )
     date_hierarchy = "date_of_sentencing"
     autocomplete_fields = (
         "disability",
         "status",
     )
-    inlines = (PrisonerArticleInline, PrisonerDiseaseInline, SentenceTermInline)
+    inlines = (
+        PrisonerArticleInline,
+        PrisonerDiseaseInline,
+        PrisonerPropensityInline,
+        SentenceTermInline,
+    )
     ordering = ("-id",)
     list_select_related = (
         "region",
@@ -116,11 +141,11 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
             _("Shaxsiy ma'lumotlar"),
             {
                 "fields": (
+                    ("pinfl", "passport_id"),
                     "full_name",
                     ("first_name", "last_name", "father_name"),
                     ("gender", "birth_date"),
                     ("citizenship", "nationality"),
-                    ("pinfl", "passport_id"),
                     "birthplace",
                     "photo",
                     ("permanent_residence", "register_add", "last_add"),
@@ -139,6 +164,7 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
                     ("colony", "place_object"),
                     "status",
                     "active_prisoner",
+                    "smena",
                 )
             },
         ),
@@ -158,7 +184,7 @@ class PrisonerAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     )
 
 
-class PrisonerArticleForCriminalArticleInline(admin.TabularInline):
+class PrisonerArticleForCriminalArticleInline(RoleScopedAdminMixin, admin.TabularInline):
     model = PrisonerArticle
     extra = 0
     autocomplete_fields = ("prisoner",)
@@ -166,14 +192,14 @@ class PrisonerArticleForCriminalArticleInline(admin.TabularInline):
 
 
 @admin.register(CriminalArticle)
-class CriminalArticleAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+class CriminalArticleAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = ("id", "article_number", "created_at", "updated_at")
     search_fields = ("article_number", "description")
     ordering = ("article_number",)
     inlines = (PrisonerArticleForCriminalArticleInline,)
 
 
-class PrisonerDiseaseForDiseaseInline(admin.TabularInline):
+class PrisonerDiseaseForDiseaseInline(RoleScopedAdminMixin, admin.TabularInline):
     model = PrisonerDisease
     extra = 0
     autocomplete_fields = ("prisoner",)
@@ -181,15 +207,40 @@ class PrisonerDiseaseForDiseaseInline(admin.TabularInline):
 
 
 @admin.register(Disease)
-class DiseaseAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+class DiseaseAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = ("id", "name", "created_at", "updated_at")
     search_fields = ("name", "description")
     ordering = ("name",)
     inlines = (PrisonerDiseaseForDiseaseInline,)
 
 
+class PrisonerPropensityForPropensityInline(RoleScopedAdminMixin, admin.TabularInline):
+    model = PrisonerPropensity
+    extra = 0
+    autocomplete_fields = ("prisoner",)
+    show_change_link = True
+
+
+@admin.register(Propensity)
+class PropensityAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
+    list_display = ("id", "name", "degree", "created_at", "updated_at")
+    list_filter = ("degree",)
+    search_fields = ("name", "degree", "description")
+    ordering = ("name",)
+    inlines = (PrisonerPropensityForPropensityInline,)
+
+
+@admin.register(PrisonerPropensity)
+class PrisonerPropensityAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
+    list_display = ("id", "prisoner", "propensity", "created_at")
+    search_fields = ("prisoner__full_name", "prisoner__phone", "propensity__name")
+    autocomplete_fields = ("prisoner", "propensity")
+    ordering = ("-id",)
+    list_select_related = ("prisoner", "propensity")
+
+
 @admin.register(PrisonerArticle)
-class PrisonerArticleAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+class PrisonerArticleAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = ("id", "prisoner", "criminal_article", "date_of_conviction", "created_at")
     list_filter = ("date_of_conviction",)
     search_fields = ("prisoner__full_name", "prisoner__phone", "criminal_article__article_number")
@@ -200,7 +251,7 @@ class PrisonerArticleAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(PrisonerDisease)
-class PrisonerDiseaseAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+class PrisonerDiseaseAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = ("id", "prisoner", "disease", "diagnosis_date", "created_at")
     list_filter = ("diagnosis_date",)
     search_fields = ("prisoner__full_name", "prisoner__phone", "disease__name")
@@ -211,7 +262,7 @@ class PrisonerDiseaseAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(Sentence_Term)
-class SentenceTermAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
+class SentenceTermAdmin(RoleScopedAdminMixin, CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_display = (
         "id",
         "prisoner",
@@ -227,7 +278,7 @@ class SentenceTermAdmin(CreatedUpdatedAdminMixin, admin.ModelAdmin):
     list_select_related = ("prisoner",)
 
 
-class ObjectTypePrisonerStatusInline(admin.TabularInline):
+class ObjectTypePrisonerStatusInline(RoleScopedAdminMixin, admin.TabularInline):
     model = ObjectTypePrisonerStatus
     extra = 0
     autocomplete_fields = ("object_type",)

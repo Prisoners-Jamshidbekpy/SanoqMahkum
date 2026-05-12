@@ -1,10 +1,13 @@
 from datetime import date, datetime, time, timedelta
 from types import SimpleNamespace
+from typing import ClassVar
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
+from kombu.exceptions import OperationalError
 
 from apps.attendance.choices import (
     AttendanceRecordStatus,
@@ -26,6 +29,7 @@ from apps.attendance.models import (
 )
 from apps.attendance.services import (
     assign_object_prisoners_from_placement,
+    close_finished_sessions,
     extract_event_fields,
     generate_daily_attendance_occurrences,
     is_successful_face_event,
@@ -37,6 +41,8 @@ from apps.prisoners.models import Prisoner
 
 
 class FaceIDEventServiceTests(SimpleTestCase):
+    databases: ClassVar[set[str]] = {"default"}
+
     def test_successful_face_event_is_accepted(self):
         payload = {
             "dateTime": "2026-04-23T20:00:00+05:00",
@@ -61,6 +67,44 @@ class FaceIDEventServiceTests(SimpleTestCase):
         self.assertEqual(reason, "")
         self.assertEqual(details.employee_no, "P-100")
         self.assertEqual(details.sub_event_type, 76)
+
+    @patch("apps.attendance.api.v1.webhook.should_enqueue_payload")
+    @patch("apps.attendance.api.v1.webhook.process_faceid_event_task.delay")
+    def test_faceid_webhook_returns_503_when_broker_is_unavailable(
+        self,
+        delay_mock,
+        should_enqueue_mock,
+    ):
+        delay_mock.side_effect = OperationalError("broker down")
+        should_enqueue_mock.return_value = (True, "", SimpleNamespace(employee_no="P-100"))
+        payload = {
+            "dateTime": "2026-04-23T20:00:00+05:00",
+            "eventType": "AccessControllerEvent",
+            "eventState": "active",
+            "ipAddress": "10.0.0.10",
+            "channelID": 1,
+            "AccessControllerEvent": {
+                "majorEventType": 5,
+                "subEventType": 76,
+                "serialNo": 1001,
+                "verifyNo": 501,
+                "employeeNoString": "P-100",
+                "name": "Test Person",
+                "currentVerifyMode": "faceOrFpOrCardOrPw",
+                "statusValue": 0,
+            },
+        }
+
+        response = self.client.post(
+            reverse("attendance-faceid-events"),
+            data=payload,
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["detail"], "BROKER_UNAVAILABLE")
+        self.assertFalse(response.json()["queued"])
+        self.assertEqual(response.json()["employee_no"], "P-100")
 
 
 class AttendanceFlowTests(TestCase):
@@ -145,6 +189,24 @@ class AttendanceFlowTests(TestCase):
             total_prisoners=1,
         )
 
+    def _create_finished_record_for_date(self, target_date):
+        assign_object_prisoners_from_placement(self.attendance_object, target_date=target_date)
+        started_at = timezone.make_aware(
+            datetime.combine(target_date, time(8, 0)),
+            timezone.get_current_timezone(),
+        )
+        finished_at = started_at + timedelta(minutes=30)
+        return AttendanceObjectRecord.objects.create(
+            attendance_object=self.attendance_object,
+            time_slot=self.slot,
+            date=target_date,
+            started_at=started_at,
+            finished_at=finished_at,
+            status=AttendanceSessionStatus.FINISHED,
+            total_prisoners=1,
+            missed_count=1,
+        )
+
     def _build_payload(self, event_time, *, serial_no=1001):
         return {
             "dateTime": event_time.isoformat(),
@@ -225,6 +287,34 @@ class AttendanceFlowTests(TestCase):
         self.assertEqual(record.status, AttendanceRecordStatus.MISSED)
         self.assertEqual(object_record.missed_count, 1)
 
+    def test_close_finished_sessions_skips_already_finished_records(self):
+        assign_object_prisoners_from_placement(self.attendance_object, target_date=self.today)
+        object_record = AttendanceObjectRecord.objects.create(
+            attendance_object=self.attendance_object,
+            time_slot=self.slot,
+            date=self.today,
+            started_at=self._stable_now() - timedelta(hours=1),
+            finished_at=self._stable_now() - timedelta(minutes=10),
+            status=AttendanceSessionStatus.FINISHED,
+            total_prisoners=1,
+        )
+        assignment = AttendancePrisoner.objects.get(
+            attendance_object=self.attendance_object,
+            prisoner=self.prisoner,
+            date=self.today,
+        )
+        AttendanceRecord.objects.create(
+            attendance_object_record=object_record,
+            attendance_prisoner=assignment,
+            prisoner=self.prisoner,
+            timestamp=object_record.finished_at,
+            status=AttendanceRecordStatus.MISSED,
+        )
+
+        updated = close_finished_sessions(now=self._stable_now())
+
+        self.assertEqual(updated, 0)
+
     def test_object_level_dashboard_returns_active_and_finished(self):
         self._create_active_record()
         finished_slot = AttendenceTimeSlot.objects.create(
@@ -260,7 +350,83 @@ class AttendanceFlowTests(TestCase):
         self.assertEqual(data["summary"]["finished_sessions_count"], 1)
         self.assertEqual({item["status_label"] for item in data["items"]}, {"Faol", "Tugallangan"})
 
-    def test_prisoner_level_dashboard_only_returns_for_inspector(self):
+    def test_object_level_dashboard_emergency_check_in_response_and_filter(self):
+        self._create_active_record()
+        user = SimpleNamespace(role="INSPEKTOR", object_id=self.place_object.id)
+        data = get_object_level_dashboard(user, {}, now=self._stable_now())
+        self.assertIn("emergency_check", data["items"][0]["attendance_time"])
+        self.assertFalse(data["items"][0]["attendance_time"]["emergency_check"])
+
+        self.slot.emergency_check = True
+        self.slot.save(update_fields=["emergency_check", "updated_at"])
+        filtered = get_object_level_dashboard(
+            user, {"emergency_check": "true"}, now=self._stable_now()
+        )
+        self.assertEqual(filtered["count"], 1)
+        self.assertTrue(filtered["items"][0]["attendance_time"]["emergency_check"])
+
+        none_match = get_object_level_dashboard(
+            user, {"emergency_check": "false"}, now=self._stable_now()
+        )
+        self.assertEqual(none_match["count"], 0)
+
+    def test_object_level_dashboard_requirement_check_in_response_and_filter(self):
+        self._create_active_record()
+        user = SimpleNamespace(role="INSPEKTOR", object_id=self.place_object.id)
+        data = get_object_level_dashboard(user, {}, now=self._stable_now())
+        self.assertIn("requirement_check", data["items"][0]["attendance_time"])
+        self.assertFalse(data["items"][0]["attendance_time"]["requirement_check"])
+
+        self.slot.requirement_check = True
+        self.slot.save(update_fields=["requirement_check", "updated_at"])
+        filtered = get_object_level_dashboard(
+            user, {"requirement_check": "true"}, now=self._stable_now()
+        )
+        self.assertEqual(filtered["count"], 1)
+        self.assertTrue(filtered["items"][0]["attendance_time"]["requirement_check"])
+
+        none_match = get_object_level_dashboard(
+            user, {"requirement_check": "false"}, now=self._stable_now()
+        )
+        self.assertEqual(none_match["count"], 0)
+
+    def test_object_level_dashboard_returns_full_history_for_guin_and_kaloniya(self):
+        self._create_active_record()
+        yesterday = self.today - timedelta(days=1)
+        self._create_finished_record_for_date(yesterday)
+
+        inspector = SimpleNamespace(role="INSPEKTOR", object_id=self.place_object.id)
+        guin = SimpleNamespace(role="GUIN")
+        kaloniya_admin = SimpleNamespace(role="KALONIYA_ADMIN", colony_id=self.colony.id)
+
+        inspector_data = get_object_level_dashboard(inspector, {}, now=self._stable_now())
+        guin_data = get_object_level_dashboard(guin, {}, now=self._stable_now())
+        kaloniya_data = get_object_level_dashboard(kaloniya_admin, {}, now=self._stable_now())
+        filtered_guin_data = get_object_level_dashboard(
+            guin, {"date": yesterday.isoformat()}, now=self._stable_now()
+        )
+
+        self.assertEqual(inspector_data["count"], 1)
+        self.assertEqual(
+            {item["date"] for item in inspector_data["items"]}, {self.today.isoformat()}
+        )
+
+        self.assertEqual(guin_data["count"], 2)
+        self.assertEqual(
+            {item["date"] for item in guin_data["items"]},
+            {self.today.isoformat(), yesterday.isoformat()},
+        )
+
+        self.assertEqual(kaloniya_data["count"], 2)
+        self.assertEqual(
+            {item["date"] for item in kaloniya_data["items"]},
+            {self.today.isoformat(), yesterday.isoformat()},
+        )
+
+        self.assertEqual(filtered_guin_data["count"], 1)
+        self.assertEqual(filtered_guin_data["items"][0]["date"], yesterday.isoformat())
+
+    def test_prisoner_level_dashboard_returns_scoped_data_for_allowed_roles(self):
         object_record = self._create_active_record()
         assignment = AttendancePrisoner.objects.get(
             attendance_object=self.attendance_object,
@@ -276,16 +442,96 @@ class AttendanceFlowTests(TestCase):
         )
 
         inspector = SimpleNamespace(role="INSPEKTOR", object_id=self.place_object.id)
+        mintaqa = SimpleNamespace(role="MINTAQA", region_id=self.region.id)
+        manzil_koloniya = SimpleNamespace(
+            role="MANZIL_KOLONIYA",
+            colony_id=self.colony.id,
+            object_id=self.place_object.id,
+        )
         guin = SimpleNamespace(role="GUIN")
+        params = {"date": self.today.isoformat()}
 
-        inspector_data = get_prisoner_level_dashboard(inspector, {}, now=self._stable_now())
-        guin_data = get_prisoner_level_dashboard(guin, {}, now=self._stable_now())
+        inspector_data = get_prisoner_level_dashboard(inspector, params, now=self._stable_now())
+        mintaqa_data = get_prisoner_level_dashboard(mintaqa, params, now=self._stable_now())
+        manzil_koloniya_data = get_prisoner_level_dashboard(
+            manzil_koloniya, params, now=self._stable_now()
+        )
+        guin_data = get_prisoner_level_dashboard(guin, params, now=self._stable_now())
 
         self.assertEqual(inspector_data["count"], 1)
         self.assertEqual(
             inspector_data["items"][0]["result_status"], AttendanceRecordStatus.PRESENT
         )
-        self.assertEqual(guin_data, {"count": 0, "items": []})
+        self.assertEqual(mintaqa_data["count"], 1)
+        self.assertEqual(mintaqa_data["items"][0]["result_status"], AttendanceRecordStatus.PRESENT)
+        self.assertEqual(manzil_koloniya_data["count"], 1)
+        self.assertEqual(
+            manzil_koloniya_data["items"][0]["result_status"],
+            AttendanceRecordStatus.PRESENT,
+        )
+        self.assertEqual(guin_data["count"], 1)
+        self.assertEqual(guin_data["items"][0]["result_status"], AttendanceRecordStatus.PRESENT)
+
+    def test_prisoner_level_dashboard_returns_full_history_for_guin_and_kaloniya(self):
+        today_record = self._create_active_record()
+        today_assignment = AttendancePrisoner.objects.get(
+            attendance_object=self.attendance_object,
+            prisoner=self.prisoner,
+            date=self.today,
+        )
+        AttendanceRecord.objects.create(
+            attendance_object_record=today_record,
+            attendance_prisoner=today_assignment,
+            prisoner=self.prisoner,
+            timestamp=self._stable_now(),
+            status=AttendanceRecordStatus.PRESENT,
+        )
+
+        yesterday = self.today - timedelta(days=1)
+        yesterday_record = self._create_finished_record_for_date(yesterday)
+        yesterday_assignment = AttendancePrisoner.objects.get(
+            attendance_object=self.attendance_object,
+            prisoner=self.prisoner,
+            date=yesterday,
+        )
+        AttendanceRecord.objects.create(
+            attendance_object_record=yesterday_record,
+            attendance_prisoner=yesterday_assignment,
+            prisoner=self.prisoner,
+            timestamp=yesterday_record.finished_at,
+            status=AttendanceRecordStatus.MISSED,
+        )
+
+        inspector = SimpleNamespace(role="INSPEKTOR", object_id=self.place_object.id)
+        guin = SimpleNamespace(role="GUIN")
+        kaloniya_admin = SimpleNamespace(role="KALONIYA_ADMIN", colony_id=self.colony.id)
+
+        inspector_data = get_prisoner_level_dashboard(inspector, {}, now=self._stable_now())
+        guin_data = get_prisoner_level_dashboard(guin, {}, now=self._stable_now())
+        kaloniya_data = get_prisoner_level_dashboard(kaloniya_admin, {}, now=self._stable_now())
+        filtered_guin_data = get_prisoner_level_dashboard(
+            guin, {"date": yesterday.isoformat()}, now=self._stable_now()
+        )
+
+        self.assertEqual(inspector_data["count"], 1)
+        self.assertEqual(
+            {item["date"] for item in inspector_data["items"]}, {self.today.isoformat()}
+        )
+
+        self.assertEqual(guin_data["count"], 2)
+        self.assertEqual(
+            {item["date"] for item in guin_data["items"]},
+            {self.today.isoformat(), yesterday.isoformat()},
+        )
+
+        self.assertEqual(kaloniya_data["count"], 2)
+        self.assertEqual(
+            {item["date"] for item in kaloniya_data["items"]},
+            {self.today.isoformat(), yesterday.isoformat()},
+        )
+
+        self.assertEqual(filtered_guin_data["count"], 1)
+        self.assertEqual(filtered_guin_data["items"][0]["date"], yesterday.isoformat())
 
 
 class AttendanceAdminViewTests(TestCase):
