@@ -21,6 +21,20 @@ PROPENSITY_QUERY_PARAMETER = openapi.Parameter(
     description="Moyillik (Propensity): ID yoki tarjima qilingan nom.",
 )
 
+DISEASE_QUERY_PARAMETER = openapi.Parameter(
+    "disease",
+    openapi.IN_QUERY,
+    type=openapi.TYPE_STRING,
+    description="Kasallik: ID yoki tarjima qilingan nom.",
+)
+
+HAS_DISEASE_QUERY_PARAMETER = openapi.Parameter(
+    "has_disease",
+    openapi.IN_QUERY,
+    type=openapi.TYPE_BOOLEAN,
+    description="true bo'lsa kasalligi bor, false bo'lsa kasalligi yo'q mahkumlar.",
+)
+
 GUIN_LIST_PARAMETERS = [
     openapi.Parameter("lang", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("search", openapi.IN_QUERY, type=openapi.TYPE_STRING),
@@ -31,6 +45,8 @@ GUIN_LIST_PARAMETERS = [
     openapi.Parameter("object_type", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("status", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     PROPENSITY_QUERY_PARAMETER,
+    DISEASE_QUERY_PARAMETER,
+    HAS_DISEASE_QUERY_PARAMETER,
     openapi.Parameter("gender", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("danger_level", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("smena", openapi.IN_QUERY, type=openapi.TYPE_STRING),
@@ -48,6 +64,8 @@ MINTAQA_LIST_PARAMETERS = [
     openapi.Parameter("object_type", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("status", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     PROPENSITY_QUERY_PARAMETER,
+    DISEASE_QUERY_PARAMETER,
+    HAS_DISEASE_QUERY_PARAMETER,
     openapi.Parameter("gender", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("danger_level", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("smena", openapi.IN_QUERY, type=openapi.TYPE_STRING),
@@ -63,6 +81,8 @@ MANZIL_KOLONIYA_LIST_PARAMETERS = [
     openapi.Parameter("object_type", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("status", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     PROPENSITY_QUERY_PARAMETER,
+    DISEASE_QUERY_PARAMETER,
+    HAS_DISEASE_QUERY_PARAMETER,
     openapi.Parameter("gender", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("danger_level", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("smena", openapi.IN_QUERY, type=openapi.TYPE_STRING),
@@ -77,6 +97,8 @@ OBJECT_LIST_PARAMETERS = [
     openapi.Parameter("object_type", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("status", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     PROPENSITY_QUERY_PARAMETER,
+    DISEASE_QUERY_PARAMETER,
+    HAS_DISEASE_QUERY_PARAMETER,
     openapi.Parameter("gender", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("danger_level", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("smena", openapi.IN_QUERY, type=openapi.TYPE_STRING),

@@ -18,6 +18,8 @@ class PrisonerFilter(django_filters.FilterSet):
     place_object = django_filters.CharFilter(method="filter_place_object")
     status = django_filters.CharFilter(method="filter_status")
     propensity = django_filters.CharFilter(method="filter_propensity")
+    disease = django_filters.CharFilter(method="filter_disease")
+    has_disease = django_filters.BooleanFilter(method="filter_has_disease")
     gender = django_filters.CharFilter(field_name="gender")
     danger_level = django_filters.CharFilter(field_name="danger_level")
     smena = django_filters.CharFilter(field_name="smena")
@@ -36,6 +38,8 @@ class PrisonerFilter(django_filters.FilterSet):
             "place_object",
             "status",
             "propensity",
+            "disease",
+            "has_disease",
             "gender",
             "danger_level",
             "smena",
@@ -109,3 +113,25 @@ class PrisonerFilter(django_filters.FilterSet):
             language_code=language_code,
             field_name="name",
         ).distinct()
+
+    def filter_disease(self, queryset, _name, value):
+        cleaned_value = (value or "").strip()
+        if not cleaned_value:
+            return queryset
+        language_code = get_current_language_code()
+        if cleaned_value.isdigit():
+            return queryset.filter(diseases__id=int(cleaned_value)).distinct()
+        return apply_translated_name_filter(
+            queryset,
+            relation_path="diseases",
+            value=cleaned_value,
+            language_code=language_code,
+            field_name="name",
+        ).distinct()
+
+    def filter_has_disease(self, queryset, _name, value):
+        if value is None:
+            return queryset
+        if value:
+            return queryset.filter(diseases__isnull=False).distinct()
+        return queryset.filter(diseases__isnull=True)

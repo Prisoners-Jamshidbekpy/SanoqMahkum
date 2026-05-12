@@ -17,7 +17,14 @@ from apps.common.models import Colony, Object, ObjectType, Province, Region
 from apps.prisoners.api.v1.GUINDash.serializers import PrisonerListSerializer
 from apps.prisoners.choices import Smena
 from apps.prisoners.filters.prisoner_filters import PrisonerFilter
-from apps.prisoners.models import Prisoner, PrisonerPropensity, PrisonerStatus, Propensity
+from apps.prisoners.models import (
+    Disease,
+    Prisoner,
+    PrisonerDisease,
+    PrisonerPropensity,
+    PrisonerStatus,
+    Propensity,
+)
 
 
 class FakeResponse:
@@ -886,3 +893,41 @@ class PrisonerSmenaSerializerAndFilterTests(TestCase):
             queryset=Prisoner.objects.all(),
         )
         self.assertEqual(list(prisoner_filter.qs), [self.first_prisoner])
+
+    def test_prisoner_filter_filters_by_disease_id(self):
+        disease = Disease.objects.create(name="Astma")
+        PrisonerDisease.objects.create(prisoner=self.first_prisoner, disease=disease)
+
+        prisoner_filter = PrisonerFilter(
+            data={"disease": str(disease.id)},
+            queryset=Prisoner.objects.all(),
+        )
+
+        self.assertEqual(list(prisoner_filter.qs), [self.first_prisoner])
+
+    def test_prisoner_filter_filters_by_disease_name(self):
+        disease = Disease.objects.create(name="Gipertoniya")
+        PrisonerDisease.objects.create(prisoner=self.first_prisoner, disease=disease)
+
+        prisoner_filter = PrisonerFilter(
+            data={"disease": "Gipert"},
+            queryset=Prisoner.objects.all(),
+        )
+
+        self.assertEqual(list(prisoner_filter.qs), [self.first_prisoner])
+
+    def test_prisoner_filter_filters_by_has_disease(self):
+        disease = Disease.objects.create(name="Bronxit")
+        PrisonerDisease.objects.create(prisoner=self.first_prisoner, disease=disease)
+
+        with_disease_filter = PrisonerFilter(
+            data={"has_disease": "true"},
+            queryset=Prisoner.objects.all(),
+        )
+        without_disease_filter = PrisonerFilter(
+            data={"has_disease": "false"},
+            queryset=Prisoner.objects.all(),
+        )
+
+        self.assertEqual(list(with_disease_filter.qs), [self.first_prisoner])
+        self.assertEqual(list(without_disease_filter.qs), [self.second_prisoner])
