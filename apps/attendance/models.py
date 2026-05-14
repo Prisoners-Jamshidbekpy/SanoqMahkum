@@ -241,13 +241,13 @@ class AttendanceObjectTimeSlot(BaseModel):
 
     attendance_object = models.ForeignKey(
         AttendanceObject,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
         related_name="object_time_slots",
         verbose_name=_("Yo'qlama obyekti"),
     )
     time_slot = models.ForeignKey(
         AttendenceTimeSlot,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
         related_name="time_slot_objects",
         verbose_name=_("Vaqt sloti"),
     )
@@ -271,13 +271,13 @@ class AttendanceObjectRecord(BaseModel):
 
     attendance_object = models.ForeignKey(
         AttendanceObject,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
         related_name="records",
         verbose_name=_("Yo'qlama obyekti"),
     )
     time_slot = models.ForeignKey(
         AttendenceTimeSlot,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
         related_name="object_records",
         verbose_name=_("Vaqt sloti"),
     )
