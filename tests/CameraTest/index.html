@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>6 Cameras</title>
+
+<style>
+
+    body{
+        margin:0;
+        padding:20px;
+        background:#111;
+        font-family:Arial;
+    }
+
+    .grid{
+        display:grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap:15px;
+    }
+
+    .camera-box{
+        background:#222;
+        border-radius:10px;
+        overflow:hidden;
+        position:relative;
+    }
+
+    img{
+        width:100%;
+        height:250px;
+        object-fit:cover;
+        display:block;
+        background:black;
+    }
+
+    .title{
+        position:absolute;
+        top:10px;
+        left:10px;
+        color:white;
+        background:rgba(0,0,0,0.5);
+        padding:5px 10px;
+        border-radius:5px;
+        font-size:14px;
+    }
+
+</style>
+</head>
+<body>
+
+<div class="grid">
+
+    <div class="camera-box">
+        <div class="title">Camera 1</div>
+        <img id="cam1">
+    </div>
+
+    <div class="camera-box">
+        <div class="title">Camera 2</div>
+        <img id="cam2">
+    </div>
+
+    <div class="camera-box">
+        <div class="title">Camera 3</div>
+        <img id="cam3">
+    </div>
+
+    <div class="camera-box">
+        <div class="title">Camera 4</div>
+        <img id="cam4">
+    </div>
+
+    <div class="camera-box">
+        <div class="title">Camera 5</div>
+        <img id="cam5">
+    </div>
+
+    <div class="camera-box">
+        <div class="title">Camera 6</div>
+        <img id="cam6">
+    </div>
+
+</div>
+
+<script>
+
+const cameras = [
+
+"https://camera.e-sanoq.uz/camera/live?camera_ip=192.168.88.230&client_id=2",
+
+"https://camera.e-sanoq.uz/camera/live?camera_ip=192.168.88.231&client_id=2",
+
+"https://camera.e-sanoq.uz/camera/live?camera_ip=192.168.88.232&client_id=2",
+
+"https://camera.e-sanoq.uz/camera/live?camera_ip=192.168.88.233&client_id=2",
+
+"https://camera.e-sanoq.uz/camera/live?camera_ip=192.168.88.237&client_id=2",
+
+"https://camera.e-sanoq.uz/camera/live?camera_ip=192.168.88.5&client_id=2"
+
+];
+
+
+// ketma-ket yuklash
+cameras.forEach((url, index) => {
+
+    setTimeout(() => {
+
+        document.getElementById(`cam${index + 1}`).src = url;
+
+    }, index * 3000);
+
+});
+
+</script>
+
+</body>
+</html>

@@ -274,12 +274,14 @@ class AttendanceObjectRecord(BaseModel):
         on_delete=models.SET_NULL,
         related_name="records",
         verbose_name=_("Yo'qlama obyekti"),
+        null=True,
     )
     time_slot = models.ForeignKey(
         AttendenceTimeSlot,
         on_delete=models.SET_NULL,
         related_name="object_records",
         verbose_name=_("Vaqt sloti"),
+        null=True,
     )
     date = models.DateField(default=timezone.localdate, verbose_name=_("Sana"))
     started_at = models.DateTimeField(verbose_name=_("Boshlangan vaqt"))
@@ -385,12 +387,14 @@ class AttendanceRecord(BaseModel):
         on_delete=models.SET_NULL,
         related_name="records",
         verbose_name=_("Yo'qlama mahkumi"),
+        null=True,
     )
     prisoner = models.ForeignKey(
         Prisoner,
         on_delete=models.SET_NULL,
         related_name="attendance_records",
         verbose_name=_("Mahkum"),
+        null=True,
     )
     timestamp = models.DateTimeField(default=timezone.now, verbose_name=_("Vaqt"))
     status = models.CharField(
