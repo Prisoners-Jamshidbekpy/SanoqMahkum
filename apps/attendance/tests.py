@@ -349,6 +349,7 @@ class AttendanceFlowTests(TestCase):
         self.assertEqual(data["summary"]["active_sessions_count"], 1)
         self.assertEqual(data["summary"]["finished_sessions_count"], 1)
         self.assertEqual({item["status_label"] for item in data["items"]}, {"Faol", "Tugallangan"})
+        self.assertEqual(data["items"][0]["province_name"], self.province.name)
 
     def test_object_level_dashboard_emergency_check_in_response_and_filter(self):
         self._create_active_record()
@@ -462,6 +463,7 @@ class AttendanceFlowTests(TestCase):
         self.assertEqual(
             inspector_data["items"][0]["result_status"], AttendanceRecordStatus.PRESENT
         )
+        self.assertEqual(inspector_data["items"][0]["province_name"], self.province.name)
         self.assertEqual(mintaqa_data["count"], 1)
         self.assertEqual(mintaqa_data["items"][0]["result_status"], AttendanceRecordStatus.PRESENT)
         self.assertEqual(manzil_koloniya_data["count"], 1)

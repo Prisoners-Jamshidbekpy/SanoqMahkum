@@ -18,6 +18,7 @@ class PrisonerFilter(django_filters.FilterSet):
     place_object = django_filters.CharFilter(method="filter_place_object")
     status = django_filters.CharFilter(method="filter_status")
     propensity = django_filters.CharFilter(method="filter_propensity")
+    has_propensity = django_filters.BooleanFilter(method="filter_has_propensity")
     disease = django_filters.CharFilter(method="filter_disease")
     has_disease = django_filters.BooleanFilter(method="filter_has_disease")
     gender = django_filters.CharFilter(field_name="gender")
@@ -38,6 +39,7 @@ class PrisonerFilter(django_filters.FilterSet):
             "place_object",
             "status",
             "propensity",
+            "has_propensity",
             "disease",
             "has_disease",
             "gender",
@@ -113,6 +115,13 @@ class PrisonerFilter(django_filters.FilterSet):
             language_code=language_code,
             field_name="name",
         ).distinct()
+
+    def filter_has_propensity(self, queryset, _name, value):
+        if value is None:
+            return queryset
+        if value:
+            return queryset.filter(propensities__isnull=False).distinct()
+        return queryset.filter(propensities__isnull=True)
 
     def filter_disease(self, queryset, _name, value):
         cleaned_value = (value or "").strip()

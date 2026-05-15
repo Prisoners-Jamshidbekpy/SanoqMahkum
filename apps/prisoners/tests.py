@@ -894,6 +894,22 @@ class PrisonerSmenaSerializerAndFilterTests(TestCase):
         )
         self.assertEqual(list(prisoner_filter.qs), [self.first_prisoner])
 
+    def test_prisoner_filter_filters_by_has_propensity(self):
+        prop = Propensity.objects.create(name="P2", degree="B")
+        PrisonerPropensity.objects.create(prisoner=self.first_prisoner, propensity=prop)
+
+        with_propensity_filter = PrisonerFilter(
+            data={"has_propensity": "true"},
+            queryset=Prisoner.objects.all(),
+        )
+        without_propensity_filter = PrisonerFilter(
+            data={"has_propensity": "false"},
+            queryset=Prisoner.objects.all(),
+        )
+
+        self.assertEqual(list(with_propensity_filter.qs), [self.first_prisoner])
+        self.assertEqual(list(without_propensity_filter.qs), [self.second_prisoner])
+
     def test_prisoner_filter_filters_by_disease_id(self):
         disease = Disease.objects.create(name="Astma")
         PrisonerDisease.objects.create(prisoner=self.first_prisoner, disease=disease)

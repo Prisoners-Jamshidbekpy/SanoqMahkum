@@ -87,6 +87,7 @@ _OBJECT_LEVEL_ITEM_SCHEMA = openapi.Schema(
         "colony": _REFERENCE_SCHEMA,
         "object": _REFERENCE_SCHEMA,
         "region_name": openapi.Schema(type=openapi.TYPE_STRING),
+        "province_name": openapi.Schema(type=openapi.TYPE_STRING),
         "colony_name": openapi.Schema(type=openapi.TYPE_STRING),
         "object_name": openapi.Schema(type=openapi.TYPE_STRING),
         "attendance_object_id": openapi.Schema(type=openapi.TYPE_INTEGER),
@@ -163,6 +164,7 @@ _OBJECT_LEVEL_EXAMPLE = {
                 "object_type": {"id": 9, "name": "Ish sexi", "unique_id": None},
             },
             "region_name": "Toshkent viloyati",
+            "province_name": "Toshkent shahri",
             "colony_name": "Namuna koloniyasi",
             "object_name": "Ishlab chiqarish sexi",
             "attendance_object_id": 17,
@@ -194,6 +196,7 @@ _PRISONER_LEVEL_ITEM_SCHEMA = openapi.Schema(
         "colony": _REFERENCE_SCHEMA,
         "object": _REFERENCE_SCHEMA,
         "region_name": openapi.Schema(type=openapi.TYPE_STRING),
+        "province_name": openapi.Schema(type=openapi.TYPE_STRING),
         "colony_name": openapi.Schema(type=openapi.TYPE_STRING),
         "object_name": openapi.Schema(type=openapi.TYPE_STRING),
         "prisoner": openapi.Schema(
@@ -272,6 +275,7 @@ _PRISONER_LEVEL_EXAMPLE = {
                 "object_type": {"id": 9, "name": "Ish sexi"},
             },
             "region_name": "Toshkent viloyati",
+            "province_name": "Toshkent shahri",
             "colony_name": "Namuna koloniyasi",
             "object_name": "Ishlab chiqarish sexi",
             "prisoner": {

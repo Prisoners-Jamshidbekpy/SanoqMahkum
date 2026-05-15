@@ -252,6 +252,11 @@ def get_object_level_dashboard(user, params, *, now=None):
                     "name",
                     language_code,
                 ),
+                "province_name": get_translated_attr(
+                    row.attendance_object.colony.province,
+                    "name",
+                    language_code,
+                ),
                 "colony_name": get_translated_attr(
                     row.attendance_object.colony,
                     "name",
@@ -393,6 +398,11 @@ def get_prisoner_level_dashboard(user, params, *, now=None):
                     ),
                     "region_name": get_translated_attr(
                         assignment.attendance_object.region,
+                        "name",
+                        language_code,
+                    ),
+                    "province_name": get_translated_attr(
+                        assignment.attendance_object.colony.province,
                         "name",
                         language_code,
                     ),
