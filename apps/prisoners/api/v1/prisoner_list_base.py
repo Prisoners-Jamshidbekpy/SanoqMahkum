@@ -12,7 +12,34 @@ from apps.prisoners.api.v1.GUINDash.services import (
     get_prisoner_summary,
     normalize_language_code,
 )
+from apps.prisoners.api.v1.prisoner_excel_export import build_prisoner_excel_response
 from apps.prisoners.filters.prisoner_filters import PrisonerFilter
+
+EXPORT_QUERY_PARAMETER = openapi.Parameter(
+    "export",
+    openapi.IN_QUERY,
+    type=openapi.TYPE_STRING,
+    enum=["xlsx"],
+    description=(
+        "`xlsx` yuborilsa hozirgi filterlar bo'yicha Excel fayl qaytariladi. "
+        "Response content-type: "
+        "`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`."
+    ),
+)
+
+PRISONER_LIST_SWAGGER_PRODUCES = [
+    "application/json",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+]
+
+PRISONER_LIST_SWAGGER_RESPONSES = {
+    200: openapi.Response(
+        description=(
+            "Oddiy so'rovda JSON prisoner list qaytadi. "
+            "`?export=xlsx` yuborilganda esa `.xlsx` fayl qaytadi."
+        )
+    )
+}
 
 PROPENSITY_QUERY_PARAMETER = openapi.Parameter(
     "propensity",
@@ -60,6 +87,7 @@ GUIN_LIST_PARAMETERS = [
     openapi.Parameter("smena", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("limit", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
     openapi.Parameter("offset", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
+    EXPORT_QUERY_PARAMETER,
     *CREATED_AT_RANGE_OPENAPI_PARAMETERS,
 ]
 
@@ -80,6 +108,7 @@ MINTAQA_LIST_PARAMETERS = [
     openapi.Parameter("smena", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("limit", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
     openapi.Parameter("offset", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
+    EXPORT_QUERY_PARAMETER,
     *CREATED_AT_RANGE_OPENAPI_PARAMETERS,
 ]
 
@@ -98,6 +127,7 @@ MANZIL_KOLONIYA_LIST_PARAMETERS = [
     openapi.Parameter("smena", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("limit", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
     openapi.Parameter("offset", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
+    EXPORT_QUERY_PARAMETER,
     *CREATED_AT_RANGE_OPENAPI_PARAMETERS,
 ]
 
@@ -115,6 +145,7 @@ OBJECT_LIST_PARAMETERS = [
     openapi.Parameter("smena", openapi.IN_QUERY, type=openapi.TYPE_STRING),
     openapi.Parameter("limit", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
     openapi.Parameter("offset", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
+    EXPORT_QUERY_PARAMETER,
     *CREATED_AT_RANGE_OPENAPI_PARAMETERS,
 ]
 
@@ -134,9 +165,16 @@ class BasePrisonerListAPIView(APILanguageMixin, generics.ListAPIView):
     filter_backends: ClassVar = [DjangoFilterBackend]
     filterset_class = PrisonerFilter
     serializer_class = PrisonerListSerializer
+    export_query_param = "export"
+    export_format_xlsx = "xlsx"
 
     def get_base_queryset(self):
         raise NotImplementedError
+
+    def should_export_xlsx(self) -> bool:
+        export_value = self.request.query_params.get(self.export_query_param) or ""
+        export_value = export_value.strip().lower()
+        return export_value == self.export_format_xlsx
 
     def get_queryset(self):
         prisoner_filter = self.filterset_class(
@@ -149,6 +187,13 @@ class BasePrisonerListAPIView(APILanguageMixin, generics.ListAPIView):
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
         summary = get_prisoner_summary(queryset)
+
+        if self.should_export_xlsx():
+            return build_prisoner_excel_response(
+                queryset=queryset,
+                summary=summary,
+                requested_by_role=getattr(request.user, "role", None),
+            )
 
         page = self.paginate_queryset(queryset)
         if page is not None:

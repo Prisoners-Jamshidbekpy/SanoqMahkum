@@ -11,9 +11,13 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
+from rest_framework.test import APITestCase
 
 from apps.attendance.models import AttendanceObject, AttendancePrisoner
+from apps.base.choices import Gender
 from apps.common.models import Colony, Object, ObjectType, Province, Region
+from apps.employes.choices import EmployeTitle, Role
+from apps.employes.models import Employe
 from apps.prisoners.api.v1.GUINDash.serializers import PrisonerListSerializer
 from apps.prisoners.choices import Smena
 from apps.prisoners.filters.prisoner_filters import PrisonerFilter
@@ -947,3 +951,267 @@ class PrisonerSmenaSerializerAndFilterTests(TestCase):
 
         self.assertEqual(list(with_disease_filter.qs), [self.first_prisoner])
         self.assertEqual(list(without_disease_filter.qs), [self.second_prisoner])
+
+
+class PrisonerExcelExportTests(APITestCase):
+    def setUp(self):
+        super().setUp()
+        self.region_one = Region.objects.create(name="Toshkent mintaqa", unique_id=9201)
+        self.region_two = Region.objects.create(name="Samarqand mintaqa", unique_id=9202)
+
+        self.province_one = Province.objects.create(
+            name="Toshkent viloyati",
+            region=self.region_one,
+            unique_id=9211,
+        )
+        self.province_two = Province.objects.create(
+            name="Samarqand viloyati",
+            region=self.region_two,
+            unique_id=9212,
+        )
+
+        self.colony_one = Colony._default_manager.create(
+            name="48-son",
+            province=self.province_one,
+            unique_id=9221,
+        )
+        self.colony_two = Colony._default_manager.create(
+            name="49-son",
+            province=self.province_two,
+            unique_id=9222,
+        )
+
+        self.object_type = ObjectType._default_manager.create(name="Sex")
+        self.object_one = Object._default_manager.create(
+            name="TAYHU",
+            colony=self.colony_one,
+            object_type=self.object_type,
+            capacity=50,
+            unique_id=9231,
+        )
+        self.object_two = Object._default_manager.create(
+            name="INTER GROUP",
+            colony=self.colony_one,
+            object_type=self.object_type,
+            capacity=50,
+            unique_id=9232,
+        )
+        self.object_three = Object._default_manager.create(
+            name="SAM TEXTILE",
+            colony=self.colony_two,
+            object_type=self.object_type,
+            capacity=50,
+            unique_id=9233,
+        )
+
+        self.status = PrisonerStatus.objects.create(name="Ishda")
+
+        self.object_prisoner = self._create_prisoner(
+            full_name="Ali Karimov",
+            phone="+998900009201",
+            place_object=self.object_one,
+        )
+        self.colony_prisoner = self._create_prisoner(
+            full_name="Vali Xasanov",
+            phone="+998900009202",
+            place_object=self.object_two,
+        )
+        self.foreign_prisoner = self._create_prisoner(
+            full_name="Sardor Eshonov",
+            phone="+998900009203",
+            place_object=self.object_three,
+        )
+
+        self.superadmin_user = self._create_user(
+            phone="+998900009211",
+            role=Role.SUPERADMIN,
+        )
+        self.guin_user = self._create_user(
+            phone="+998900009212",
+            role=Role.GUIN,
+        )
+        self.mintaqa_user = self._create_user(
+            phone="+998900009213",
+            role=Role.MINTAQA,
+            region=self.region_one,
+            province=self.province_one,
+        )
+        self.mintaqa_admin_user = self._create_user(
+            phone="+998900009214",
+            role=Role.MINTAQA_ADMIN,
+            region=self.region_one,
+            province=self.province_one,
+        )
+        self.kaloniya_admin_user = self._create_user(
+            phone="+998900009215",
+            role=Role.KALONIYA_ADMIN,
+            region=self.region_one,
+            province=self.province_one,
+            colony=self.colony_one,
+        )
+        self.kaloniya_user = self._create_user(
+            phone="+998900009216",
+            role=Role.MANZIL_KOLONIYA,
+            region=self.region_one,
+            province=self.province_one,
+            colony=self.colony_one,
+            place_object=self.object_one,
+        )
+
+    def _create_prisoner(self, *, full_name: str, phone: str, place_object: Object) -> Prisoner:
+        first_name, last_name = full_name.split()
+        return Prisoner.objects.create(
+            first_name=first_name,
+            last_name=last_name,
+            father_name="Testovich",
+            full_name=full_name,
+            gender=Gender.MALE,
+            birth_date="1995-01-01",
+            date_of_sentencing="2026-03-30",
+            phone=phone,
+            region=place_object.colony.province.region,
+            province=place_object.colony.province,
+            colony=place_object.colony,
+            place_object=place_object,
+            status=self.status,
+        )
+
+    def _create_user(
+        self,
+        *,
+        phone: str,
+        role: str,
+        region: Region | None = None,
+        province: Province | None = None,
+        colony: Colony | None = None,
+        place_object: Object | None = None,
+    ) -> Employe:
+        return Employe.objects.create_user(
+            phone=phone,
+            password="secret123",
+            first_name=role.lower(),
+            last_name="user",
+            father_name="test",
+            full_name=f"{role} user",
+            gender=Gender.MALE,
+            role=role,
+            division="Nazorat",
+            position="Operator",
+            title=EmployeTitle.SERJANT,
+            region=region,
+            province=province,
+            colony=colony,
+            object=place_object,
+            is_staff=role == Role.SUPERADMIN,
+            is_superuser=role == Role.SUPERADMIN,
+        )
+
+    def _read_sheet_xml(self, response) -> str:
+        self.assertEqual(
+            response["Content-Type"],
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        self.assertTrue(response["Content-Disposition"].endswith('.xlsx"'))
+        with ZipFile(BytesIO(response.content)) as archive:
+            return archive.read("xl/worksheets/sheet1.xml").decode("utf-8")
+
+    def test_excel_export_respects_role_scopes(self):
+        scenarios = [
+            {
+                "label": "superadmin",
+                "user": self.superadmin_user,
+                "url": reverse("guin-prisoner-list"),
+                "params": {"export": "xlsx", "limit": 1},
+                "visible": {
+                    self.object_prisoner.full_name,
+                    self.colony_prisoner.full_name,
+                    self.foreign_prisoner.full_name,
+                },
+                "hidden": set(),
+            },
+            {
+                "label": "guin",
+                "user": self.guin_user,
+                "url": reverse("guin-prisoner-list-scoped"),
+                "params": {"export": "xlsx"},
+                "visible": {
+                    self.object_prisoner.full_name,
+                    self.colony_prisoner.full_name,
+                    self.foreign_prisoner.full_name,
+                },
+                "hidden": set(),
+            },
+            {
+                "label": "mintaqa",
+                "user": self.mintaqa_user,
+                "url": reverse("mintaqa-prisoner-list"),
+                "params": {"export": "xlsx"},
+                "visible": {
+                    self.object_prisoner.full_name,
+                    self.colony_prisoner.full_name,
+                },
+                "hidden": {self.foreign_prisoner.full_name},
+            },
+            {
+                "label": "mintaqa_admin",
+                "user": self.mintaqa_admin_user,
+                "url": reverse("mintaqa-prisoner-list"),
+                "params": {"export": "xlsx"},
+                "visible": {
+                    self.object_prisoner.full_name,
+                    self.colony_prisoner.full_name,
+                },
+                "hidden": {self.foreign_prisoner.full_name},
+            },
+            {
+                "label": "kaloniya_admin",
+                "user": self.kaloniya_admin_user,
+                "url": reverse("manzil-koloniya-prisoner-list"),
+                "params": {"export": "xlsx"},
+                "visible": {
+                    self.object_prisoner.full_name,
+                    self.colony_prisoner.full_name,
+                },
+                "hidden": {self.foreign_prisoner.full_name},
+            },
+            {
+                "label": "kaloniya",
+                "user": self.kaloniya_user,
+                "url": reverse("manzil-koloniya-prisoner-list"),
+                "params": {"export": "xlsx"},
+                "visible": {self.object_prisoner.full_name},
+                "hidden": {
+                    self.colony_prisoner.full_name,
+                    self.foreign_prisoner.full_name,
+                },
+            },
+        ]
+
+        for scenario in scenarios:
+            with self.subTest(role=scenario["label"]):
+                self.client.force_authenticate(scenario["user"])
+                response = self.client.get(scenario["url"], scenario["params"])
+
+                self.assertEqual(response.status_code, 200)
+                sheet_xml = self._read_sheet_xml(response)
+                self.assertIn("Mahkumlar ro'yxati", sheet_xml)
+                self.assertIn("Tug'ilgan sana", sheet_xml)
+                self.assertIn("Pasport seriyasi", sheet_xml)
+
+                for prisoner_name in scenario["visible"]:
+                    self.assertIn(prisoner_name, sheet_xml)
+                for prisoner_name in scenario["hidden"]:
+                    self.assertNotIn(prisoner_name, sheet_xml)
+
+    def test_json_list_still_returns_paginated_response_without_export(self):
+        self.client.force_authenticate(self.guin_user)
+
+        response = self.client.get(
+            reverse("guin-prisoner-list"),
+            {"limit": 1, "offset": 0},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/json")
+        self.assertEqual(response.data["count"], 3)
+        self.assertEqual(len(response.data["results"]), 1)

@@ -7,6 +7,8 @@ from apps.employes.permissions import IsManzilKoloniyaDashboardUser
 from apps.prisoners.api.v1.GUINDash.services import get_prisoner_list_queryset
 from apps.prisoners.api.v1.prisoner_list_base import (
     MANZIL_KOLONIYA_LIST_PARAMETERS,
+    PRISONER_LIST_SWAGGER_PRODUCES,
+    PRISONER_LIST_SWAGGER_RESPONSES,
     BasePrisonerListAPIView,
 )
 
@@ -26,6 +28,8 @@ class ManzilKaloniyaPrisonerListAPIView(BasePrisonerListAPIView):
             "Foydalanuvchining o'z manzil koloniya scope'i bo'yicha mahkumlar ro'yxati."
         ),
         manual_parameters=MANZIL_KOLONIYA_LIST_PARAMETERS,
+        produces=PRISONER_LIST_SWAGGER_PRODUCES,
+        responses=PRISONER_LIST_SWAGGER_RESPONSES,
         tags=["Manzil Koloniya prisoners"],
     )
     def get(self, request, *args, **kwargs):
