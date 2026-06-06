@@ -1,4 +1,9 @@
+import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
+
+DEFAULT_HOST = "0.0.0.0"
+DEFAULT_PORT = 8222
+DEFAULT_OUTPUT_FILE = "hikvision_last_event.bin"
 
 
 class HikvisionHandler(BaseHTTPRequestHandler):
@@ -19,7 +24,8 @@ class HikvisionHandler(BaseHTTPRequestHandler):
         print("\nRAW BODY (first 5000 bytes):")
         print(body[:5000].decode("utf-8", errors="ignore"))
 
-        with open("hikvision_last_event.bin", "wb") as f:
+        output_file = os.getenv("FACEID_EVENTS_OUTPUT_FILE", DEFAULT_OUTPUT_FILE)
+        with open(output_file, "wb") as f:
             f.write(body)
 
         self.send_response(200)
@@ -31,6 +37,8 @@ class HikvisionHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    server = HTTPServer(("0.0.0.0", 8222), HikvisionHandler)
-    print("Listening on http://0.0.0.0:8222/hikvision/events/")
+    host = os.getenv("FACEID_EVENTS_HOST", DEFAULT_HOST)
+    port = int(os.getenv("FACEID_EVENTS_PORT", str(DEFAULT_PORT)))
+    server = HTTPServer((host, port), HikvisionHandler)
+    print(f"Listening on http://{host}:{port}/hikvision/events/")
     server.serve_forever()

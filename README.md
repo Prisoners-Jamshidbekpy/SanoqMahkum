@@ -97,6 +97,33 @@ task lint-fix
 task test
 ```
 
+## Hikvision FaceID event server
+
+`tests/HicvisionFaceID/faceidEventsServer.py` ni Docker service sifatida fon rejimida ishga tushirish mumkin:
+
+```bash
+docker compose up -d faceid-events
+```
+
+To'xtatish:
+
+```bash
+docker compose stop faceid-events
+```
+
+Loglar:
+
+```bash
+docker compose logs -f faceid-events
+```
+
+Default host port `8223`, container ichida esa `8222`.
+Kerak bo'lsa `.env` ichida quyidagilarni o'zgartiring:
+
+- `FACEID_EVENTS_HOST_PORT`
+- `FACEID_EVENTS_INTERNAL_PORT`
+- `FACEID_EVENTS_OUTPUT_FILE`
+
 ## Translation usage guide
 
 Project UI supports 3 languages:

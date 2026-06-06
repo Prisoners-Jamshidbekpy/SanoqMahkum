@@ -48,6 +48,21 @@ services:
       redis:
         condition: service_healthy
 
+  faceid-events:
+    image: python:3.12-slim
+    container_name: hikvision_faceid_events
+    working_dir: /code
+    command: python tests/HicvisionFaceID/faceidEventsServer.py
+    restart: unless-stopped
+    volumes:
+      - .:/code
+    environment:
+      FACEID_EVENTS_HOST: 0.0.0.0
+      FACEID_EVENTS_PORT: ${FACEID_EVENTS_INTERNAL_PORT:-8222}
+      FACEID_EVENTS_OUTPUT_FILE: ${FACEID_EVENTS_OUTPUT_FILE:-hikvision_last_event.bin}
+    ports:
+      - "${FACEID_EVENTS_HOST_PORT:-8223}:${FACEID_EVENTS_INTERNAL_PORT:-8222}"
+
   db:
     image: postgres:17
     container_name: postgres_db
