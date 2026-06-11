@@ -3,6 +3,7 @@ from typing import ClassVar
 from django.utils.translation import gettext_lazy as _
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
+from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -107,6 +108,10 @@ _OBJECT_LEVEL_RESPONSE_SCHEMA = openapi.Schema(
     required=["count", "items"],
     properties={
         "count": openapi.Schema(type=openapi.TYPE_INTEGER),
+        "next": openapi.Schema(type=openapi.TYPE_STRING, **{"x_nullable": True}),
+        "previous": openapi.Schema(type=openapi.TYPE_STRING, **{"x_nullable": True}),
+        "limit": openapi.Schema(type=openapi.TYPE_INTEGER),
+        "offset": openapi.Schema(type=openapi.TYPE_INTEGER),
         "summary": openapi.Schema(
             type=openapi.TYPE_OBJECT,
             properties={
@@ -120,6 +125,10 @@ _OBJECT_LEVEL_RESPONSE_SCHEMA = openapi.Schema(
 
 _OBJECT_LEVEL_EXAMPLE = {
     "count": 1,
+    "next": None,
+    "previous": None,
+    "limit": 20,
+    "offset": 0,
     "summary": {
         "active_sessions_count": 1,
         "finished_sessions_count": 0,
@@ -227,12 +236,20 @@ _PRISONER_LEVEL_RESPONSE_SCHEMA = openapi.Schema(
     required=["count", "items"],
     properties={
         "count": openapi.Schema(type=openapi.TYPE_INTEGER),
+        "next": openapi.Schema(type=openapi.TYPE_STRING, **{"x_nullable": True}),
+        "previous": openapi.Schema(type=openapi.TYPE_STRING, **{"x_nullable": True}),
+        "limit": openapi.Schema(type=openapi.TYPE_INTEGER),
+        "offset": openapi.Schema(type=openapi.TYPE_INTEGER),
         "items": openapi.Schema(type=openapi.TYPE_ARRAY, items=_PRISONER_LEVEL_ITEM_SCHEMA),
     },
 )
 
 _PRISONER_LEVEL_EXAMPLE = {
     "count": 1,
+    "next": None,
+    "previous": None,
+    "limit": 20,
+    "offset": 0,
     "items": [
         {
             "attendance_time_id": 42,
@@ -297,6 +314,18 @@ OBJECT_LEVEL_PARAMETERS = [
     openapi.Parameter("colony", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
     openapi.Parameter("object", openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
     openapi.Parameter(
+        "limit",
+        openapi.IN_QUERY,
+        type=openapi.TYPE_INTEGER,
+        description=_("Pagination limiti. Default: 20."),
+    ),
+    openapi.Parameter(
+        "offset",
+        openapi.IN_QUERY,
+        type=openapi.TYPE_INTEGER,
+        description=_("Pagination offseti. Default: 0."),
+    ),
+    openapi.Parameter(
         "session_status",
         openapi.IN_QUERY,
         type=openapi.TYPE_STRING,
@@ -329,7 +358,43 @@ PRISONER_LEVEL_PARAMETERS = (
 )
 
 
-class AttendanceObjectLevelDashboardBaseAPIView(APIView):
+class AttendanceDashboardPagination(LimitOffsetPagination):
+    default_limit = 20
+
+    def get_paginated_payload(self, items, *, extra=None):
+        payload = {
+            "count": self.count,
+            "next": self.get_next_link(),
+            "previous": self.get_previous_link(),
+            "limit": self.limit,
+            "offset": self.offset,
+            "items": items,
+        }
+        if extra:
+            payload.update(extra)
+        return payload
+
+
+class AttendanceDashboardPaginationMixin:
+    pagination_class = AttendanceDashboardPagination
+    _paginator = None
+
+    @property
+    def paginator(self):
+        if self._paginator is None and self.pagination_class is not None:
+            self._paginator = self.pagination_class()
+        return self._paginator
+
+    def paginate_items(self, items):
+        if self.paginator is None:
+            return None
+        return self.paginator.paginate_queryset(items, self.request, view=self)
+
+    def get_paginated_response(self, items, *, extra=None):
+        return Response(self.paginator.get_paginated_payload(items, extra=extra), status=200)
+
+
+class AttendanceObjectLevelDashboardBaseAPIView(AttendanceDashboardPaginationMixin, APIView):
     permission_classes: ClassVar = [IsAuthenticated]
 
     @swagger_auto_schema(
@@ -350,10 +415,14 @@ class AttendanceObjectLevelDashboardBaseAPIView(APIView):
         tags=[_("Yo'qlama dashboardi")],
     )
     def get(self, request, *args, **kwargs):
-        return Response(get_object_level_dashboard(request.user, request.query_params), status=200)
+        data = get_object_level_dashboard(request.user, request.query_params)
+        page = self.paginate_items(data["items"])
+        if page is not None:
+            return self.get_paginated_response(page, extra={"summary": data["summary"]})
+        return Response(data, status=200)
 
 
-class AttendancePrisonerLevelDashboardBaseAPIView(APIView):
+class AttendancePrisonerLevelDashboardBaseAPIView(AttendanceDashboardPaginationMixin, APIView):
     permission_classes: ClassVar = [IsAuthenticated]
 
     @swagger_auto_schema(
@@ -374,6 +443,8 @@ class AttendancePrisonerLevelDashboardBaseAPIView(APIView):
         tags=[_("Yo'qlama dashboardi")],
     )
     def get(self, request, *args, **kwargs):
-        return Response(
-            get_prisoner_level_dashboard(request.user, request.query_params), status=200
-        )
+        data = get_prisoner_level_dashboard(request.user, request.query_params)
+        page = self.paginate_items(data["items"])
+        if page is not None:
+            return self.get_paginated_response(page)
+        return Response(data, status=200)

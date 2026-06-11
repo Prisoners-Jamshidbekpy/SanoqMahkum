@@ -8,6 +8,7 @@ from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 from kombu.exceptions import OperationalError
+from rest_framework.test import APIClient
 
 from apps.attendance.choices import (
     AttendanceRecordStatus,
@@ -37,6 +38,7 @@ from apps.attendance.services import (
 )
 from apps.base.choices import Gender
 from apps.common.models import Colony, Object, ObjectType, Province, Region
+from apps.employes.choices import EmployeTitle, Role
 from apps.prisoners.models import Prisoner
 
 
@@ -225,6 +227,29 @@ class AttendanceFlowTests(TestCase):
                 "statusValue": 0,
             },
         }
+
+    def _create_guin_api_client(self):
+        user = get_user_model().objects.create_user(
+            phone="+998900000099",
+            password="secret123",
+            role=Role.GUIN,
+            first_name="Guin",
+            last_name="User",
+            father_name="Testovich",
+            full_name="Guin User Testovich",
+            gender=Gender.MALE,
+            division="Dashboard",
+            position="Operator",
+            title=EmployeTitle.LEYTINANT,
+        )
+        client = APIClient()
+        client.force_authenticate(user=user)
+        return client
+
+    def _create_dashboard_history(self, total_records):
+        for index in range(total_records):
+            target_date = self.today - timedelta(days=index)
+            self._create_finished_record_for_date(target_date)
 
     def test_generate_daily_attendance_occurrences_creates_object_record(self):
         created = generate_daily_attendance_occurrences(self.today)
@@ -534,6 +559,57 @@ class AttendanceFlowTests(TestCase):
 
         self.assertEqual(filtered_guin_data["count"], 1)
         self.assertEqual(filtered_guin_data["items"][0]["date"], yesterday.isoformat())
+
+    def test_guin_object_level_dashboard_uses_limit_offset_pagination(self):
+        client = self._create_guin_api_client()
+        self._create_dashboard_history(total_records=25)
+
+        first_page = client.get(reverse("attendance-guin-object-level"))
+        second_page = client.get(
+            reverse("attendance-guin-object-level"),
+            data={"offset": 20},
+        )
+
+        self.assertEqual(first_page.status_code, 200)
+        self.assertEqual(first_page.json()["count"], 25)
+        self.assertEqual(first_page.json()["limit"], 20)
+        self.assertEqual(first_page.json()["offset"], 0)
+        self.assertEqual(len(first_page.json()["items"]), 20)
+        self.assertIsNotNone(first_page.json()["next"])
+        self.assertIsNone(first_page.json()["previous"])
+        self.assertIn("summary", first_page.json())
+
+        self.assertEqual(second_page.status_code, 200)
+        self.assertEqual(second_page.json()["count"], 25)
+        self.assertEqual(second_page.json()["offset"], 20)
+        self.assertEqual(len(second_page.json()["items"]), 5)
+        self.assertIsNone(second_page.json()["next"])
+        self.assertIsNotNone(second_page.json()["previous"])
+
+    def test_guin_prisoner_level_dashboard_uses_limit_offset_pagination(self):
+        client = self._create_guin_api_client()
+        self._create_dashboard_history(total_records=25)
+
+        first_page = client.get(reverse("attendance-guin-prisoner-level"))
+        second_page = client.get(
+            reverse("attendance-guin-prisoner-level"),
+            data={"offset": 20},
+        )
+
+        self.assertEqual(first_page.status_code, 200)
+        self.assertEqual(first_page.json()["count"], 25)
+        self.assertEqual(first_page.json()["limit"], 20)
+        self.assertEqual(first_page.json()["offset"], 0)
+        self.assertEqual(len(first_page.json()["items"]), 20)
+        self.assertIsNotNone(first_page.json()["next"])
+        self.assertIsNone(first_page.json()["previous"])
+
+        self.assertEqual(second_page.status_code, 200)
+        self.assertEqual(second_page.json()["count"], 25)
+        self.assertEqual(second_page.json()["offset"], 20)
+        self.assertEqual(len(second_page.json()["items"]), 5)
+        self.assertIsNone(second_page.json()["next"])
+        self.assertIsNotNone(second_page.json()["previous"])
 
 
 class AttendanceAdminViewTests(TestCase):
