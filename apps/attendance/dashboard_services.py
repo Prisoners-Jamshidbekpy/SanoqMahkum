@@ -204,6 +204,7 @@ def get_object_level_dashboard(user, params, *, now=None):
         now=now,
         default_to_today=should_default_object_dashboard_to_today(user),
     )
+    queryset = queryset.order_by("-date", "-started_at", "attendance_object__region_id")
     requested_status = params.get("session_status")
 
     items = []
@@ -315,6 +316,7 @@ def get_prisoner_level_dashboard(user, params, *, now=None):
         now=now,
         default_to_today=should_default_object_dashboard_to_today(user),
     )
+    object_records = object_records.order_by("-date", "-started_at", "attendance_object__region_id")
 
     visible_records = []
     attendance_object_ids = set()

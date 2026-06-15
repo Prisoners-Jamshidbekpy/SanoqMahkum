@@ -374,6 +374,8 @@ class AttendanceFlowTests(TestCase):
         self.assertEqual(data["summary"]["active_sessions_count"], 1)
         self.assertEqual(data["summary"]["finished_sessions_count"], 1)
         self.assertEqual({item["status_label"] for item in data["items"]}, {"Faol", "Tugallangan"})
+        self.assertEqual(data["items"][0]["display_status"], AttendanceSessionStatus.ACTIVE)
+        self.assertEqual(data["items"][1]["display_status"], AttendanceSessionStatus.FINISHED)
         self.assertEqual(data["items"][0]["province_name"], self.province.name)
 
     def test_object_level_dashboard_emergency_check_in_response_and_filter(self):
@@ -442,12 +444,16 @@ class AttendanceFlowTests(TestCase):
             {item["date"] for item in guin_data["items"]},
             {self.today.isoformat(), yesterday.isoformat()},
         )
+        self.assertEqual(guin_data["items"][0]["date"], self.today.isoformat())
+        self.assertEqual(guin_data["items"][1]["date"], yesterday.isoformat())
 
         self.assertEqual(kaloniya_data["count"], 2)
         self.assertEqual(
             {item["date"] for item in kaloniya_data["items"]},
             {self.today.isoformat(), yesterday.isoformat()},
         )
+        self.assertEqual(kaloniya_data["items"][0]["date"], self.today.isoformat())
+        self.assertEqual(kaloniya_data["items"][1]["date"], yesterday.isoformat())
 
         self.assertEqual(filtered_guin_data["count"], 1)
         self.assertEqual(filtered_guin_data["items"][0]["date"], yesterday.isoformat())
