@@ -45,3 +45,8 @@ db.sqlite3
 celerybeat-schedule
 celerybeat.pid
 hikvision_last_event.bin
+
+*.tar
+*.tar.gz
+*.zip
+*.7z
